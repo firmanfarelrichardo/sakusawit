@@ -1,0 +1,41 @@
+import { INestApplication } from '@nestjs/common';
+import helmet from 'helmet';
+import type { NextFunction, Request, Response } from 'express';
+
+export function configureApp(app: INestApplication): void {
+    app.setGlobalPrefix('api/v1', { exclude: ['health'] });
+
+    app.use(
+        helmet({
+            frameguard: { action: 'deny' },
+            contentSecurityPolicy: false,
+        }),
+    );
+
+    app.use((_req: Request, res: Response, next: NextFunction) => {
+        res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        next();
+    });
+
+    const allowedOrigins = (
+        process.env.CORS_ORIGINS ||
+        'http://localhost:5173,http://127.0.0.1:5173,capacitor://localhost,http://localhost'
+    )
+        .split(',')
+        .map((o) => o.trim())
+        .filter(Boolean);
+
+    app.enableCors({
+        origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+            if (!origin || allowedOrigins.includes(origin)) {
+                callback(null, true);
+                return;
+            }
+            callback(new Error('Origin tidak diizinkan oleh kebijakan CORS.'));
+        },
+        credentials: false,
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization'],
+    });
+}

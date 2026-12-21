@@ -1,0 +1,19 @@
+{
+    "name": "SawitKalkulator — Kalkulator & Buku Kas Petani Sawit",
+    "short_name": "SawitKalkulator",
+    "description": "Kalkulator hasil panen TBS kelapa sawit harga dinamis & pembukuan kebun offline-first.",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#F7F8F5",
+    "theme_color": "#1B5E3A",
+    "lang": "id-ID",
+    "icons": [
+        {
+            "src": "/icons/icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ]
+}

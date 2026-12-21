@@ -1,8 +1,7 @@
 # AGENTS.md — Panduan & Kontrak Kerja AI Agent untuk SawitKalkulator
 
-> **Keputusan Arsitektur Resmi (Locked — Opsi 1):**
-> **Laravel 12 API (Sanctum) + React Local-First SPA (IndexedDB / Dexie.js) + Capacitor (`.apk` & PWA)**.
-> **Aturan Transisi:** Jangan menambah halaman atau fitur baru yang bergantung pada Inertia.js. Seluruh fitur baru wajib menargetkan REST/Sync API `/api/v1/*` (Laravel Sanctum) + Local-First React SPA (Dexie.js) agar kompatibel penuh dengan Web PWA dan Android `.apk` offline.
+> **Keputusan Arsitektur Resmi (ADR-002 — Locked):**
+> **Full-Stack TypeScript Monorepo:** **NestJS 11 API (`@sawit/api`) + Prisma 6 + `@sawit/shared` (Decimal.js + Zod) + React 19 Local-First SPA (`@sawit/web`, Dexie.js IndexedDB) + Capacitor 7 (`.apk` & PWA)**.
 
 Dokumen ini menjadi kontrak wajib bagi setiap AI coding agent maupun developer yang mengerjakan repositori **SawitKalkulator** (`c:\laragon\www\sawitkalkulator`).
 
@@ -10,86 +9,79 @@ Dokumen ini menjadi kontrak wajib bagi setiap AI coding agent maupun developer y
 
 ## 1. Sumber Kebenaran Proyek (Baca Sebelum Mengubah Kode)
 
-Sebelum merancang atau memodifikasi fitur apa pun, selalu baca dokumen yang relevan di folder `docs/`:
-1. `docs/PRD.md` — Visi produk, persona petani sawit, rumus bisnis TBS & HPP, dan ruang lingkup fitur.
-2. `docs/ARCHITECTURE.md` — Arsitektur berkelanjutan (Laravel 12 API + React Local-First SPA + Capacitor `.apk` + Delta Sync).
-3. `docs/DATABASE.md` — Skema multi-tenant cloud, tipe data presisi, serta skema lokal IndexedDB (Dexie.js).
-4. `docs/TASKS.md` — Daftar branch standar, dependensi antar branch, dan Definition of Done.
+1. `docs/PRD.md` — Visi SaaS, persona petani sawit, rumus bisnis TBS & HPP, dan ruang lingkup fitur.
+2. `docs/ARCHITECTURE.md` — ADR-002, kontrak endpoint `/api/v1/*`, alur Delta Sync, dan keamanan OWASP 2025.
+3. `docs/DATABASE.md` — Skema Prisma Cloud DB & skema lokal Dexie.js (IndexedDB).
+4. `docs/TASKS.md` — Daftar Git branch standar developer, status fase, dan Definition of Done.
 
-Jika permintaan baru bertentangan dengan salah satu dokumen di atas, **sebutkan konfliknya secara eksplisit** kepada pengguna sebelum menulis kode.
+Jika permintaan baru bertentangan dengan dokumen di atas, **sebutkan konfliknya secara eksplisit** sebelum menulis kode.
 
 ---
 
-## 2. Konteks Environment Lokal (Windows / Laragon)
+## 2. Konteks Environment & Perintah Verifikasi (Windows / Node.js 22)
 
-- **PHP Runtime:** PHP 8.2.30 (Laragon). `php.ini` bawaan Laragon tidak mengaktifkan `pdo_sqlite` secara default, dan `php artisan test` menjalankan child process yang **tidak mewarisi** flag `-d`.
-- **Perintah Wajib Menjalankan Test (SQLite `:memory:`):**
+- **Runtime:** Node.js v22+ & npm workspaces (`packages/shared`, `apps/api`, `apps/web`).
+- **Build & Test Commands (Wajib Lulus Sebelum Claim Selesai):**
   ```powershell
-  php -d extension=pdo_sqlite -d extension=sqlite3 vendor/bin/phpunit
+  npm run test        # Vitest unit (@sawit/shared) + NestJS Supertest E2E (@sawit/api)
+  npm run typecheck   # Strict tsc --noEmit pada @sawit/shared, @sawit/api, @sawit/web
+  npm run build       # Compile shared -> api -> Vite production bundle web
   ```
-- **Perintah Artisan / Dev Server Lokal (SQLite):**
+- **Database Commands (`apps/api`):**
   ```powershell
-  php -d extension=pdo_sqlite -d extension=sqlite3 artisan migrate --seed
-  php -d extension=pdo_sqlite -d extension=sqlite3 -S 127.0.0.1:8000 -t public
+  npm run db:generate # Generate Prisma Client
+  npm run db:migrate  # Push/migrate schema
+  npm run db:seed     # Seed referensi harga TBS publik
   ```
-  *(Jika `.env` diubah ke `DB_CONNECTION=mysql` dengan Laragon MySQL aktif, perintah `php artisan` standar dapat dijalankan langsung tanpa flag `-d`.)*
-- **Frontend Toolchain:**
-  - Node 22 + Vite 7 + Tailwind CSS v4 + TypeScript 6.
-  - Pertahankan `@vitejs/plugin-react` di versi `^5.0.0` selama proyek memakai Vite 7 (v6 mewajibkan Vite 8).
-  - TypeScript 6 tidak mengizinkan `baseUrl` di `tsconfig.json`; pertahankan `paths` relatif (`./resources/js/*` atau `./src/*`) beserta `vite-env.d.ts`.
-  - Verifikasi frontend wajib menggunakan `npx tsc --noEmit` dan `npm run build`.
+- **Mobile `.apk` Sync:**
+  ```powershell
+  npm run cap:sync    # Sinkronkan apps/web/dist ke apps/web/android
+  ```
+- **Catatan Dependensi Penting:**
+  - Pertahankan `@vitejs/plugin-react@^5.0.0` selama proyek memakai Vite 7 (v6 mensyaratkan Vite 8).
+  - Pertahankan Prisma pada `6.x` agar query engine SQLite & PostgreSQL berjalan tanpa driver adapter tambahan.
+  - Selalu jalankan `npm run build -w @sawit/shared` setelah mengubah kode di `packages/shared` agar `@sawit/api` dan `@sawit/web` membaca dist terbaru.
 
 ---
 
 ## 3. Invarian Domain Sawit & Integritas Finansial (Non-Negotiable)
 
-1. **Dilarang Memakai Floating-Point untuk Uang:**
-   - Semua kolom Rupiah di database WAJIB `BIGINT` (Rupiah bulat).
-   - Semua perhitungan uang di backend WAJIB melewati `App\Services\TbsCalculatorService` (`bcmath` + pembulatan `HALF_UP`).
-   - Semua kolom berat (kg), luas (Ha), dan sortasi (%) WAJIB `DECIMAL(10,2)` / `DECIMAL(5,2)`.
-2. **Harga Historis Bersifat Immutable (`price_per_kg_snapshot`):**
-   - Perubahan atau penghapusan pada `tbs_price_references` **tidak boleh pernah** mengubah nominal pemasukan atau laporan panen historis di `harvest_records` maupun `transactions`.
-3. **Otoritas Perhitungan di Server:**
-   - Jangan pernah mempercayai kolom hasil hitungan (`net_weight_kg`, `gross_revenue_idr`, `net_revenue_idr`) yang dikirim oleh client. Selalu hitung ulang dari input mentah di backend.
-4. **Atomicity & Idempotency:**
-   - Penyimpanan panen dan entri Buku Kas turunannya WAJIB berada di dalam satu `DB::transaction`.
-   - Seluruh operasi write yang berasal dari client offline/mobile WAJIB mendukung `client_uuid` dan `idempotency_key` unik per `workspace_id` untuk mencegah duplikasi saat sinyal putus-nyambung.
+1. **Single Source of Truth (`@sawit/shared`):**
+   - Seluruh rumus TBS (`calculateTbsHarvest`), HPP/kg (`calculateHppPerKg`), 13 kategori sawit, dan skema validasi Zod WAJIB tinggal di `packages/shared`. Jangan pernah menulis ulang rumus kalkulator terpisah di `apps/api` atau `apps/web`.
+2. **Dilarang Memakai IEEE-754 Float untuk Uang:**
+   - Semua kolom Rupiah di Prisma WAJIB `BigInt` (`BIGINT` SQL).
+   - Semua perhitungan uang & berat WAJIB menggunakan `decimal.js` (`ROUND_HALF_UP`).
+   - Konversi `BigInt` ke `number` dilakukan hanya di boundary serializer (`apps/api/src/common/serializers.ts`).
+3. **Immutable Historical Price Snapshot:**
+   - Setiap catatan panen menyimpan `pricePerKgSnapshot` permanen. Perubahan pada `tbs_price_references` tidak boleh pernah mengubah data panen atau arus kas masa lalu.
+4. **Server-Side Authority & Atomic Idempotency:**
+   - Backend selalu menghitung ulang hasil panen via `calculateTbsHarvest` (abaikan total hasil hitungan yang dikirim client).
+   - Penyimpanan panen + entri Buku Kas terkait WAJIB dibungkus dalam satu `prisma.$transaction` dan dide-duplikasi menggunakan `@@unique([workspaceId, idempotencyKey])` serta `@@unique([workspaceId, clientUuid])`.
 5. **Offline-First & Soft Deletes:**
-   - Pada fase API & Sync, setiap tabel sinkronisasi menggunakan `SoftDeletes` (`deleted_at`) dan indeks `(workspace_id, updated_at)` agar delta pull dapat menyebarkan penghapusan ke perangkat lain.
+   - Setiap entitas sinkronisasi WAJIB memiliki `clientUuid` (UUID v4), `updatedAt`, dan `deletedAt` (`SoftDeletes`) agar Delta Sync (`/api/v1/sync/push` & `/pull`) bekerja andal tanpa kehilangan data.
 
 ---
 
 ## 4. Aturan Keamanan SaaS & Kepatuhan (OWASP 2025 + UU PDP No. 27/2022)
 
-1. **Isolasi Multi-Tenant Ketat (Anti-IDOR/BOLA):**
-   - Setiap query, route-bound update/delete, sinkronisasi, ekspor CSV, dan ekspor JSON UU PDP WAJIB memverifikasi kepemilikan `workspace_id` milik user terautentikasi (`403`/`404` untuk akses lintas tenant).
-   - Validasi setiap foreign key (`estate_id`, `category_id`, `estate_uuid`, `category_uuid`) dengan `Rule::exists(...)->where('workspace_id', $workspace->id)`.
-2. **Keamanan Input & Output:**
-   - Gunakan `FormRequest` / skema validasi ketat; jangan pernah memakai `$guarded = []` atau menerima field liar.
-   - Sanitasi sel teks pada ekspor CSV terhadap formula injection (`=`, `+`, `-`, `@`).
-   - Jangan pernah hardcode API key, secret, password, atau token; jangan pernah log password/token ke `audit_logs` maupun file log.
-3. **Privasi UU PDP:**
-   - Pertahankan fungsi ekspor data subjek (`export-data`) dan hapus akun permanen (`account.destroy`) tetap teruji setiap kali ada tabel/fitur baru yang menyimpan data pengguna.
+1. **Zero Hardcoded Secrets & Fail-Closed:** `JWT_SECRET` minimal 32 karakter divalidasi saat boot (`requireJwtSecret()`). Jangan pernah menambahkan fallback secret seperti `|| 'dev-secret'`.
+2. **Modern Crypto:** Pin algoritma JWT ke `HS256`. Hash password menggunakan `node:crypto` `scrypt` + salt CSPRNG dan verifikasi dengan `crypto.timingSafeEqual`.
+3. **Isolasi Multi-Tenant Ketat (Anti-IDOR):** Seluruh query, update, delete, sync, ekspor CSV, dan ekspor JSON UU PDP wajib memfilter `workspaceId: auth.workspace.id`. Foreign key `estateUuid` dan `categorySlug` wajib diverifikasi berada di workspace pemanggil.
+4. **Input/Output Safety:** Semua payload API wajib melewati `ZodValidationPipe`. Netralisasi sel teks CSV dari formula injection (`=`, `+`, `-`, `@`).
+5. **Privasi UU PDP:** Pastikan endpoint `GET /api/v1/settings/export-data` dan `DELETE /api/v1/settings/account` selalu mencakup setiap tabel baru yang menyimpan data pengguna.
 
 ---
 
 ## 5. Standar UI/UX Mobile-First Lapangan
 
-1. **Responsif & Zero Overflow:** Setiap layar wajib bersih dari horizontal overflow (`document.documentElement.scrollWidth <= window.innerWidth`) pada `320px–430px` (Android pemula), `768px` (tablet), `1280px` (laptop), dan `1440px–1920px` (desktop/ultrawide).
-2. **Ergonomi Petani di Luar Ruangan:**
-   - Target sentuh tombol dan input minimal `44px`.
-   - Kontras tinggi (kanvas hangat `#F7F8F5`, permukaan putih `#FFFFFF`, aksen utama hijau sawit `#1B5E3A`, garis hairline `1px`).
-   - Gunakan `tabular-nums` untuk seluruh angka Rupiah, kg, persentase, dan HPP/kg.
-3. **Guest-First:** Kalkulator TBS utama harus selalu bisa dibuka dan dihitung langsung tanpa login.
+- **Zero Horizontal Overflow:** Verifikasi `document.documentElement.scrollWidth <= window.innerWidth` pada `375x812` (Mobile), `768x1024` (Tablet), dan `1440x900` (Desktop).
+- **100% Offline-Capable:** Seluruh 4 menu utama (Kalkulator, Buku Kas, Kebun, Laporan) harus tetap responsif saat mode offline melalui Dexie.js lokal.
+- **Ergonomi Outdoor:** Target sentuh `>=44px`, kontras tinggi (`#F7F8F5` canvas, `#FFFFFF` surface, `#1B5E3A` palm accent), dan `tabular-nums` untuk seluruh angka finansial/berat.
 
 ---
 
-## 6. Protokol Eksekusi, TDD & Git Workflow
+## 6. Protokol TDD & Git Workflow
 
-1. **Satu Branch per Tugas:** Selalu buat branch baru sesuai daftar di `docs/TASKS.md` (format `feat/...`, `refactor/...`, `fix/...`, `docs/...`, `ci/...`, `chore/...`). Jangan mencampur refaktor besar dengan fitur baru dalam 1 branch.
-2. **TDD (Red -> Green -> Refactor):** Tulis test yang gagal dulu, verifikasi gagal karena alasan yang tepat, tulis implementasi minimal hingga hijau, lalu rapikan.
-3. **Verification Before Completion:** Jangan pernah mengklaim selesai sebelum menjalankan perintah verifikasi penuh dan membaca output aslinya:
-   - Backend: `php -d extension=pdo_sqlite -d extension=sqlite3 vendor/bin/phpunit` (`0 failures`)
-   - Frontend: `npx tsc --noEmit` dan `npm run build` (`exit 0`)
-   - UI (jika mengubah tampilan): cek live viewport `375x812`, `768x1024`, dan `1440x900` dengan `scrollWidth <= innerWidth` dan `0` console error.
-4. **Conventional Commits:** Commit kecil, fokus, dengan pesan deskriptif sesuai konvensi (`feat(...)`, `fix(...)`, `refactor(...)`, `docs(...)`, `test(...)`, `ci(...)`, `chore(...)`).
+1. **TDD (Red -> Green -> Refactor):** Tulis test gagal terlebih dahulu, verifikasi gagal karena alasan tepat, implementasi minimal hingga hijau, baru refactor.
+2. **Satu Branch per Tugas:** Ikuti konvensi di `docs/TASKS.md` dan pesan commit Conventional Commits.
+3. **Verification Before Completion:** Jangan pernah mengklaim selesai tanpa output nyata terbaru dari `npm run test`, `npm run typecheck`, `npm run build`, dan cek browser live jika mengubah UI.

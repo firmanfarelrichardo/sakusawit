@@ -1,0 +1,231 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  phone        String?  @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  ownedWorkspaces Workspace[]       @relation("WorkspaceOwner")
+  memberships     WorkspaceMember[]
+  harvestRecords  HarvestRecord[]   @relation("HarvestRecorder")
+  transactions    Transaction[]     @relation("TransactionRecorder")
+  auditLogs       AuditLog[]        @relation("AuditActor")
+
+  @@map("users")
+}
+
+model Workspace {
+  id            Int      @id @default(autoincrement())
+  clientUuid    String   @unique @map("client_uuid")
+  name          String
+  planTier      String   @default("free") @map("plan_tier")
+  defaultRegion String?  @map("default_region")
+  ownerUserId   Int      @map("owner_user_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  owner           User                  @relation("WorkspaceOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  members         WorkspaceMember[]
+  estates         Estate[]
+  categories      TransactionCategory[]
+  harvestRecords  HarvestRecord[]
+  transactions    Transaction[]
+  priceReferences TbsPriceReference[]
+  auditLogs       AuditLog[]
+
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          Int      @id @default(autoincrement())
+  workspaceId Int      @map("workspace_id")
+  userId      Int      @map("user_id")
+  role        String   @default("owner")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@map("workspace_members")
+}
+
+model Estate {
+  id            Int       @id @default(autoincrement())
+  workspaceId   Int       @map("workspace_id")
+  clientUuid    String    @map("client_uuid")
+  name          String
+  areaHectares  Decimal   @default(0) @map("area_hectares")
+  treeCount     Int?      @map("tree_count")
+  plantingYear  Int?      @map("planting_year")
+  locationLabel String?   @map("location_label")
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  workspace      Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  harvestRecords HarvestRecord[]
+  transactions   Transaction[]
+
+  @@unique([workspaceId, clientUuid])
+  @@index([workspaceId, isActive])
+  @@index([workspaceId, updatedAt])
+  @@map("estates")
+}
+
+model TbsPriceReference {
+  id            Int       @id @default(autoincrement())
+  workspaceId   Int?      @map("workspace_id")
+  clientUuid    String    @unique @map("client_uuid")
+  province      String
+  regency       String?
+  buyerName     String?   @map("buyer_name")
+  treeAgeYears  Int?      @map("tree_age_years")
+  pricePerKg    BigInt    @map("price_per_kg")
+  effectiveDate String    @map("effective_date")
+  notes         String?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, effectiveDate])
+  @@index([workspaceId, updatedAt])
+  @@map("tbs_price_references")
+}
+
+model HarvestRecord {
+  id                  Int       @id @default(autoincrement())
+  workspaceId         Int       @map("workspace_id")
+  estateId            Int?      @map("estate_id")
+  recordedByUserId    Int?      @map("recorded_by_user_id")
+  clientUuid          String    @map("client_uuid")
+  idempotencyKey      String    @map("idempotency_key")
+  harvestDate         String    @map("harvest_date")
+
+  grossWeightKg       Decimal   @map("gross_weight_kg")
+  tareWeightKg        Decimal   @default(0) @map("tare_weight_kg")
+  sortationPercent    Decimal   @default(0) @map("sortation_percent")
+  sortationWeightKg   Decimal   @default(0) @map("sortation_weight_kg")
+  netWeightKg         Decimal   @map("net_weight_kg")
+
+  bunchCount          Int?      @map("bunch_count")
+  bjrKg               Decimal?  @map("bjr_kg")
+
+  pricePerKgSnapshot  BigInt    @map("price_per_kg_snapshot")
+  grossRevenueIdr     BigInt    @map("gross_revenue_idr")
+  harvestLaborIdr     BigInt    @default(0) @map("harvest_labor_idr")
+  langsirIdr          BigInt    @default(0) @map("langsir_idr")
+  transportIdr        BigInt    @default(0) @map("transport_idr")
+  otherDeductionIdr   BigInt    @default(0) @map("other_deduction_idr")
+  harvestCostTotalIdr BigInt    @default(0) @map("harvest_cost_total_idr")
+  netRevenueIdr       BigInt    @map("net_revenue_idr")
+
+  laborMode           String    @default("per_kg") @map("labor_mode")
+  laborRate           BigInt    @default(0) @map("labor_rate")
+  langsirMode         String    @default("per_kg") @map("langsir_mode")
+  langsirRate         BigInt    @default(0) @map("langsir_rate")
+  transportMode       String    @default("per_kg") @map("transport_mode")
+  transportRate       BigInt    @default(0) @map("transport_rate")
+
+  buyerRamName        String?   @map("buyer_ram_name")
+  notes               String?
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  estate       Estate?       @relation(fields: [estateId], references: [id], onDelete: SetNull)
+  recorder     User?         @relation("HarvestRecorder", fields: [recordedByUserId], references: [id], onDelete: SetNull)
+  transactions Transaction[]
+
+  @@unique([workspaceId, clientUuid])
+  @@unique([workspaceId, idempotencyKey])
+  @@index([workspaceId, harvestDate])
+  @@index([workspaceId, updatedAt])
+  @@map("harvest_records")
+}
+
+model TransactionCategory {
+  id              Int       @id @default(autoincrement())
+  workspaceId     Int       @map("workspace_id")
+  clientUuid      String    @map("client_uuid")
+  type            String
+  groupName       String    @map("group_name")
+  name            String
+  slug            String
+  isSystemDefault Boolean   @default(false) @map("is_system_default")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@unique([workspaceId, type, slug])
+  @@unique([workspaceId, clientUuid])
+  @@index([workspaceId, updatedAt])
+  @@map("transaction_categories")
+}
+
+model Transaction {
+  id               Int       @id @default(autoincrement())
+  workspaceId      Int       @map("workspace_id")
+  estateId         Int?      @map("estate_id")
+  harvestRecordId  Int?      @map("harvest_record_id")
+  categoryId       Int       @map("category_id")
+  recordedByUserId Int?      @map("recorded_by_user_id")
+  clientUuid       String    @map("client_uuid")
+  idempotencyKey   String?   @map("idempotency_key")
+  type             String
+  amountIdr        BigInt    @map("amount_idr")
+  transactionDate  String    @map("transaction_date")
+  description      String?
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
+
+  workspace     Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  estate        Estate?             @relation(fields: [estateId], references: [id], onDelete: SetNull)
+  harvestRecord HarvestRecord?      @relation(fields: [harvestRecordId], references: [id], onDelete: Cascade)
+  category      TransactionCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  recorder      User?               @relation("TransactionRecorder", fields: [recordedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, clientUuid])
+  @@unique([workspaceId, idempotencyKey])
+  @@index([workspaceId, transactionDate, type])
+  @@index([workspaceId, updatedAt])
+  @@map("transactions")
+}
+
+model AuditLog {
+  id           Int      @id @default(autoincrement())
+  workspaceId  Int?     @map("workspace_id")
+  actorUserId  Int?     @map("actor_user_id")
+  action       String
+  resourceType String?  @map("resource_type")
+  resourceId   Int?     @map("resource_id")
+  metadataJson String?  @map("metadata_json")
+  ipAddress    String?  @map("ip_address")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  actor     User?      @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+  @@map("audit_logs")
+}

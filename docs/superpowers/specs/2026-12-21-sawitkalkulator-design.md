@@ -1,11 +1,11 @@
 # SawitKalkulator — Approved Architecture & Domain Design Specification
 
 - **Date:** 2026-12-21
-- **Status:** Upgraded & Locked (ADR-001 — Opsi 1 Approved)
+- **Status:** Upgraded & Locked (ADR-002 — NestJS Full-Stack TypeScript Monorepo)
 - **Product Level:** Public Multi-Tenant **SaaS (Software as a Service)** — Web App / PWA + Android **`.apk` Offline-First** (deployed on PaaS/VPS infrastructure; never PaaS as the end-user product).
 - **Target MVP Users:** Indonesian smallholder palm oil farmers (*petani sawit swadaya / pemilik kebun*), with multi-tenant workspace schema ready for future Mandor / Koperasi / RAM expansion.
-- **Tech Stack (Locked — Opsi 1):** **Laravel 12 API (Sanctum) + React Local-First SPA (IndexedDB / Dexie.js) + Tailwind CSS v4 + Capacitor (`.apk` & PWA)** + MySQL 8 / PostgreSQL 17 *(SQLite for local dev/testing)*.
-- **Canonical Expanded Docs:** See `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/TASKS.md`, and `docs/AGENTS.md` for full offline-first Delta Sync (`client_uuid`, `SoftDeletes`) and Android `.apk` packaging specifications. *(Note: Initial MVP scaffold used Inertia.js for rapid backend/UI validation and is being decoupled into Standalone React SPA + Sanctum API in Branches 2–9.)*
+- **Tech Stack (Locked — ADR-002):** **NestJS 11 API (`@sawit/api`) + Prisma 6 + `@sawit/shared` (Decimal.js + Zod) + React 19 Local-First SPA (`@sawit/web`, Dexie.js IndexedDB) + Tailwind CSS v4 + Capacitor 7 (`.apk` & PWA)** + PostgreSQL 17 *(SQLite for zero-config local dev/testing)*.
+- **Canonical Expanded Docs:** See `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/TASKS.md`, and `docs/AGENTS.md`. *(All business math & Zod schemas live in `@sawit/shared` and are shared identically between NestJS backend and Web/Android `.apk`.)*
 
 ## 1. Core Domain Rules (Invariants)
 
