@@ -209,12 +209,12 @@ erDiagram
 ## 6. Deployment Produksi ke Supabase PostgreSQL (Pola A — Region Singapore `ap-southeast-1`)
 
 ### Informasi Maintenance Akun Supabase
-- **Akun Supabase Utama:** `firmanfarelrichardo@gmail.com` (akun baru khusus proyek ini)
+- **Akun Supabase Proyek Ini:** `firmanfarelrichardo@gmail.com` (akun terpisah khusus proyek SawitKalkulator)
 - **Nama Proyek:** `sawitkalkulator`
 - **Project ID / Ref:** `oadfundrqshszlrayqvf`
 - **Project URL:** `https://oadfundrqshszlrayqvf.supabase.co`
 - **Region Target Produksi:** Singapore (`ap-southeast-1`) — latensi terendah untuk wilayah Sumatra, Kalimantan, & Sulawesi.
-- **Status Provisioning:** Proyek live sudah dibuat (`oadfundrqshszlrayqvf`); menunggu reconnect OAuth `supabase_mcp` ke akun baru (atau eksekusi `npm run db:pg:deploy` dengan `DIRECT_URL` lokal) untuk menerapkan 2 migrasi SQL + seed harga publik + audit `get_advisors`. *Jangan pernah menyimpan password DB, service role key, publishable key, atau connection string di repositori Git — simpan hanya di `.env` lokal / Secrets PaaS.*
+- **Metode Pengelolaan (PENTING — Isolasi MCP):** Plugin `supabase_mcp` di Antigravity sengaja dibiarkan terhubung ke akun Supabase lain. Oleh karena itu, **jangan jalankan tool `supabase_mcp` untuk SawitKalkulator** — seluruh migrasi, seeding, dan verifikasi RLS proyek `oadfundrqshszlrayqvf` dilakukan lewat **Prisma CLI + `apps/api/.env`** (`DATABASE_URL` pooler `6543` & `DIRECT_URL` `5432`). *Jangan pernah commit password DB, publishable key, service role key, atau connection string ke Git.*
 
 Skema produksi tersedia terpisah di `apps/api/prisma/schema.postgresql.prisma` disertai 2 migrasi SQL resmi di `apps/api/prisma/migrations/` agar pengembangan & tes lokal tetap cepat tanpa ketergantungan eksternal (SQLite), sementara produksi langsung terhubung ke **Supabase PostgreSQL 17**:
 
@@ -226,13 +226,17 @@ Skema produksi tersedia terpisah di `apps/api/prisma/schema.postgresql.prisma` d
    - Mencabut seluruh hak akses (`REVOKE ALL`) dari role client Supabase (`anon`, `authenticated`) pada tabel, sequence, function, dan default privileges agar seluruh akses data wajib melewati autentikasi JWT & scoping `workspaceId` di backend NestJS.
 3. **Indeks Foreign Key & Tipe Presisi Postgres:**
    - Seluruh kolom foreign key diindeks (`workspaces_owner_user_id_idx`, `workspace_members_user_id_idx`, `harvest_records_estate_id_idx`, `transactions_category_id_idx`, `transactions_harvest_record_id_idx`, dll.), seluruh timestamp memakai `TIMESTAMPTZ(6)`, mata uang memakai `BIGINT`, dan berat/luas memakai `DECIMAL(10,2)`.
-4. **Perintah Deployment & Uji Lokal PostgreSQL 17:**
+4. **Perintah Deployment & Verifikasi Live Supabase (`oadfundrqshszlrayqvf`):**
    ```powershell
-   # Validasi skema & deploy migrasi ke Supabase PostgreSQL / Docker PG17
+   # Setelah mengisi DATABASE_URL (6543?pgbouncer=true) & DIRECT_URL (5432) di apps/api/.env:
    npm run db:pg:validate
    npm run db:pg:generate
    npm run db:pg:deploy
    npm run db:seed
+   npm run db:pg:verify-rls
+
+   # Catatan: sebelum menjalankan test SQLite lokal (`npm run test`), regenerate client SQLite:
+   npm run db:generate
 
    # Opsi uji lokal dengan container PostgreSQL 17
    docker compose up -d postgres

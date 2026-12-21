@@ -19,6 +19,7 @@
         "db:pg:validate": "npm run db:pg:validate -w @sawit/api",
         "db:pg:generate": "npm run db:pg:generate -w @sawit/api",
         "db:pg:deploy": "npm run db:pg:deploy -w @sawit/api",
+        "db:pg:verify-rls": "npm run db:pg:verify-rls -w @sawit/api",
         "cap:sync": "npm run build -w @sawit/shared && npm run build -w @sawit/web && npm run cap:sync -w @sawit/web"
     },
     "devDependencies": {

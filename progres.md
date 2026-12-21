@@ -58,8 +58,8 @@ Seluruh fondasi aplikasi publik, backend multi-tenant, database offline lokal, s
 
 1. **[Prioritas 1 — Siap Aktivasi Cloud] Branch `feat/db-postgresql-migrations` — Migrasi Produksi Supabase PostgreSQL 17 (Pola A)**
    - [x] Siapkan `schema.postgresql.prisma` (`DATABASE_URL` pooler + `DIRECT_URL`, `TIMESTAMPTZ`, `BIGINT`, `DECIMAL(10,2)`, seluruh indeks FK), 2 migrasi SQL termasuk **RLS default deny-all + REVOKE `anon`/`authenticated`**, `docker-compose.yml`, `backup-postgres.ps1`, dan 5 contract test (`postgres-schema.test.ts`).
-   - [x] Dokumentasikan informasi proyek Supabase live (`sawitkalkulator`, ref `oadfundrqshszlrayqvf`, akun `firmanfarelrichardo@gmail.com`) pada `docs/DATABASE.md` dan `apps/api/.env.example`.
-   - [ ] Reconnect OAuth `supabase_mcp` ke akun baru (atau jalankan `npm run db:pg:deploy` via `DIRECT_URL` lokal), lalu eksekusi migrasi SQL `init` + `RLS deny-all`, seed 5 harga publik, dan audit `get_advisors` pada proyek `oadfundrqshszlrayqvf`.
+   - [x] Dokumentasikan informasi proyek Supabase live (`sawitkalkulator`, ref `oadfundrqshszlrayqvf`, akun `firmanfarelrichardo@gmail.com`) serta aturan isolasi `supabase_mcp` (kelola via Prisma CLI + `npm run db:pg:verify-rls`) pada `docs/DATABASE.md`, `AGENTS.md`, dan `apps/api/.env.example`.
+   - [ ] Isi `DATABASE_URL` (6543) & `DIRECT_URL` (5432) proyek `oadfundrqshszlrayqvf` di `apps/api/.env` lokal Anda, lalu jalankan `npm run db:pg:generate`, `npm run db:pg:deploy`, `npm run db:seed`, dan `npm run db:pg:verify-rls`.
 2. **[Prioritas 2] Branch `chore/production-hardening-uupdp` — Hardening Keamanan & Legal Publik**
    - [ ] Tambahkan halaman publik `/privacy-policy` (Kebijakan Privasi sesuai UU PDP No. 27/2022) dan `/terms` (Ketentuan Layanan) berbahasa Indonesia.
    - [ ] Tambahkan mekanisme refresh token / rotasi sesi jangka panjang, HSTS/CSP produksi, konfigurasi domain HTTPS, dan skrip backup database harian.
