@@ -1,0 +1,506 @@
+import 'reflect-metadata';
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { execSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { generateUuid } from '@sawit/shared';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/bootstrap';
+import { PrismaService } from '../src/prisma/prisma.service';
+
+const testDbPath = path.resolve(__dirname, '../prisma/test-e2e.db');
+const testDbUrl = `file:${testDbPath.replace(/\\/g, '/')}`;
+
+describe('SawitKalkulator NestJS API E2E (Security, Multi-Tenant, Atomic Ledger, Delta Sync, UU PDP)', () => {
+    let app: INestApplication;
+    let prisma: PrismaService;
+
+    beforeAll(async () => {
+        process.env.NODE_ENV = 'test';
+        process.env.DATABASE_URL = testDbUrl;
+        process.env.JWT_SECRET = 'test-only-super-secret-jwt-key-minimum-32-chars-ok';
+        process.env.JWT_EXPIRES_IN = '1d';
+
+        if (fs.existsSync(testDbPath)) {
+            fs.unlinkSync(testDbPath);
+        }
+
+        execSync('npx prisma db push --skip-generate', {
+            cwd: path.resolve(__dirname, '..'),
+            env: { ...process.env, DATABASE_URL: testDbUrl },
+            stdio: 'pipe',
+        });
+
+        const moduleRef = await Test.createTestingModule({
+            imports: [AppModule],
+        }).compile();
+
+        app = moduleRef.createNestApplication();
+        configureApp(app);
+        await app.init();
+
+        prisma = app.get(PrismaService);
+    });
+
+    beforeEach(async () => {
+        await prisma.auditLog.deleteMany();
+        await prisma.transaction.deleteMany();
+        await prisma.harvestRecord.deleteMany();
+        await prisma.tbsPriceReference.deleteMany();
+        await prisma.transactionCategory.deleteMany();
+        await prisma.estate.deleteMany();
+        await prisma.workspaceMember.deleteMany();
+        await prisma.workspace.deleteMany();
+        await prisma.user.deleteMany();
+    });
+
+    afterAll(async () => {
+        await app?.close();
+        if (fs.existsSync(testDbPath)) {
+            try {
+                fs.unlinkSync(testDbPath);
+            } catch {
+                // Ignore Windows file lock on cleanup
+            }
+        }
+    });
+
+    async function registerUser(email: string, name: string, password = 'SawitPassword123!') {
+        const res = await request(app.getHttpServer())
+            .post('/api/v1/auth/register')
+            .send({ name, email, region: 'Riau', password })
+            .expect(201);
+        return res.body as {
+            accessToken: string;
+            user: { id: number; email: string; name: string };
+            workspace: { id: number; clientUuid: string; name: string; planTier: string };
+        };
+    }
+
+    it('serves public TBS price references without login and applies OWASP security headers', async () => {
+        await prisma.tbsPriceReference.create({
+            data: {
+                workspaceId: null,
+                clientUuid: generateUuid(),
+                province: 'Riau',
+                buyerName: 'Referensi Riau',
+                pricePerKg: BigInt(3150),
+                effectiveDate: '2026-12-21',
+            },
+        });
+
+        const res = await request(app.getHttpServer())
+            .get('/api/v1/public/price-references')
+            .expect(200);
+
+        expect(res.headers['x-content-type-options']).toBe('nosniff');
+        expect(res.headers['x-frame-options']).toBe('DENY');
+        expect(res.body.data).toHaveLength(1);
+        expect(res.body.data[0].pricePerKg).toBe(3150);
+    });
+
+    it('registers user, auto-provisions personal workspace/estate/13 categories, authenticates JWT, and logs audit', async () => {
+        const auth = await registerUser('budi@sawit.test', 'Pak Budi');
+
+        expect(auth.accessToken).toBeTruthy();
+        expect(auth.workspace.planTier).toBe('free');
+
+        const meRes = await request(app.getHttpServer())
+            .get('/api/v1/auth/me')
+            .set('Authorization', `Bearer ${auth.accessToken}`)
+            .expect(200);
+
+        expect(meRes.body.user.email).toBe('budi@sawit.test');
+
+        const estatesRes = await request(app.getHttpServer())
+            .get('/api/v1/estates')
+            .set('Authorization', `Bearer ${auth.accessToken}`)
+            .expect(200);
+        expect(estatesRes.body.data).toHaveLength(1);
+        expect(estatesRes.body.data[0].name).toBe('Kebun Utama');
+
+        const audits = await prisma.auditLog.findMany({ where: { actorUserId: auth.user.id } });
+        expect(audits.some((a) => a.action === 'auth.registered')).toBe(true);
+
+        // Wrong password rejected
+        await request(app.getHttpServer())
+            .post('/api/v1/auth/login')
+            .send({ email: 'budi@sawit.test', password: 'WrongPassword!' })
+            .expect(401);
+    });
+
+    it('blocks cross-tenant IDOR on estates and validates negative hectares', async () => {
+        const userA = await registerUser('a@sawit.test', 'Petani A');
+        const userB = await registerUser('b@sawit.test', 'Petani B');
+
+        // Reject negative hectares
+        await request(app.getHttpServer())
+            .post('/api/v1/estates')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({ name: 'Invalid', areaHectares: -2 })
+            .expect(400);
+
+        const estatesA = await request(app.getHttpServer())
+            .get('/api/v1/estates')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .expect(200);
+        const estateUuidA = estatesA.body.data[0].clientUuid;
+
+        // User B cannot update or delete User A's estate
+        await request(app.getHttpServer())
+            .put(`/api/v1/estates/${estateUuidA}`)
+            .set('Authorization', `Bearer ${userB.accessToken}`)
+            .send({ name: 'Hijacked', areaHectares: 50 })
+            .expect(404);
+
+        await request(app.getHttpServer())
+            .delete(`/api/v1/estates/${estateUuidA}`)
+            .set('Authorization', `Bearer ${userB.accessToken}`)
+            .expect(404);
+    });
+
+    it('records harvest atomically, ignores tampered client totals, enforces idempotency, and keeps price snapshots immutable', async () => {
+        const userA = await registerUser('panen@sawit.test', 'Petani Panen');
+        const userB = await registerUser('other@sawit.test', 'Petani Lain');
+
+        const estatesA = await request(app.getHttpServer())
+            .get('/api/v1/estates')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .expect(200);
+        const estateUuidA = estatesA.body.data[0].clientUuid;
+
+        const key = generateUuid();
+        const payload = {
+            idempotencyKey: key,
+            estateUuid: estateUuidA,
+            harvestDate: '2026-12-20',
+            grossWeightKg: 1500,
+            tareWeightKg: 0,
+            sortationPercent: 3,
+            pricePerKg: 2850,
+            bunchCount: 100,
+            laborMode: 'per_kg',
+            laborRate: 200,
+            langsirMode: 'per_kg',
+            langsirRate: 50,
+            transportMode: 'per_kg',
+            transportRate: 100,
+            otherDeductionIdr: 25000,
+            buyerRamName: 'RAM Berkah',
+            // Tampered fields must be ignored
+            grossRevenueIdr: 999999999,
+            netRevenueIdr: 999999999,
+        };
+
+        const res1 = await request(app.getHttpServer())
+            .post('/api/v1/harvests')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send(payload)
+            .expect(201);
+
+        expect(res1.body.data.netWeightKg).toBe(1455);
+        expect(res1.body.data.pricePerKgSnapshot).toBe(2850);
+        expect(res1.body.data.grossRevenueIdr).toBe(4146750);
+        expect(res1.body.data.harvestCostTotalIdr).toBe(534250);
+        expect(res1.body.data.netRevenueIdr).toBe(3612500);
+
+        // Idempotent retry creates zero duplicates
+        const res2 = await request(app.getHttpServer())
+            .post('/api/v1/harvests')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send(payload)
+            .expect(201);
+        expect(res2.body.data.clientUuid).toBe(res1.body.data.clientUuid);
+
+        const txCount = await prisma.transaction.count({ where: { workspaceId: userA.workspace.id } });
+        expect(txCount).toBe(5);
+
+        // Cross-tenant foreign estateUuid rejected
+        await request(app.getHttpServer())
+            .post('/api/v1/harvests')
+            .set('Authorization', `Bearer ${userB.accessToken}`)
+            .send({
+                idempotencyKey: generateUuid(),
+                estateUuid: estateUuidA,
+                harvestDate: '2026-12-20',
+                grossWeightKg: 500,
+                pricePerKg: 2900,
+            })
+            .expect(400);
+
+        // Updating price reference never mutates saved snapshot
+        await prisma.tbsPriceReference.updateMany({
+            where: { workspaceId: userA.workspace.id },
+            data: { pricePerKg: BigInt(3900) },
+        });
+        const savedHarvest = await prisma.harvestRecord.findFirstOrThrow({
+            where: { workspaceId: userA.workspace.id },
+        });
+        expect(Number(savedHarvest.pricePerKgSnapshot)).toBe(2850);
+        expect(Number(savedHarvest.grossRevenueIdr)).toBe(4146750);
+    });
+
+    it('computes HPP/kg profit report accurately and exports tenant-isolated, formula-safe CSV', async () => {
+        const userA = await registerUser('report-a@sawit.test', 'Petani Laporan A');
+        const userB = await registerUser('report-b@sawit.test', 'Petani Laporan B');
+
+        const estatesA = await request(app.getHttpServer())
+            .get('/api/v1/estates')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .expect(200);
+        const estateUuidA = estatesA.body.data[0].clientUuid;
+
+        // 2000 kg @ 3000 = 6,000,000 gross, labor 200/kg = 400,000
+        await request(app.getHttpServer())
+            .post('/api/v1/harvests')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({
+                idempotencyKey: generateUuid(),
+                estateUuid: estateUuidA,
+                harvestDate: '2026-12-10',
+                grossWeightKg: 2000,
+                pricePerKg: 3000,
+                laborMode: 'per_kg',
+                laborRate: 200,
+            })
+            .expect(201);
+
+        // Fertilizer 2,500,000 with formula-injection payload test
+        await request(app.getHttpServer())
+            .post('/api/v1/transactions')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({
+                estateUuid: estateUuidA,
+                categorySlug: 'pupuk',
+                type: 'expense',
+                amountIdr: 2500000,
+                transactionDate: '2026-12-12',
+                description: '=CMD|Pupuk NPK',
+            })
+            .expect(201);
+
+        // Tenant B secret transaction
+        await request(app.getHttpServer())
+            .post('/api/v1/transactions')
+            .set('Authorization', `Bearer ${userB.accessToken}`)
+            .send({
+                categorySlug: 'pupuk',
+                type: 'expense',
+                amountIdr: 9999999,
+                transactionDate: '2026-12-12',
+                description: 'RAHASIA TENANT B',
+            })
+            .expect(201);
+
+        const reportRes = await request(app.getHttpServer())
+            .get('/api/v1/reports/summary?from=2026-12-01&to=2026-12-31')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .expect(200);
+
+        expect(reportRes.body.data.totalIncomeIdr).toBe(6000000);
+        expect(reportRes.body.data.totalExpenseIdr).toBe(2900000);
+        expect(reportRes.body.data.netProfitIdr).toBe(3100000);
+        expect(reportRes.body.data.hppPerKg).toBe(1450);
+        expect(reportRes.body.data.averagePricePerKg).toBe(3000);
+        expect(reportRes.body.data.marginPerKg).toBe(1550);
+        expect(reportRes.body.data.yieldTonPerHectare).toBe(1);
+
+        const csvRes = await request(app.getHttpServer())
+            .get('/api/v1/reports/export.csv?from=2026-12-01&to=2026-12-31')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .expect(200);
+
+        expect(csvRes.text).toContain("'=CMD|Pupuk NPK");
+        expect(csvRes.text).not.toContain('RAHASIA TENANT B');
+    });
+
+    it('handles bidirectional offline Delta Sync (push offline estate/harvest/tx, pull delta, and propagate soft-delete)', async () => {
+        const user = await registerUser('sync@sawit.test', 'Petani Offline');
+
+        const offlineEstateUuid = generateUuid();
+        const offlineHarvestUuid = generateUuid();
+        const offlineTxUuid = generateUuid();
+
+        const pushRes = await request(app.getHttpServer())
+            .post('/api/v1/sync/push')
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .send({
+                estates: [
+                    {
+                        clientUuid: offlineEstateUuid,
+                        name: 'Blok Offline Selatan',
+                        areaHectares: 3.5,
+                        locationLabel: 'Kampar',
+                    },
+                ],
+                harvests: [
+                    {
+                        clientUuid: offlineHarvestUuid,
+                        idempotencyKey: offlineHarvestUuid,
+                        estateUuid: offlineEstateUuid,
+                        harvestDate: '2026-12-19',
+                        grossWeightKg: 1000,
+                        sortationPercent: 2,
+                        pricePerKg: 3000,
+                        laborMode: 'per_kg',
+                        laborRate: 200,
+                    },
+                ],
+                transactions: [
+                    {
+                        clientUuid: offlineTxUuid,
+                        estateUuid: offlineEstateUuid,
+                        categorySlug: 'pupuk',
+                        type: 'expense',
+                        amountIdr: 800000,
+                        transactionDate: '2026-12-19',
+                        description: 'Pupuk dibeli saat offline',
+                    },
+                ],
+                priceReferences: [],
+            })
+            .expect(200);
+
+        expect(pushRes.body.accepted.estates).toContain(offlineEstateUuid);
+        expect(pushRes.body.accepted.harvests).toContain(offlineHarvestUuid);
+        expect(pushRes.body.accepted.transactions).toContain(offlineTxUuid);
+
+        // Full pull on Device 2
+        const pull1 = await request(app.getHttpServer())
+            .get('/api/v1/sync/pull')
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .expect(200);
+
+        expect(pull1.body.estates.some((e: { clientUuid: string }) => e.clientUuid === offlineEstateUuid)).toBe(true);
+        const syncedHarvest = pull1.body.harvests.find(
+            (h: { clientUuid: string }) => h.clientUuid === offlineHarvestUuid,
+        );
+        expect(syncedHarvest).toBeDefined();
+        expect(syncedHarvest.netWeightKg).toBe(980);
+        expect(syncedHarvest.grossRevenueIdr).toBe(2940000);
+
+        const cursor = pull1.body.serverTimestamp;
+
+        // Soft-delete transaction offline and push tombstone
+        await new Promise((r) => setTimeout(r, 20));
+        await request(app.getHttpServer())
+            .post('/api/v1/sync/push')
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .send({
+                transactions: [
+                    {
+                        clientUuid: offlineTxUuid,
+                        estateUuid: offlineEstateUuid,
+                        categorySlug: 'pupuk',
+                        type: 'expense',
+                        amountIdr: 800000,
+                        transactionDate: '2026-12-19',
+                        deletedAt: new Date().toISOString(),
+                    },
+                ],
+            })
+            .expect(200);
+
+        // Delta pull with since=cursor receives soft-deleted tombstone
+        const pull2 = await request(app.getHttpServer())
+            .get(`/api/v1/sync/pull?since=${encodeURIComponent(cursor)}`)
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .expect(200);
+
+        const deletedTx = pull2.body.transactions.find(
+            (t: { clientUuid: string }) => t.clientUuid === offlineTxUuid,
+        );
+        expect(deletedTx).toBeDefined();
+        expect(deletedTx.deletedAt).not.toBeNull();
+    });
+
+    it('adopts untouched default Kebun Utama and avoids duplicate personal price reference when guest syncs first time', async () => {
+        const user = await registerUser('guest-migrate@sawit.test', 'Petani Migrasi');
+        const guestEstateUuid = generateUuid();
+        const guestHarvestUuid = generateUuid();
+
+        await request(app.getHttpServer())
+            .post('/api/v1/sync/push')
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .send({
+                estates: [
+                    {
+                        clientUuid: guestEstateUuid,
+                        name: 'Kebun Utama',
+                        areaHectares: 2,
+                        isActive: true,
+                    },
+                ],
+                harvests: [
+                    {
+                        clientUuid: guestHarvestUuid,
+                        idempotencyKey: guestHarvestUuid,
+                        estateUuid: guestEstateUuid,
+                        harvestDate: '2026-12-21',
+                        grossWeightKg: 1500,
+                        sortationPercent: 3,
+                        pricePerKg: 2850,
+                        laborMode: 'per_kg',
+                        laborRate: 200,
+                    },
+                ],
+                transactions: [],
+                priceReferences: [],
+            })
+            .expect(200);
+
+        const pullRes = await request(app.getHttpServer())
+            .get('/api/v1/sync/pull')
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .expect(200);
+
+        const activeEstates = pullRes.body.estates.filter((e: { deletedAt: string | null }) => !e.deletedAt);
+        expect(activeEstates).toHaveLength(1);
+        expect(activeEstates[0].clientUuid).toBe(guestEstateUuid);
+
+        const personalPrices = pullRes.body.priceReferences.filter((p: { isPublic: boolean }) => !p.isPublic);
+        expect(personalPrices).toHaveLength(1);
+        expect(personalPrices[0].clientUuid).toBe(guestHarvestUuid);
+    });
+
+    it('enforces UU PDP data export isolation and password-confirmed permanent account deletion', async () => {
+        const userA = await registerUser('pdp-a@sawit.test', 'User PDP A', 'RahasiaPdp123!');
+        const userB = await registerUser('pdp-b@sawit.test', 'User PDP B', 'RahasiaPdp123!');
+
+        await request(app.getHttpServer())
+            .post('/api/v1/estates')
+            .set('Authorization', `Bearer ${userB.accessToken}`)
+            .send({ name: 'Kebun Rahasia B', areaHectares: 12 })
+            .expect(201);
+
+        const exportRes = await request(app.getHttpServer())
+            .get('/api/v1/settings/export-data')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .expect(200);
+
+        expect(exportRes.body.user.email).toBe('pdp-a@sawit.test');
+        expect(JSON.stringify(exportRes.body)).not.toContain('Kebun Rahasia B');
+
+        // Wrong password fails
+        await request(app.getHttpServer())
+            .delete('/api/v1/settings/account')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({ password: 'WrongPassword' })
+            .expect(400);
+
+        // Correct password permanently deletes user and workspace
+        await request(app.getHttpServer())
+            .delete('/api/v1/settings/account')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({ password: 'RahasiaPdp123!' })
+            .expect(200);
+
+        const deletedUser = await prisma.user.findUnique({ where: { id: userA.user.id } });
+        const deletedWs = await prisma.workspace.findUnique({ where: { id: userA.workspace.id } });
+        expect(deletedUser).toBeNull();
+        expect(deletedWs).toBeNull();
+    });
+});
