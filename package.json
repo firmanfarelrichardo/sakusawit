@@ -1,27 +1,26 @@
 {
-    "$schema": "https://www.schemastore.org/package.json",
+    "name": "sawitkalkulator-monorepo",
+    "version": "1.0.0",
     "private": true,
-    "type": "module",
+    "workspaces": [
+        "packages/*",
+        "apps/*"
+    ],
     "scripts": {
-        "build": "vite build",
-        "dev": "vite"
+        "dev": "concurrently -n API,WEB -c green,cyan \"npm run dev -w @sawit/api\" \"npm run dev -w @sawit/web\"",
+        "dev:api": "npm run dev -w @sawit/api",
+        "dev:web": "npm run dev -w @sawit/web",
+        "build": "npm run build -w @sawit/shared && npm run build -w @sawit/api && npm run build -w @sawit/web",
+        "typecheck": "npm run typecheck -w @sawit/shared && npm run typecheck -w @sawit/api && npm run typecheck -w @sawit/web",
+        "test": "npm run test -w @sawit/shared && npm run test -w @sawit/api",
+        "db:generate": "npm run db:generate -w @sawit/api",
+        "db:migrate": "npm run db:migrate -w @sawit/api",
+        "db:seed": "npm run db:seed -w @sawit/api",
+        "cap:sync": "npm run build -w @sawit/shared && npm run build -w @sawit/web && npm run cap:sync -w @sawit/web"
     },
     "devDependencies": {
-        "@tailwindcss/vite": "^4.0.0",
-        "@types/react": "^19.3.4",
-        "@types/react-dom": "^19.3.0",
-        "@vitejs/plugin-react": "^5.2.0",
-        "axios": "^1.11.0",
-        "concurrently": "^9.0.1",
-        "laravel-vite-plugin": "^2.0.0",
-        "tailwindcss": "^4.0.0",
-        "typescript": "^7.1.2",
-        "vite": "^7.0.7"
-    },
-    "dependencies": {
-        "@inertiajs/react": "^3.12.0",
-        "lucide-react": "^1.94.0",
-        "react": "^19.3.1",
-        "react-dom": "^19.3.1"
+        "concurrently": "^9.1.2",
+        "typescript": "^5.8.3",
+        "vitest": "^3.1.1"
     }
 }
