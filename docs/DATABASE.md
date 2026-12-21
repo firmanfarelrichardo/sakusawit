@@ -206,9 +206,26 @@ erDiagram
 
 ---
 
-## 6. Peralihan dari SQLite (Dev) ke PostgreSQL 17 (Produksi SaaS)
+## 6. Deployment Produksi ke Supabase PostgreSQL (Pola A — Region Singapore `ap-southeast-1`)
 
-File `apps/api/prisma/schema.prisma` dirancang 100% portabel ke PostgreSQL 17:
-1. Ubah `provider = "sqlite"` menjadi `provider = "postgresql"` di `schema.prisma`.
-2. Arahkan `DATABASE_URL` ke PostgreSQL produksi (`postgresql://user:pass@host:5432/sawitkalkulator?schema=public`).
-3. Jalankan `npx prisma migrate deploy` dan `npm run db:seed`.
+Skema produksi tersedia terpisah di `apps/api/prisma/schema.postgresql.prisma` disertai 2 migrasi SQL resmi di `apps/api/prisma/migrations/` agar pengembangan & tes lokal tetap cepat tanpa ketergantungan eksternal (SQLite), sementara produksi langsung terhubung ke **Supabase PostgreSQL 17**:
+
+1. **Connection Pooling (`DATABASE_URL` vs `DIRECT_URL`):**
+   - `DATABASE_URL`: Supabase Transaction Pooler (port `6543`, akhiran `?pgbouncer=true`) untuk runtime NestJS.
+   - `DIRECT_URL`: Supabase Session/Direct URL (port `5432`) khusus `prisma migrate deploy` dan `pg_dump` (`apps/api/scripts/backup-postgres.ps1`).
+2. **Keamanan RLS Default Deny-All (`20261221000002_enable_supabase_rls_deny_all`):**
+   - Mengaktifkan `ENABLE ROW LEVEL SECURITY` pada seluruh 9 tabel aplikasi (`users`, `workspaces`, `workspace_members`, `estates`, `tbs_price_references`, `harvest_records`, `transaction_categories`, `transactions`, `audit_logs`) serta `_prisma_migrations`.
+   - Mencabut seluruh hak akses (`REVOKE ALL`) dari role client Supabase (`anon`, `authenticated`) pada tabel, sequence, function, dan default privileges agar seluruh akses data wajib melewati autentikasi JWT & scoping `workspaceId` di backend NestJS.
+3. **Indeks Foreign Key & Tipe Presisi Postgres:**
+   - Seluruh kolom foreign key diindeks (`workspaces_owner_user_id_idx`, `workspace_members_user_id_idx`, `harvest_records_estate_id_idx`, `transactions_category_id_idx`, `transactions_harvest_record_id_idx`, dll.), seluruh timestamp memakai `TIMESTAMPTZ(6)`, mata uang memakai `BIGINT`, dan berat/luas memakai `DECIMAL(10,2)`.
+4. **Perintah Deployment & Uji Lokal PostgreSQL 17:**
+   ```powershell
+   # Validasi skema & deploy migrasi ke Supabase PostgreSQL / Docker PG17
+   npm run db:pg:validate
+   npm run db:pg:generate
+   npm run db:pg:deploy
+   npm run db:seed
+
+   # Opsi uji lokal dengan container PostgreSQL 17
+   docker compose up -d postgres
+   ```

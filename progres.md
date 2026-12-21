@@ -2,8 +2,8 @@
 
 - **Terakhir Diperbarui:** 2026-12-21
 - **Arsitektur Resmi (ADR-002 — Locked):** Full-Stack TypeScript Monorepo (`npm workspaces`): **NestJS 11 + Prisma 6 + `@sawit/shared` (`decimal.js` + `zod`) + React 19 Local-First SPA (`Dexie.js` IndexedDB) + Capacitor 7 Android (`.apk` & PWA)**
-- **Branch Aktif:** `main` (`HEAD` di `2da4e1f`, lokal berada 3 commit di depan `origin/main` sebelum commit file ini)
-- **Status Fase:** **Fase 1 (Core MVP + Offline-First + Delta Sync + Android Capacitor + CI/APK) — SELESAI (100%)** | **Fase 2 (Skala Produksi SaaS & Hardware Lapangan) — SIAP DIMULAI**
+- **Branch Aktif:** `feat/db-postgresql-migrations` (dibangun di atas `main`)
+- **Status Fase:** **Fase 1 — SELESAI (100%)** | **Fase 2 — Branch 6 (`feat/db-postgresql-migrations`) Siap & Terverifikasi (menunggu keputusan slot proyek Supabase Cloud)**
 
 ---
 
@@ -40,7 +40,7 @@ Seluruh fondasi aplikasi publik, backend multi-tenant, database offline lokal, s
 ### Status Verifikasi Terakhir
 | Pemeriksaan | Hasil |
 | :--- | :--- |
-| `npm run test` (`@sawit/shared` + `@sawit/api`) | **16/16 passed (0 failures)** |
+| `npm run test` (`@sawit/shared` + `@sawit/api` + Postgres/RLS contract) | **21/21 passed (0 failures)** |
 | `npm run typecheck` | **Exit 0 (0 errors)** |
 | `npm run build` | **Exit 0** |
 | `npm run cap:sync` | **Exit 0 (Android assets & 3 plugins synced)** |
@@ -56,9 +56,9 @@ Seluruh fondasi aplikasi publik, backend multi-tenant, database offline lokal, s
 
 ### TO-DO Fase 2 — Kesiapan Produksi SaaS & Fitur Pertumbuhan
 
-1. **[Prioritas 1] Branch `feat/db-postgresql-migrations` — Migrasi Produksi PostgreSQL 17**
-   - [ ] Siapkan `docker-compose.yml` untuk PostgreSQL 17 lokal dan skema/migrasi Prisma produksi (`provider = "postgresql"`).
-   - [ ] Jalankan seluruh E2E test suite terhadap PostgreSQL 17 nyata dan siapkan panduan deployment backend NestJS ke PaaS (Railway / Render / VPS).
+1. **[Prioritas 1 — Sedang Berjalan] Branch `feat/db-postgresql-migrations` — Migrasi Produksi Supabase PostgreSQL 17 (Pola A)**
+   - [x] Siapkan `schema.postgresql.prisma` (`DATABASE_URL` pooler + `DIRECT_URL`, `TIMESTAMPTZ`, `BIGINT`, `DECIMAL(10,2)`, seluruh indeks FK), 2 migrasi SQL termasuk **RLS default deny-all + REVOKE `anon`/`authenticated`**, `docker-compose.yml`, `backup-postgres.ps1`, dan 5 contract test (`postgres-schema.test.ts`).
+   - [ ] Tentukan slot proyek Supabase Cloud (`firmanfarelrichardo` saat ini Free Plan dengan 2 proyek aktif penuh: `sukabanjar-webprofile` & `temuinrekan`), lalu jalankan migrasi & `get_advisors` ke proyek `sawitkalkulator` (`ap-southeast-1`).
 2. **[Prioritas 2] Branch `chore/production-hardening-uupdp` — Hardening Keamanan & Legal Publik**
    - [ ] Tambahkan halaman publik `/privacy-policy` (Kebijakan Privasi sesuai UU PDP No. 27/2022) dan `/terms` (Ketentuan Layanan) berbahasa Indonesia.
    - [ ] Tambahkan mekanisme refresh token / rotasi sesi jangka panjang, HSTS/CSP produksi, konfigurasi domain HTTPS, dan skrip backup database harian.

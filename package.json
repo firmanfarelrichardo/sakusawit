@@ -16,6 +16,9 @@
         "db:generate": "npm run db:generate -w @sawit/api",
         "db:migrate": "npm run db:migrate -w @sawit/api",
         "db:seed": "npm run db:seed -w @sawit/api",
+        "db:pg:validate": "npm run db:pg:validate -w @sawit/api",
+        "db:pg:generate": "npm run db:pg:generate -w @sawit/api",
+        "db:pg:deploy": "npm run db:pg:deploy -w @sawit/api",
         "cap:sync": "npm run build -w @sawit/shared && npm run build -w @sawit/web && npm run cap:sync -w @sawit/web"
     },
     "devDependencies": {

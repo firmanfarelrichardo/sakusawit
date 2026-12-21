@@ -59,13 +59,15 @@ Dokumen ini memecah seluruh pekerjaan proyek **SawitKalkulator** ke dalam daftar
 
 ### Fase 2 — Pengembangan Lanjutan & Skalabilitas SaaS *(Roadmap Berikutnya)*
 
-#### Branch 6: `feat/db-postgresql-migrations`
+#### Branch 6: `feat/db-postgresql-migrations` *(Implementasi Siap — Menunggu Provisioning Proyek Supabase Cloud)*
 - **Base Branch:** `main`
-- **Deskripsi:** Menyiapkan konfigurasi migrasi Prisma resmi untuk **PostgreSQL 17** produksi (`prisma/migrations/*`), Docker Compose PostgreSQL lokal, serta skrip backup database terjadwal agar siap deploy ke PaaS (Railway/Render/VPS).
+- **Deskripsi:** Menyiapkan skema produksi **Supabase PostgreSQL 17** (Pola A — Region Singapore `ap-southeast-1`) di `apps/api/prisma/schema.postgresql.prisma` (`DATABASE_URL` pooler + `DIRECT_URL`), 2 migrasi SQL resmi termasuk **RLS default deny-all + REVOKE `anon`/`authenticated`** dan indeks seluruh FK, `docker-compose.yml` PostgreSQL 17 lokal, skrip `pg_dump` (`backup-postgres.ps1`), serta 5 contract test otomatis (`postgres-schema.test.ts`).
 - **Daftar Pekerjaan:**
-  - [ ] Tambahkan `docker-compose.yml` untuk PostgreSQL 17 lokal.
-  - [ ] Verifikasi seluruh E2E test lulus penuh terhadap PostgreSQL 17 (selain SQLite).
-- **DoD:** Migrasi dan seluruh test hijau di PostgreSQL 17.
+  - [x] Buat `schema.postgresql.prisma` (`TIMESTAMPTZ`, `BIGINT`, `DECIMAL(10,2)`, `directUrl`, seluruh indeks FK) + sinkronisasi indeks FK ke `schema.prisma`.
+  - [x] Buat migrasi SQL inisialisasi PostgreSQL 17 & migrasi `ENABLE ROW LEVEL SECURITY` + `REVOKE ALL FROM anon, authenticated`.
+  - [x] Tambahkan `docker-compose.yml`, `apps/api/scripts/backup-postgres.ps1`, dan contract test `apps/api/test/postgres-schema.test.ts`.
+  - [ ] Terapkan migrasi & cek `get_advisors` pada proyek Supabase `sawitkalkulator` (`ap-southeast-1`) setelah slot proyek aktif / upgrade plan ditentukan.
+- **DoD:** `prisma validate`, seluruh 21/21 test, `typecheck`, dan `build` hijau; migrasi terverifikasi di Supabase Cloud saat proyek live siap.
 
 #### Branch 7: `feat/multi-role-foreman-workspace`
 - **Base Branch:** `main`

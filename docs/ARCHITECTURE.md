@@ -32,7 +32,7 @@ flowchart TB
 
     subgraph PaaSInfra["Infrastruktur Hosting (Lapisan PaaS / VPS)"]
         NodeHost["Node.js 22 Runtime (Railway / Render / VPS)"]
-        CloudDB["PostgreSQL 17 (Produksi) / SQLite (Dev & E2E Test)"]
+        CloudDB["Supabase PostgreSQL 17 (ap-southeast-1, RLS Deny-All) / SQLite (Dev & Test)"]
     end
 
     SharedPkg --> Clients

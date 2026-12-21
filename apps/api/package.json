@@ -10,7 +10,10 @@
         "test": "vitest run",
         "db:generate": "prisma generate",
         "db:migrate": "prisma db push",
-        "db:seed": "tsx prisma/seed.ts"
+        "db:seed": "tsx prisma/seed.ts",
+        "db:pg:validate": "prisma validate --schema=prisma/schema.postgresql.prisma",
+        "db:pg:generate": "prisma generate --schema=prisma/schema.postgresql.prisma",
+        "db:pg:deploy": "prisma migrate deploy --schema=prisma/schema.postgresql.prisma"
     },
     "dependencies": {
         "@nestjs/common": "^11.0.0",
