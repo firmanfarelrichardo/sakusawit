@@ -1,9 +1,10 @@
 # PRD — SawitKalkulator (Public Multi-Tenant SaaS + Offline-First Mobile App)
 
 - **Produk:** SawitKalkulator — Kalkulator Panen TBS & Manajemen Keuangan Petani Sawit
-- **Versi Dokumen:** 2.0 (Arsitektur Berkelanjutan: Web SaaS + PWA + Android `.apk` Offline-First)
+- **Versi Dokumen:** 2.1 (Keputusan Arsitektur Resmi — Opsi 1 Disetujui)
 - **Tanggal:** 2026-12-21
 - **Model Layanan:** **Public Multi-Tenant SaaS (Software as a Service)** — berjalan di atas infrastruktur PaaS/VPS.
+- **Tech Stack Resmi (Locked):** **Laravel 12 API (Sanctum) + React Local-First SPA (IndexedDB / Dexie.js) + Capacitor (`.apk` & PWA)**.
 
 ---
 

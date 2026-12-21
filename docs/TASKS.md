@@ -1,5 +1,7 @@
 # Daftar Tugas & Strategi Git Branch — SawitKalkulator
 
+> **Keputusan Arsitektur Resmi (Locked — Opsi 1):** **Laravel 12 API (Sanctum) + React Local-First SPA (IndexedDB / Dexie.js) + Capacitor (`.apk` & PWA)**.
+
 Dokumen ini memecah seluruh pekerjaan proyek **SawitKalkulator** menjadi daftar **Git Branch** sesuai konvensi standar developer (**Conventional Branch Naming**: `docs/`, `feat/`, `refactor/`, `test/`, `ci/`, `chore/`, `release/`) lengkap dengan deskripsi, cakupan file, dependensi, dan kriteria selesai (*Definition of Done*).
 
 ---
@@ -39,13 +41,14 @@ Commit pondasi berikut telah selesai dan lulus 26 tes (147 assertions) di `main`
 
 ### Fase A — Dokumentasi & Sinkronisasi Skema Database
 
-#### Branch 1: `docs/core-project-docs`
+#### Branch 1: `docs/core-project-docs` *(Selesai — terintegrasi di `main`)*
 - **Base Branch:** `main`
-- **Deskripsi:** Menyusun dokumentasi sumber kebenaran terpusat di folder `docs/` yang mencakup `PRD.md`, `ARCHITECTURE.md`, `DATABASE.md`, `TASKS.md`, dan `AGENTS.md` agar seluruh keputusan produk, arsitektur offline-first `.apk`, skema sync, dan standar agent terdokumentasi rapi.
+- **Status:** Selesai (`56d7a91` + sinkronisasi lock Opsi 1).
+- **Deskripsi:** Menyusun dokumentasi sumber kebenaran terpusat di folder `docs/` yang mencakup `PRD.md`, `ARCHITECTURE.md`, `DATABASE.md`, `TASKS.md`, dan `AGENTS.md` serta menyelaraskan `README.md` dan spesifikasi awal agar seluruh keputusan produk, arsitektur Opsi 1 (Sanctum API + React Local-First SPA + Dexie + Capacitor `.apk`), skema sync, dan standar agent konsisten.
 - **Daftar Pekerjaan:**
-  - [ ] Buat `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/TASKS.md`, `docs/AGENTS.md`.
-  - [ ] Pastikan seluruh diagram Mermaid, kontrak tipe data, dan aturan keamanan konsisten lintas dokumen.
-- **Kriteria Selesai (DoD):** Seluruh 5 dokumen ada di `docs/`, link valid, dan di-merge ke `main`.
+  - [x] Buat `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/TASKS.md`, `docs/AGENTS.md`.
+  - [x] Selaraskan `README.md` dan dokumen `docs/superpowers/*` dengan keputusan resmi Opsi 1.
+- **Kriteria Selesai (DoD):** Seluruh dokumen konsisten 100% dengan Opsi 1, link valid, dan di-commit ke `main`.
 
 #### Branch 2: `feat/db-sync-uuid-softdelete`
 - **Base Branch:** `main`

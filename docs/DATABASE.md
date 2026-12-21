@@ -1,6 +1,8 @@
 # Desain Database — SawitKalkulator (Multi-Tenant Cloud + Local Offline DB)
 
-Dokumen ini mendefinisikan skema database sisi **Cloud (MySQL 8 / PostgreSQL 17 / SQLite)** dan padanannya di sisi **Perangkat Lokal (IndexedDB via Dexie.js / SQLite Capacitor)** agar sinkronisasi offline-first berjalan akurat, aman, dan tanpa duplikasi.
+> **Stack Resmi (Opsi 1 — Locked):** Cloud DB via **Laravel 12 API + Sanctum** (`personal_access_tokens`) dan Local Device DB via **Dexie.js (IndexedDB)** untuk Web/PWA & Android `.apk` Capacitor.
+
+Dokumen ini mendefinisikan skema database sisi **Cloud (MySQL 8 / PostgreSQL 17 / SQLite)** dan padanannya di sisi **Perangkat Lokal (IndexedDB via Dexie.js)** agar sinkronisasi offline-first berjalan akurat, aman, dan tanpa duplikasi.
 
 ---
 
@@ -198,6 +200,8 @@ erDiagram
    - `INDEX (workspace_id, updated_at)`
 6. **`audit_logs`:**
    - `INDEX (workspace_id, created_at)` *(append-only; tidak pernah di-soft-delete oleh user)*
+7. **`personal_access_tokens` (Laravel Sanctum):**
+   - Tabel bawaan Sanctum (`tokenable_type`, `tokenable_id`, `name`, `token` hash SHA-256 unique, `abilities`, `last_used_at`, `expires_at`). Token mentah tidak pernah disimpan di database.
 
 ---
 

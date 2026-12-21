@@ -1,10 +1,11 @@
 # SawitKalkulator — Approved Architecture & Domain Design Specification
 
 - **Date:** 2026-12-21
-- **Status:** Approved
-- **Product Level:** Public Multi-Tenant **SaaS (Software as a Service)** — Freemium Web App / PWA Mobile-First (deployed on PaaS/VPS infrastructure; never PaaS as the end-user product).
+- **Status:** Upgraded & Locked (ADR-001 — Opsi 1 Approved)
+- **Product Level:** Public Multi-Tenant **SaaS (Software as a Service)** — Web App / PWA + Android **`.apk` Offline-First** (deployed on PaaS/VPS infrastructure; never PaaS as the end-user product).
 - **Target MVP Users:** Indonesian smallholder palm oil farmers (*petani sawit swadaya / pemilik kebun*), with multi-tenant workspace schema ready for future Mandor / Koperasi / RAM expansion.
-- **Tech Stack:** Laravel 12 + Inertia.js (React + TypeScript) + Tailwind CSS v4 + SQLite/MySQL + PWA.
+- **Tech Stack (Locked — Opsi 1):** **Laravel 12 API (Sanctum) + React Local-First SPA (IndexedDB / Dexie.js) + Tailwind CSS v4 + Capacitor (`.apk` & PWA)** + MySQL 8 / PostgreSQL 17 *(SQLite for local dev/testing)*.
+- **Canonical Expanded Docs:** See `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/TASKS.md`, and `docs/AGENTS.md` for full offline-first Delta Sync (`client_uuid`, `SoftDeletes`) and Android `.apk` packaging specifications. *(Note: Initial MVP scaffold used Inertia.js for rapid backend/UI validation and is being decoupled into Standalone React SPA + Sanctum API in Branches 2–9.)*
 
 ## 1. Core Domain Rules (Invariants)
 

@@ -1,59 +1,53 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SawitKalkulator
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Public Multi-Tenant SaaS + Offline-First Mobile App (`.apk` & PWA)** untuk petani kelapa sawit Indonesia — menghitung hasil panen TBS dengan harga per kilogram yang selalu berubah, mengelola pemasukan & pengeluaran kebun, serta menganalisis laba rugi dan HPP per kg.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Arsitektur Resmi (Locked — Opsi 1)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Model Layanan:** Public Multi-Tenant **SaaS (Software as a Service)** di atas infrastruktur PaaS/VPS.
+- **Backend API:** Laravel 12 REST API (`/api/v1/*`) + **Laravel Sanctum** (Bearer Token Auth) + `bcmath` precision engine + Delta Sync (`client_uuid`, `idempotency_key`, `SoftDeletes`).
+- **Frontend Local-First:** React 19 + TypeScript + Tailwind CSS v4 + **Dexie.js (IndexedDB)** untuk operasional **100% offline** di seluruh menu.
+- **Multi-Platform Distribution:**
+  - **Web SaaS Publik & PWA** (akses langsung via browser & installable).
+  - **Android `.apk` / Play Store `.aab`** via **Capacitor** (`@capacitor/android`).
+- **Database:** MySQL 8 / PostgreSQL 17 (Produksi SaaS) & SQLite (Pengembangan lokal & PHPUnit `:memory:`).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Dokumentasi Lengkap (`docs/`)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+| Dokumen | Deskripsi |
+| :--- | :--- |
+| [docs/PRD.md](docs/PRD.md) | Product Requirements Document: visi SaaS, persona petani, rumus TBS & HPP, fitur offline `.apk`, UU PDP, monetisasi |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | ADR-001 (Opsi 1), arsitektur sistem, mekanisme Delta Sync offline-to-cloud, keamanan OWASP 2025, pipeline build `.apk` |
+| [docs/DATABASE.md](docs/DATABASE.md) | ERD Multi-Tenant Cloud, aturan presisi `BIGINT`/`DECIMAL`, Sanctum tokens, dan skema lokal Dexie.js (IndexedDB) |
+| [docs/TASKS.md](docs/TASKS.md) | Breakdown pekerjaan lengkap dalam 14 Git branch standar developer beserta deskripsi & Definition of Done |
+| [docs/AGENTS.md](docs/AGENTS.md) | Kontrak & pedoman wajib bagi developer / AI coding agent pada repositori ini |
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## Menjalankan di Lokal (Windows / Laragon)
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### 1. Menjalankan Server Lokal (SQLite — Tanpa Menyalakan MySQL)
+```powershell
+php -d extension=pdo_sqlite -d extension=sqlite3 artisan migrate --seed
+php -d extension=pdo_sqlite -d extension=sqlite3 -S 127.0.0.1:8000 -t public
+```
 
-### Premium Partners
+### 2. Menjalankan dengan MySQL Laragon
+Ubah `.env` ke `DB_CONNECTION=mysql` (dengan database `sawitkalkulator` di Laragon), lalu jalankan:
+```powershell
+php artisan migrate --seed
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### 3. Verifikasi Test & Build
+```powershell
+# Automated PHPUnit test suite (Windows/Laragon PHP 8.2 SQLite in-memory)
+php -d extension=pdo_sqlite -d extension=sqlite3 vendor/bin/phpunit
 
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+# TypeScript strict check & Vite production build
+npx tsc --noEmit
+npm run build
+```

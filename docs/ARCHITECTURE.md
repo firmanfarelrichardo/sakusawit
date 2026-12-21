@@ -1,6 +1,10 @@
 # Arsitektur Sistem — SawitKalkulator (Web SaaS + PWA + Android `.apk` Offline-First)
 
-Dokumen ini menjelaskan keputusan arsitektur berkelanjutan untuk **SawitKalkulator**, alasan transisi dari prototipe Inertia ke **Decoupled Laravel REST API + Local-First React SPA + Capacitor**, serta desain sinkronisasi offline.
+> **Status Keputusan Arsitektur (ADR-001 — APPROVED & LOCKED):**
+> **Opsi 1 (Resmi):** **Laravel 12 API (Sanctum) + React Local-First SPA (IndexedDB / Dexie.js) + Capacitor (`.apk` & PWA)**.
+> Seluruh pengembangan lanjutan dari tahap ini ke depan wajib mengikuti arsitektur ini dan tidak lagi menambah halaman baru yang terikat pada Inertia.js.
+
+Dokumen ini menjelaskan keputusan arsitektur berkelanjutan untuk **SawitKalkulator**, kontrak API `/api/v1/*`, mekanisme Delta Sync offline-first, batas keamanan multi-tenant, serta strategi build `.apk`.
 
 ---
 
@@ -56,19 +60,41 @@ flowchart TB
 
 ---
 
-## 2. Keputusan Arsitektur & Evolusi dari MVP Awal
+## 2. ADR-001: Keputusan Arsitektur Resmi (Opsi 1 — Locked)
 
-### Mengapa Bertransisi dari Inertia.js ke Decoupled API + Local-First SPA + Capacitor?
+### Ringkasan Tech Stack Final
 
-Pada fase awal (scaffold MVP di Laragon), Laravel 12 + Inertia.js mempercepat validasi UI dan seluruh service domain backend. Namun untuk target jangka panjang berupa **aplikasi Android `.apk` yang 100% offline di perkebunan sawit**:
+| Lapisan | Teknologi Resmi | Peran Utama |
+| :--- | :--- | :--- |
+| **Backend SaaS API** | Laravel 12 (PHP 8.2+) + **Laravel Sanctum** | REST API `/api/v1/*`, Bearer token auth, isolasi multi-tenant, validasi & otoritas kalkulasi `bcmath`, Delta Sync |
+| **Database Cloud** | MySQL 8 / PostgreSQL 17 *(SQLite untuk lokal/test)* | Penyimpanan terpusat multi-tenant (`BIGINT` IDR, `DECIMAL(10,2)`, `client_uuid`, `SoftDeletes`) |
+| **Frontend App (1 Codebase)** | React 19 + TypeScript + Tailwind CSS v4 + React Router | Standalone SPA mobile-first yang berjalan identik di Web, PWA, dan Android `.apk` |
+| **Local Offline Database** | **Dexie.js (IndexedDB)** *(opsi SQLite native via Capacitor di masa depan)* | Penyimpanan lokal penuh di perangkat agar seluruh menu bekerja **100% offline** |
+| **Mobile Wrapper (`.apk`)** | **Capacitor** (`@capacitor/core`, `@capacitor/android`, `@capacitor/share`, `@capacitor/network`, `@capacitor/preferences`) | Membungkus bundle React SPA menjadi `.apk` / `.aab` Android asli & membuka akses fitur native |
+| **Web Offline Shell** | Web App Manifest + Service Worker (PWA) | Cache aset statis & instalasi cepat dari browser tanpa Play Store |
 
-1. **Keterbatasan Inertia untuk `.apk` Offline:** Inertia membutuhkan server PHP untuk merespons setiap perpindahan halaman (`XHR` JSON props). File `.apk` tidak membawa server PHP di dalam HP, sehingga menu Buku Kas, Kebun, dan Laporan tidak bisa dibuka saat tanpa sinyal jika tetap memakai Inertia.
+### Mengapa Opsi 1 Dipilih Dibanding Inertia.js maupun Flutter Terpisah?
+
+Pada fase awal (scaffold MVP di Laragon), Laravel 12 + Inertia.js mempercepat validasi domain dan seluruh service backend. Namun untuk target produk jangka panjang berupa **aplikasi Android `.apk` yang 100% offline di perkebunan sawit**:
+
+1. **Keterbatasan Inertia untuk `.apk` Offline:** Inertia membutuhkan server PHP untuk merespons setiap perpindahan halaman (`XHR` JSON props). File `.apk` tidak menjalankan server PHP di dalam HP, sehingga menu Buku Kas, Kebun, dan Laporan tidak bisa dibuka saat tanpa sinyal jika tetap memakai Inertia.
 2. **Keunggulan Opsi 1 (Laravel 12 API + React Local-First SPA + Capacitor):**
-   - **~85% aset proyek tetap dipakai ulang:** Seluruh domain service Laravel (`TbsCalculatorService`, `HarvestRecorderService`, `FinancialReportService`, `WorkspaceProvisioningService`, `AuditLogger`), migrasi database, 26+ tes PHPUnit, serta hampir seluruh komponen UI React & Tailwind CSS tetap dipertahankan.
-   - **1 Codebase Frontend untuk 3 Target Distribusi:**
-     - **Web SaaS Publik & PWA:** Static SPA build (`dist/`) yang cepat, SEO-ready landing/calculator, dan bisa di-install dari browser.
+   - **~85% aset proyek yang sudah dibangun tetap dipakai ulang:** Seluruh domain service Laravel (`TbsCalculatorService`, `HarvestRecorderService`, `FinancialReportService`, `WorkspaceProvisioningService`, `AuditLogger`), migrasi database, 26+ tes PHPUnit, serta hampir seluruh komponen UI React & Tailwind CSS tetap dipertahankan.
+   - **1 Codebase Frontend untuk 3 Target Distribusi** (vs 2 bahasa/tim pada Flutter terpisah):
+     - **Web SaaS Publik & PWA:** Static SPA build (`dist/`) yang cepat, ringan, dan installable dari browser.
      - **Android `.apk` / Play Store `.aab`:** Dibungkus langsung oleh **Capacitor** (`@capacitor/android`) menjadi aplikasi Android asli yang memuat bundle lokal dari dalam APK — berjalan **100% offline** di seluruh menu.
      - **Hardware Native Ready:** Memungkinkan integrasi plugin Capacitor untuk Share WhatsApp native, kamera foto nota timbang, dan cetak struk Bluetooth thermal 58mm di masa depan.
+
+### Kontrak Endpoint API Inti (`/api/v1`)
+
+| Grup | Endpoint | Autentikasi | Fungsi |
+| :--- | :--- | :---: | :--- |
+| **Publik** | `GET /api/v1/public/price-references` | Publik | Ambil daftar referensi harga TBS publik untuk cache lokal |
+| **Auth** | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout` | Guest / Sanctum | Registrasi (+ auto-provision workspace), login Bearer token, cabut token |
+| **Delta Sync** | `POST /api/v1/sync/push`, `GET /api/v1/sync/pull?since=...` | Sanctum | Push batch offline (idempotent + server-side `bcmath`) & pull delta termasuk soft-delete |
+| **Domain REST** | `/api/v1/estates`, `/api/v1/harvests`, `/api/v1/transactions`, `/api/v1/price-references` | Sanctum | CRUD langsung & inspeksi resource scoped ke `workspace_id` |
+| **Laporan** | `GET /api/v1/reports/summary`, `GET /api/v1/reports/export.csv` | Sanctum | Laporan Laba/Rugi, HPP/kg, performa kebun, dan ekspor CSV aman |
+| **Privasi UU PDP** | `GET /api/v1/settings/export-data`, `DELETE /api/v1/settings/account` | Sanctum | Ekspor penuh JSON hak subjek data & penghapusan akun permanen |
 
 ---
 

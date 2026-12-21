@@ -1,5 +1,9 @@
 # AGENTS.md — Panduan & Kontrak Kerja AI Agent untuk SawitKalkulator
 
+> **Keputusan Arsitektur Resmi (Locked — Opsi 1):**
+> **Laravel 12 API (Sanctum) + React Local-First SPA (IndexedDB / Dexie.js) + Capacitor (`.apk` & PWA)**.
+> **Aturan Transisi:** Jangan menambah halaman atau fitur baru yang bergantung pada Inertia.js. Seluruh fitur baru wajib menargetkan REST/Sync API `/api/v1/*` (Laravel Sanctum) + Local-First React SPA (Dexie.js) agar kompatibel penuh dengan Web PWA dan Android `.apk` offline.
+
 Dokumen ini menjadi kontrak wajib bagi setiap AI coding agent maupun developer yang mengerjakan repositori **SawitKalkulator** (`c:\laragon\www\sawitkalkulator`).
 
 ---
