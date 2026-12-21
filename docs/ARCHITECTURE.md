@@ -32,7 +32,7 @@ flowchart TB
 
     subgraph PaaSInfra["Infrastruktur Hosting (Lapisan PaaS / VPS)"]
         NodeHost["Node.js 22 Runtime (Railway / Render / VPS)"]
-        CloudDB["Supabase PostgreSQL 17 (ap-southeast-1, RLS Deny-All) / SQLite (Dev & Test)"]
+        CloudDB["Supabase PostgreSQL 17 (eu-west-3, RLS Deny-All) / SQLite (Dev & Test)"]
     end
 
     SharedPkg --> Clients
@@ -61,7 +61,7 @@ flowchart TB
 | **Backend API (`@sawit/api`)** | **NestJS 11** + **Prisma 6** + Passport JWT (`HS256`) + `node:crypto` `scrypt` + Helmet + Throttler | Arsitektur modular terstruktur, keamanan enterprise-grade, type-safe ORM, mudah diskalakan ke multi-role & microservices |
 | **Frontend SPA (`@sawit/web`)** | **React 19** + Vite 7 + React Router 7 + Tailwind CSS v4 + Lucide Icons | UI responsif mobile-first cepat, ringan, bebas overflow dari `320px` hingga `1920px+` |
 | **Local Offline Database** | **Dexie.js 4 (IndexedDB)** + `dexie-react-hooks` | Seluruh menu (Kalkulator, Buku Kas, Kebun, Laporan HPP) membaca/menulis lokal instan (`<50ms`) tanpa internet |
-| **Database Cloud Produksi** | **Supabase PostgreSQL 17** (`ap-southeast-1`, akun maintenance `firmanfarelrichardo@gmail.com`) | Pola A: Managed PostgreSQL + Transaction Pooler (`6543`) + Direct URL (`5432`) + RLS default deny-all |
+| **Database Cloud Produksi** | **Supabase PostgreSQL 17** (`eu-west-3`, ref `oadfundrqshszlrayqvf`, akun maintenance `firmanfarelrichardo@gmail.com`) | Pola A: Managed PostgreSQL + Transaction Pooler (`6543`) + Session Pooler (`5432`) + RLS default deny-all |
 | **Android Packaging (`.apk`)** | **Capacitor 7** (`@capacitor/android`, `@capacitor/network`, `@capacitor/preferences`, `@capacitor/share`) | Membungkus bundle SPA menjadi `.apk` / `.aab` asli dengan akses Share WA native, deteksi jaringan akurat, & penyimpanan token aman |
 
 ---

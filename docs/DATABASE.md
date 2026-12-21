@@ -206,14 +206,14 @@ erDiagram
 
 ---
 
-## 6. Deployment Produksi ke Supabase PostgreSQL (Pola A — Region Singapore `ap-southeast-1`)
+## 6. Deployment Produksi ke Supabase PostgreSQL (Pola A — Proyek `sawitkalkulator`)
 
 ### Informasi Maintenance Akun Supabase
 - **Akun Supabase Proyek Ini:** `firmanfarelrichardo@gmail.com` (akun terpisah khusus proyek SawitKalkulator)
 - **Nama Proyek:** `sawitkalkulator`
 - **Project ID / Ref:** `oadfundrqshszlrayqvf`
 - **Project URL:** `https://oadfundrqshszlrayqvf.supabase.co`
-- **Region Target Produksi:** Singapore (`ap-southeast-1`) — latensi terendah untuk wilayah Sumatra, Kalimantan, & Sulawesi.
+- **Region & Pooler Host Aktif:** `eu-west-3` (`aws-0-eu-west-3.pooler.supabase.com`, IPv4 shared pooler — Transaction port `6543`, Session port `5432`). *(Catatan: untuk produksi skala besar di Indonesia, migrasi ke region `ap-southeast-1` Singapore tetap mudah dilakukan kapan saja via `pg_dump`/`pg_restore`.)*
 - **Metode Pengelolaan (PENTING — Isolasi MCP):** Plugin `supabase_mcp` di Antigravity sengaja dibiarkan terhubung ke akun Supabase lain. Oleh karena itu, **jangan jalankan tool `supabase_mcp` untuk SawitKalkulator** — seluruh migrasi, seeding, dan verifikasi RLS proyek `oadfundrqshszlrayqvf` dilakukan lewat **Prisma CLI + `apps/api/.env`** (`DATABASE_URL` pooler `6543` & `DIRECT_URL` `5432`). *Jangan pernah commit password DB, publishable key, service role key, atau connection string ke Git.*
 
 Skema produksi tersedia terpisah di `apps/api/prisma/schema.postgresql.prisma` disertai 2 migrasi SQL resmi di `apps/api/prisma/migrations/` agar pengembangan & tes lokal tetap cepat tanpa ketergantungan eksternal (SQLite), sementara produksi langsung terhubung ke **Supabase PostgreSQL 17**:
