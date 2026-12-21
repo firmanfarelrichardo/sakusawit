@@ -44,6 +44,7 @@ model Workspace {
   priceReferences TbsPriceReference[]
   auditLogs       AuditLog[]
 
+  @@index([ownerUserId], map: "workspaces_owner_user_id_idx")
   @@map("workspaces")
 }
 
@@ -59,6 +60,7 @@ model WorkspaceMember {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([workspaceId, userId])
+  @@index([userId], map: "workspace_members_user_id_idx")
   @@map("workspace_members")
 }
 
@@ -157,6 +159,8 @@ model HarvestRecord {
   @@unique([workspaceId, idempotencyKey])
   @@index([workspaceId, harvestDate])
   @@index([workspaceId, updatedAt])
+  @@index([estateId], map: "harvest_records_estate_id_idx")
+  @@index([recordedByUserId], map: "harvest_records_recorded_by_user_id_idx")
   @@map("harvest_records")
 }
 
@@ -209,6 +213,10 @@ model Transaction {
   @@unique([workspaceId, idempotencyKey])
   @@index([workspaceId, transactionDate, type])
   @@index([workspaceId, updatedAt])
+  @@index([estateId], map: "transactions_estate_id_idx")
+  @@index([harvestRecordId], map: "transactions_harvest_record_id_idx")
+  @@index([categoryId], map: "transactions_category_id_idx")
+  @@index([recordedByUserId], map: "transactions_recorded_by_user_id_idx")
   @@map("transactions")
 }
 
@@ -227,5 +235,6 @@ model AuditLog {
   actor     User?      @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, createdAt])
+  @@index([actorUserId], map: "audit_logs_actor_user_id_idx")
   @@map("audit_logs")
 }

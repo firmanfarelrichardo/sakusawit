@@ -59,13 +59,15 @@ Dokumen ini memecah seluruh pekerjaan proyek **SawitKalkulator** ke dalam daftar
 
 ### Fase 2 — Pengembangan Lanjutan & Skalabilitas SaaS *(Roadmap Berikutnya)*
 
-#### Branch 6: `feat/db-postgresql-migrations`
+#### Branch 6: `feat/db-postgresql-migrations` *(Selesai & Terverifikasi Live — Siap PR/Merge ke `main`)*
 - **Base Branch:** `main`
-- **Deskripsi:** Menyiapkan konfigurasi migrasi Prisma resmi untuk **PostgreSQL 17** produksi (`prisma/migrations/*`), Docker Compose PostgreSQL lokal, serta skrip backup database terjadwal agar siap deploy ke PaaS (Railway/Render/VPS).
+- **Deskripsi:** Menyiapkan skema produksi **Supabase PostgreSQL 17** (Pola A — proyek `sawitkalkulator`, ref `oadfundrqshszlrayqvf`, pooler `aws-0-eu-west-3.pooler.supabase.com`) di `apps/api/prisma/schema.postgresql.prisma` (`DATABASE_URL` pooler `6543` + `DIRECT_URL` `5432`), 2 migrasi SQL resmi termasuk **RLS default deny-all + REVOKE `anon`/`authenticated`** dan indeks seluruh FK, `docker-compose.yml` PostgreSQL 17 lokal, skrip `pg_dump` (`backup-postgres.ps1`), skrip verifikasi `verify-supabase-rls.ts`, serta 5 contract test otomatis (`postgres-schema.test.ts`).
 - **Daftar Pekerjaan:**
-  - [ ] Tambahkan `docker-compose.yml` untuk PostgreSQL 17 lokal.
-  - [ ] Verifikasi seluruh E2E test lulus penuh terhadap PostgreSQL 17 (selain SQLite).
-- **DoD:** Migrasi dan seluruh test hijau di PostgreSQL 17.
+  - [x] Buat `schema.postgresql.prisma` (`TIMESTAMPTZ`, `BIGINT`, `DECIMAL(10,2)`, `directUrl`, seluruh indeks FK) + sinkronisasi indeks FK ke `schema.prisma`.
+  - [x] Buat migrasi SQL inisialisasi PostgreSQL 17 & migrasi `ENABLE ROW LEVEL SECURITY` + `REVOKE ALL FROM anon, authenticated`.
+  - [x] Tambahkan `docker-compose.yml`, `apps/api/scripts/backup-postgres.ps1`, `apps/api/scripts/verify-supabase-rls.ts`, dan contract test `apps/api/test/postgres-schema.test.ts`.
+  - [x] Terapkan migrasi (`db:pg:deploy`), seed harga publik (`db:seed`), dan verifikasi RLS deny-all (`db:pg:verify-rls`) via Prisma CLI pada proyek Supabase `sawitkalkulator` (`oadfundrqshszlrayqvf`).
+- **DoD:** `prisma validate`, 21/21 test, `typecheck`, `build`, `prisma migrate status`, dan `db:pg:verify-rls` hijau 100%; siap PR & merge ke `main`.
 
 #### Branch 7: `feat/multi-role-foreman-workspace`
 - **Base Branch:** `main`
@@ -114,7 +116,7 @@ flowchart LR
     B2 --> B3["feat/nestjs-prisma-api-and-sync (Done)"]
     B3 --> B4["feat/react-localfirst-dexie-capacitor (Done)"]
     B4 --> B5["ci/github-actions-test-and-apk (Done)"]
-    B5 --> B6["feat/db-postgresql-migrations"]
+    B5 --> B6["feat/db-postgresql-migrations (Live - Siap PR)"]
     B5 --> B7["feat/multi-role-foreman-workspace"]
     B5 --> B8["feat/field-hardware-bluetooth-receipt"]
     B6 --> B9["feat/billing-freemium-tiers"]

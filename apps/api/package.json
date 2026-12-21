@@ -3,14 +3,18 @@
     "version": "1.0.0",
     "private": true,
     "scripts": {
-        "dev": "tsx watch src/main.ts",
+        "dev": "tsc -p tsconfig.json && concurrently -k -n TSC,API -c yellow,green \"tsc -p tsconfig.json --watch --preserveWatchOutput\" \"node --watch --env-file-if-exists=.env dist/main.js\"",
         "build": "tsc -p tsconfig.json",
-        "start": "node dist/main.js",
+        "start": "node --env-file-if-exists=.env dist/main.js",
         "typecheck": "tsc -p tsconfig.json --noEmit",
         "test": "vitest run",
         "db:generate": "prisma generate",
         "db:migrate": "prisma db push",
-        "db:seed": "tsx prisma/seed.ts"
+        "db:seed": "tsx --env-file=.env prisma/seed.ts",
+        "db:pg:validate": "prisma validate --schema=prisma/schema.postgresql.prisma",
+        "db:pg:generate": "prisma generate --schema=prisma/schema.postgresql.prisma",
+        "db:pg:deploy": "prisma migrate deploy --schema=prisma/schema.postgresql.prisma",
+        "db:pg:verify-rls": "tsx --env-file=.env scripts/verify-supabase-rls.ts"
     },
     "dependencies": {
         "@nestjs/common": "^11.0.0",

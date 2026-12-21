@@ -30,8 +30,10 @@ apps/web/android/local.properties
 *.keystore
 *.jks
 
-# Logs & Playwright scratch
+# Logs, backups & Playwright scratch
 *.log
+*.dump
+backups/
 .playwright-mcp/
 coverage/
 .DS_Store
