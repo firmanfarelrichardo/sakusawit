@@ -17,3 +17,8 @@ description: ADR-002 NestJS TypeScript Monorepo invariants, Prisma/Decimal.js ru
 - **Single Source of Truth:** All TBS & HPP math (`decimal.js` `ROUND_HALF_UP`) and Zod schemas live exclusively in `packages/shared`. Never use raw JS float math for Rupiah; store IDR as `BigInt` and weights as `Decimal`.
 - **Server Authority & Immutable Snapshot:** Recalculate harvest totals server-side via `@sawit/shared`, persist immutable `pricePerKgSnapshot`, wrap harvest + linked ledger writes in `prisma.$transaction`, and enforce unique `(workspaceId, clientUuid)` + `(workspaceId, idempotencyKey)` + `SoftDeletes` (`deletedAt`).
 - **Zero Hardcoded Secrets & Anti-IDOR:** Validate `JWT_SECRET` (`>=32 chars`, fail-closed), pin JWT to `HS256`, verify passwords with `scrypt` + `timingSafeEqual`, and scope every query/export/sync strictly to `workspaceId`.
+
+## 4. Aturan Git Commit & Pull Request (Wajib Bahasa Indonesia)
+- **Bahasa Wajib:** Seluruh teks pesan **Git commit** (subjek dan body) serta **Pull Request** (judul, deskripsi, ringkasan perubahan, dan hasil verifikasi) **WAJIB ditulis dalam Bahasa Indonesia**.
+- **Format Conventional Commits:** Tetap gunakan prefix tipe standar (`feat`, `fix`, `docs`, `refactor`, `test`, `ci`, `chore`, `perf`, `build`), diikuti deskripsi berbahasa Indonesia. Contoh: `feat(sync): tambahkan sinkronisasi delta untuk data panen offline`, `fix(kalkulator): perbaiki pembulatan sortasi desimal`.
+- **Istilah Teknis:** Nama file, endpoint (`/api/v1/...`), perintah shell, dan istilah kode/library baku (`Prisma`, `Dexie`, `JWT`, `BigInt`) tetap ditulis apa adanya.

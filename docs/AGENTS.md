@@ -83,5 +83,6 @@ Jika permintaan baru bertentangan dengan dokumen di atas, **sebutkan konfliknya 
 ## 6. Protokol TDD & Git Workflow
 
 1. **TDD (Red -> Green -> Refactor):** Tulis test gagal terlebih dahulu, verifikasi gagal karena alasan tepat, implementasi minimal hingga hijau, baru refactor.
-2. **Satu Branch per Tugas:** Ikuti konvensi di `docs/TASKS.md` dan pesan commit Conventional Commits.
-3. **Verification Before Completion:** Jangan pernah mengklaim selesai tanpa output nyata terbaru dari `npm run test`, `npm run typecheck`, `npm run build`, dan cek browser live jika mengubah UI.
+2. **Satu Branch per Tugas:** Ikuti konvensi di `docs/TASKS.md`.
+3. **Commit & Pull Request Wajib Bahasa Indonesia:** Seluruh pesan commit (subjek & body) serta Pull Request (judul, deskripsi, ringkasan, dan catatan verifikasi) **WAJIB menggunakan Bahasa Indonesia** dengan prefix Conventional Commits standar (`feat`, `fix`, `docs`, `refactor`, `test`, `ci`, `chore`). Contoh: `feat(sync): tambahkan deduplikasi kebun bawaan saat sinkronisasi pertama`. Istilah teknis/kode baku tetap ditulis apa adanya.
+4. **Verification Before Completion:** Jangan pernah mengklaim selesai tanpa output nyata terbaru dari `npm run test`, `npm run typecheck`, `npm run build`, dan cek browser live jika mengubah UI.

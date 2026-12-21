@@ -19,7 +19,10 @@ Dokumen ini memecah seluruh pekerjaan proyek **SawitKalkulator** ke dalam daftar
 | `chore/<lingkup>` | Hardening keamanan OWASP/UU PDP, legal pages, backup, & optimasi | `chore/production-hardening-uupdp` |
 | `release/vX.Y.Z` | Pembekuan rilis, changelog, Android `versionCode`, & tagging | `release/v1.0.0` |
 
-**Format Commit Wajib:** `<type>(<scope>): <ringkasan singkat>` (contoh: `feat(sync): propagate soft-delete tombstones in delta pull`).
+**Format Commit & Pull Request Wajib (Bahasa Indonesia):**
+- Seluruh pesan **Git commit** (subjek & body) dan **Pull Request** (judul, deskripsi, ringkasan perubahan, dan bukti verifikasi) **WAJIB ditulis dalam Bahasa Indonesia**.
+- Format commit: `<type>(<scope>): <ringkasan singkat dalam Bahasa Indonesia>` — contoh: `feat(sync): kirim tombstone soft-delete pada sinkronisasi delta`, `fix(kas): cegah duplikasi transaksi saat sinyal terputus`.
+- Istilah teknis/kode baku (`Prisma`, `Dexie`, `/api/v1/...`, nama file) tetap ditulis apa adanya.
 
 ---
 
