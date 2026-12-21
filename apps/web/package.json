@@ -1,0 +1,36 @@
+{
+    "name": "@sawit/web",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "typecheck": "tsc -p tsconfig.json --noEmit",
+        "cap:sync": "cap sync android"
+    },
+    "dependencies": {
+        "@capacitor/core": "^7.2.0",
+        "@capacitor/network": "^7.0.1",
+        "@capacitor/preferences": "^7.0.1",
+        "@capacitor/share": "^7.0.1",
+        "@sawit/shared": "*",
+        "dexie": "^4.0.11",
+        "dexie-react-hooks": "^1.1.7",
+        "lucide-react": "^0.503.0",
+        "react": "^19.1.0",
+        "react-dom": "^19.1.0",
+        "react-router-dom": "^7.5.0"
+    },
+    "devDependencies": {
+        "@capacitor/android": "^7.2.0",
+        "@capacitor/cli": "^7.2.0",
+        "@tailwindcss/vite": "^4.1.0",
+        "@types/react": "^19.1.0",
+        "@types/react-dom": "^19.1.0",
+        "@vitejs/plugin-react": "^5.0.0",
+        "tailwindcss": "^4.1.0",
+        "vite": "^7.0.7"
+    }
+}
