@@ -1,14 +1,13 @@
 # SawitKalkulator MVP Implementation Plan
 
-> **Status:** Tasks 1–9 (Tahap 0 — MVP Baseline di `main`, 26 tests / 147 assertions) **SELESAI**.
-> **Architecture Upgrade (ADR-001 — Opsi 1 Locked):** Arsitektur resmi proyek telah ditetapkan ke **Laravel 12 API (Sanctum) + React Local-First SPA (IndexedDB / Dexie.js) + Capacitor (`.apk` & PWA)** untuk dukungan `.apk` 100% offline.
-> **Rencana Eksekusi Aktif (Branches 2–14):** Gunakan [`docs/TASKS.md`](../../TASKS.md) bersama [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) dan [`docs/DATABASE.md`](../../DATABASE.md) untuk seluruh pengembangan lanjutan.
+> **Status:** Migrated & Implemented on **ADR-002 (NestJS 11 Full-Stack TypeScript Monorepo)** — `@sawit/shared` (8/8 tests) + `@sawit/api` (7/7 E2E suites) + `@sawit/web` (Local-First Dexie SPA + Capacitor Android `apps/web/android`) + GitHub Actions CI/APK workflows!
+> **Rencana Eksekusi Aktif:** Gunakan [`docs/TASKS.md`](../../TASKS.md) bersama [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) dan [`docs/DATABASE.md`](../../DATABASE.md) untuk fase lanjutan (PostgreSQL 17 migrations, Multi-Role Foreman, Bluetooth 58mm Printer, Billing, Release v1.0.0).
 
-**Goal (MVP Baseline):** Build a public, mobile-first multi-tenant SaaS web application & PWA for Indonesian palm oil farmers with a dynamic-price TBS harvest calculator, WhatsApp receipt sharing, multi-estate management, income/expense cashflow ledger, HPP/kg profit analytics, and UU PDP privacy controls.
+**Goal:** Build a public, 100% offline-first multi-tenant SaaS web app, PWA, and Android `.apk` for Indonesian palm oil farmers with a dynamic-price TBS harvest calculator, WhatsApp receipt sharing, multi-estate management, income/expense cashflow ledger, HPP/kg profit analytics, bidirectional Delta Sync, and UU PDP privacy controls.
 
-**Architecture (MVP Baseline -> Upgraded to Opsi 1):** Initial scaffold built as a Laravel 12 Modular Monolith to validate all domain services (`TbsCalculatorService`, `HarvestRecorderService`, `FinancialReportService`, `WorkspaceProvisioningService`) and mobile-first React UI; now evolving into **Laravel 12 Sanctum REST/Sync API + React Local-First SPA (Dexie.js) + Capacitor Android `.apk` & PWA** per `docs/ARCHITECTURE.md`.
+**Architecture (Locked — ADR-002):** Full-Stack TypeScript Monorepo (`npm workspaces`): `@sawit/shared` (`decimal.js` + `zod`) shared identically across `@sawit/api` (**NestJS 11 + Prisma 6 + JWT HS256 + scrypt + Delta Sync**) and `@sawit/web` (**React 19 + Dexie.js IndexedDB + Capacitor 7 Android `.apk` & PWA**).
 
-**Tech Stack (Locked — Opsi 1):** PHP 8.2, Laravel 12 + Laravel Sanctum, React 19 + TypeScript + React Router + Dexie.js (IndexedDB), Tailwind CSS v4, Vite 7, Capacitor Android (`.apk` / `.aab`), Lucide Icons, MySQL 8 / PostgreSQL 17 / SQLite, PHPUnit 11.
+**Tech Stack (Locked — ADR-002):** Node.js 22, TypeScript 5.8, NestJS 11, Prisma 6 (PostgreSQL 17 / SQLite), Decimal.js, Zod, React 19, Vite 7, React Router 7, Dexie.js 4, Tailwind CSS v4, Capacitor 7 Android, Vitest 3, Supertest.
 
 **Spec:** `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, and `docs/superpowers/specs/2026-12-21-sawitkalkulator-design.md`
 

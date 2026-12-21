@@ -1,18 +1,18 @@
 # SawitKalkulator
 
-**Public Multi-Tenant SaaS + Offline-First Mobile App (`.apk` & PWA)** untuk petani kelapa sawit Indonesia — menghitung hasil panen TBS dengan harga per kilogram yang selalu berubah, mengelola pemasukan & pengeluaran kebun, serta menganalisis laba rugi dan HPP per kg.
+**Public Multi-Tenant SaaS + 100% Offline-First Mobile App (Android `.apk` & PWA)** untuk petani kelapa sawit Indonesia — menghitung hasil panen TBS dengan harga per kilogram yang selalu berubah, mengelola pemasukan & pengeluaran kebun, serta menganalisis laba rugi dan HPP per kg.
 
 ---
 
-## Arsitektur Resmi (Locked — Opsi 1)
+## Arsitektur Resmi (ADR-002 — Full-Stack TypeScript Monorepo)
 
-- **Model Layanan:** Public Multi-Tenant **SaaS (Software as a Service)** di atas infrastruktur PaaS/VPS.
-- **Backend API:** Laravel 12 REST API (`/api/v1/*`) + **Laravel Sanctum** (Bearer Token Auth) + `bcmath` precision engine + Delta Sync (`client_uuid`, `idempotency_key`, `SoftDeletes`).
-- **Frontend Local-First:** React 19 + TypeScript + Tailwind CSS v4 + **Dexie.js (IndexedDB)** untuk operasional **100% offline** di seluruh menu.
-- **Multi-Platform Distribution:**
-  - **Web SaaS Publik & PWA** (akses langsung via browser & installable).
-  - **Android `.apk` / Play Store `.aab`** via **Capacitor** (`@capacitor/android`).
-- **Database:** MySQL 8 / PostgreSQL 17 (Produksi SaaS) & SQLite (Pengembangan lokal & PHPUnit `:memory:`).
+Seluruh kode menggunakan **1 bahasa tunggal (TypeScript)** melalui `npm workspaces` sehingga rumus kalkulator TBS (`decimal.js`), skema validasi (`zod`), 13 kategori kebun sawit, dan tipe DTO Delta Sync dibagikan langsung antara backend dan frontend tanpa duplikasi:
+
+| Paket / App | Teknologi | Peran |
+| :--- | :--- | :--- |
+| **`packages/shared`** (`@sawit/shared`) | TypeScript + **Decimal.js** + **Zod** | Single source of truth: kalkulator TBS exact `HALF_UP`, HPP/kg, nota WhatsApp, skema validasi, & tipe DTO |
+| **`apps/api`** (`@sawit/api`) | **NestJS 11** + **Prisma 6** + JWT (`HS256`) + `scrypt` + Helmet + Throttler | Multi-tenant REST API (`/api/v1/*`), Delta Sync (`push`/`pull`), otoritas kalkulasi server, ekspor CSV aman, & UU PDP |
+| **`apps/web`** (`@sawit/web`) | **React 19** + Vite 7 + Tailwind CSS v4 + **Dexie.js (IndexedDB)** + **Capacitor 7** | Standalone SPA offline-first (Web Publik, PWA, dan Android `.apk` / `.aab` di `apps/web/android`) |
 
 ---
 
@@ -21,33 +21,35 @@
 | Dokumen | Deskripsi |
 | :--- | :--- |
 | [docs/PRD.md](docs/PRD.md) | Product Requirements Document: visi SaaS, persona petani, rumus TBS & HPP, fitur offline `.apk`, UU PDP, monetisasi |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | ADR-001 (Opsi 1), arsitektur sistem, mekanisme Delta Sync offline-to-cloud, keamanan OWASP 2025, pipeline build `.apk` |
-| [docs/DATABASE.md](docs/DATABASE.md) | ERD Multi-Tenant Cloud, aturan presisi `BIGINT`/`DECIMAL`, Sanctum tokens, dan skema lokal Dexie.js (IndexedDB) |
-| [docs/TASKS.md](docs/TASKS.md) | Breakdown pekerjaan lengkap dalam 14 Git branch standar developer beserta deskripsi & Definition of Done |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | ADR-002 (NestJS TypeScript Monorepo), arsitektur sistem, mekanisme Delta Sync offline-to-cloud, keamanan OWASP 2025, pipeline `.apk` |
+| [docs/DATABASE.md](docs/DATABASE.md) | ERD Multi-Tenant Cloud (Prisma PostgreSQL/SQLite), aturan presisi `BigInt`/`Decimal`, dan skema lokal Dexie.js (IndexedDB) |
+| [docs/TASKS.md](docs/TASKS.md) | Breakdown pekerjaan lengkap dalam format Git branch standar developer beserta status, deskripsi, & Definition of Done |
 | [docs/AGENTS.md](docs/AGENTS.md) | Kontrak & pedoman wajib bagi developer / AI coding agent pada repositori ini |
 
 ---
 
-## Menjalankan di Lokal (Windows / Laragon)
+## Menjalankan di Lokal (Node.js 22+)
 
-### 1. Menjalankan Server Lokal (SQLite — Tanpa Menyalakan MySQL)
 ```powershell
-php -d extension=pdo_sqlite -d extension=sqlite3 artisan migrate --seed
-php -d extension=pdo_sqlite -d extension=sqlite3 -S 127.0.0.1:8000 -t public
+# 1. Install seluruh workspace dependencies
+npm install
+
+# 2. Siapkan environment API (buat apps/api/.env dari .env.example & isi JWT_SECRET >= 32 karakter)
+Copy-Item apps\api\.env.example apps\api\.env
+
+# 3. Generate Prisma Client, migrasi & seed referensi harga TBS publik
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+
+# 4. Jalankan NestJS API (port 3001) + React Vite SPA (port 5173) bersamaan
+npm run dev
 ```
 
-### 2. Menjalankan dengan MySQL Laragon
-Ubah `.env` ke `DB_CONNECTION=mysql` (dengan database `sawitkalkulator` di Laragon), lalu jalankan:
+### Verifikasi Test, Typecheck, Build & Android `.apk` Sync
 ```powershell
-php artisan migrate --seed
-```
-
-### 3. Verifikasi Test & Build
-```powershell
-# Automated PHPUnit test suite (Windows/Laragon PHP 8.2 SQLite in-memory)
-php -d extension=pdo_sqlite -d extension=sqlite3 vendor/bin/phpunit
-
-# TypeScript strict check & Vite production build
-npx tsc --noEmit
-npm run build
+npm run test        # Vitest unit (@sawit/shared) + NestJS E2E Supertest (@sawit/api)
+npm run typecheck   # Strict tsc --noEmit pada seluruh 3 workspace
+npm run build       # Compile @sawit/shared, @sawit/api, dan Vite production bundle @sawit/web
+npm run cap:sync    # Sinkronkan bundle produksi ke proyek Android Capacitor (apps/web/android)
 ```
