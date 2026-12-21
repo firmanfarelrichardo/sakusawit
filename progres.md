@@ -56,9 +56,10 @@ Seluruh fondasi aplikasi publik, backend multi-tenant, database offline lokal, s
 
 ### TO-DO Fase 2 — Kesiapan Produksi SaaS & Fitur Pertumbuhan
 
-1. **[Prioritas 1 — Sedang Berjalan] Branch `feat/db-postgresql-migrations` — Migrasi Produksi Supabase PostgreSQL 17 (Pola A)**
+1. **[Prioritas 1 — Siap Aktivasi Cloud] Branch `feat/db-postgresql-migrations` — Migrasi Produksi Supabase PostgreSQL 17 (Pola A)**
    - [x] Siapkan `schema.postgresql.prisma` (`DATABASE_URL` pooler + `DIRECT_URL`, `TIMESTAMPTZ`, `BIGINT`, `DECIMAL(10,2)`, seluruh indeks FK), 2 migrasi SQL termasuk **RLS default deny-all + REVOKE `anon`/`authenticated`**, `docker-compose.yml`, `backup-postgres.ps1`, dan 5 contract test (`postgres-schema.test.ts`).
-   - [ ] Tentukan slot proyek Supabase Cloud (`firmanfarelrichardo` saat ini Free Plan dengan 2 proyek aktif penuh: `sukabanjar-webprofile` & `temuinrekan`), lalu jalankan migrasi & `get_advisors` ke proyek `sawitkalkulator` (`ap-southeast-1`).
+   - [x] Dokumentasikan akun maintenance Supabase (`firmanfarelrichardo@gmail.com`, region target Singapore `ap-southeast-1`) pada `docs/DATABASE.md` dan `docs/ARCHITECTURE.md`.
+   - [ ] Setelah upgrade ke Supabase Pro atau menyiapkan organisasi Supabase baru di akun `firmanfarelrichardo@gmail.com`, jalankan kedua migrasi SQL + seed harga publik + audit `get_advisors` pada proyek `sawitkalkulator`.
 2. **[Prioritas 2] Branch `chore/production-hardening-uupdp` — Hardening Keamanan & Legal Publik**
    - [ ] Tambahkan halaman publik `/privacy-policy` (Kebijakan Privasi sesuai UU PDP No. 27/2022) dan `/terms` (Ketentuan Layanan) berbahasa Indonesia.
    - [ ] Tambahkan mekanisme refresh token / rotasi sesi jangka panjang, HSTS/CSP produksi, konfigurasi domain HTTPS, dan skrip backup database harian.
