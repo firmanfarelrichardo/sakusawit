@@ -209,10 +209,12 @@ erDiagram
 ## 6. Deployment Produksi ke Supabase PostgreSQL (Pola A — Region Singapore `ap-southeast-1`)
 
 ### Informasi Maintenance Akun Supabase
-- **Akun Supabase Utama:** `firmanfarelrichardo@gmail.com`
-- **Organisasi Awal:** `firmanfarelrichardo` (ID: `ekajgagbzfebiuyatftj`)
+- **Akun Supabase Utama:** `firmanfarelrichardo@gmail.com` (akun baru khusus proyek ini)
+- **Nama Proyek:** `sawitkalkulator`
+- **Project ID / Ref:** `oadfundrqshszlrayqvf`
+- **Project URL:** `https://oadfundrqshszlrayqvf.supabase.co`
 - **Region Target Produksi:** Singapore (`ap-southeast-1`) — latensi terendah untuk wilayah Sumatra, Kalimantan, & Sulawesi.
-- **Status Provisioning:** Menunggu ketersediaan slot proyek baru (setelah upgrade ke **Supabase Pro** atau penggunaan organisasi Supabase tambahan). *Jangan pernah menyimpan password DB, service role key, atau connection string di repositori Git — simpan hanya di `.env` lokal / Secrets PaaS.*
+- **Status Provisioning:** Proyek live sudah dibuat (`oadfundrqshszlrayqvf`); menunggu reconnect OAuth `supabase_mcp` ke akun baru (atau eksekusi `npm run db:pg:deploy` dengan `DIRECT_URL` lokal) untuk menerapkan 2 migrasi SQL + seed harga publik + audit `get_advisors`. *Jangan pernah menyimpan password DB, service role key, publishable key, atau connection string di repositori Git — simpan hanya di `.env` lokal / Secrets PaaS.*
 
 Skema produksi tersedia terpisah di `apps/api/prisma/schema.postgresql.prisma` disertai 2 migrasi SQL resmi di `apps/api/prisma/migrations/` agar pengembangan & tes lokal tetap cepat tanpa ketergantungan eksternal (SQLite), sementara produksi langsung terhubung ke **Supabase PostgreSQL 17**:
 
