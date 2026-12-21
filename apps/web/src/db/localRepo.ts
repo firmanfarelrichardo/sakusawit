@@ -281,7 +281,7 @@ export async function recordHarvestLocal(input: HarvestInput): Promise<LocalHarv
         }
         if (calc.pricePerKgSnapshot > 0) {
             await localDb.priceReferences.put({
-                clientUuid: generateUuid(),
+                clientUuid: harvest.clientUuid,
                 isPublic: false,
                 province: 'Pribadi',
                 regency: null,

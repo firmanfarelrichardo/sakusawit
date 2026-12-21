@@ -417,6 +417,55 @@ describe('SawitKalkulator NestJS API E2E (Security, Multi-Tenant, Atomic Ledger,
         expect(deletedTx.deletedAt).not.toBeNull();
     });
 
+    it('adopts untouched default Kebun Utama and avoids duplicate personal price reference when guest syncs first time', async () => {
+        const user = await registerUser('guest-migrate@sawit.test', 'Petani Migrasi');
+        const guestEstateUuid = generateUuid();
+        const guestHarvestUuid = generateUuid();
+
+        await request(app.getHttpServer())
+            .post('/api/v1/sync/push')
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .send({
+                estates: [
+                    {
+                        clientUuid: guestEstateUuid,
+                        name: 'Kebun Utama',
+                        areaHectares: 2,
+                        isActive: true,
+                    },
+                ],
+                harvests: [
+                    {
+                        clientUuid: guestHarvestUuid,
+                        idempotencyKey: guestHarvestUuid,
+                        estateUuid: guestEstateUuid,
+                        harvestDate: '2026-12-21',
+                        grossWeightKg: 1500,
+                        sortationPercent: 3,
+                        pricePerKg: 2850,
+                        laborMode: 'per_kg',
+                        laborRate: 200,
+                    },
+                ],
+                transactions: [],
+                priceReferences: [],
+            })
+            .expect(200);
+
+        const pullRes = await request(app.getHttpServer())
+            .get('/api/v1/sync/pull')
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .expect(200);
+
+        const activeEstates = pullRes.body.estates.filter((e: { deletedAt: string | null }) => !e.deletedAt);
+        expect(activeEstates).toHaveLength(1);
+        expect(activeEstates[0].clientUuid).toBe(guestEstateUuid);
+
+        const personalPrices = pullRes.body.priceReferences.filter((p: { isPublic: boolean }) => !p.isPublic);
+        expect(personalPrices).toHaveLength(1);
+        expect(personalPrices[0].clientUuid).toBe(guestHarvestUuid);
+    });
+
     it('enforces UU PDP data export isolation and password-confirmed permanent account deletion', async () => {
         const userA = await registerUser('pdp-a@sawit.test', 'User PDP A', 'RahasiaPdp123!');
         const userB = await registerUser('pdp-b@sawit.test', 'User PDP B', 'RahasiaPdp123!');

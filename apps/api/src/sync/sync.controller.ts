@@ -42,6 +42,46 @@ export class SyncController {
             // 1. Estates first (parent foreign key for harvests & transactions)
             for (const est of payload.estates) {
                 const deletedAt = est.deletedAt ? new Date(est.deletedAt) : null;
+
+                // If a guest user pushes their local default "Kebun Utama", adopt the untouched
+                // auto-provisioned server "Kebun Utama" so there are zero duplicate default estates.
+                if (!deletedAt && est.name.trim().toLowerCase() === 'kebun utama') {
+                    const alreadyMatched = await tx.estate.findUnique({
+                        where: {
+                            workspaceId_clientUuid: {
+                                workspaceId: auth.workspace.id,
+                                clientUuid: est.clientUuid,
+                            },
+                        },
+                    });
+                    if (!alreadyMatched) {
+                        const untouchedDefault = await tx.estate.findFirst({
+                            where: {
+                                workspaceId: auth.workspace.id,
+                                name: 'Kebun Utama',
+                                deletedAt: null,
+                                harvestRecords: { none: {} },
+                                transactions: { none: {} },
+                            },
+                        });
+                        if (untouchedDefault) {
+                            await tx.estate.update({
+                                where: { id: untouchedDefault.id },
+                                data: {
+                                    clientUuid: est.clientUuid,
+                                    areaHectares: est.areaHectares,
+                                    treeCount: est.treeCount ?? null,
+                                    plantingYear: est.plantingYear ?? null,
+                                    locationLabel: est.locationLabel?.trim() || null,
+                                    isActive: est.isActive ?? true,
+                                },
+                            });
+                            accepted.estates.push(est.clientUuid);
+                            continue;
+                        }
+                    }
+                }
+
                 await tx.estate.upsert({
                     where: {
                         workspaceId_clientUuid: {

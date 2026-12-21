@@ -188,10 +188,18 @@ export class HarvestRecorderService {
         }
 
         if (calc.pricePerKgSnapshot > 0) {
-            await tx.tbsPriceReference.create({
-                data: {
+            await tx.tbsPriceReference.upsert({
+                where: { clientUuid: harvest.clientUuid },
+                update: {
+                    pricePerKg: BigInt(calc.pricePerKgSnapshot),
+                    effectiveDate: input.harvestDate,
+                    buyerName: buyerRamName || 'Harga Panen Pribadi',
+                    notes: `Tercatat otomatis dari panen ${summaryLabel}`,
+                    deletedAt: null,
+                },
+                create: {
                     workspaceId: workspace.id,
-                    clientUuid: generateUuid(),
+                    clientUuid: harvest.clientUuid,
                     province: workspace.defaultRegion || 'Pribadi',
                     buyerName: buyerRamName || 'Harga Panen Pribadi',
                     pricePerKg: BigInt(calc.pricePerKgSnapshot),

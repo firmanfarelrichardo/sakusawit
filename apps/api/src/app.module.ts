@@ -24,12 +24,15 @@ class HealthController {
 @Module({
     imports: [
         ConfigModule.forRoot({ isGlobal: true }),
-        ThrottlerModule.forRoot([
-            {
-                ttl: 60000,
-                limit: 120,
-            },
-        ]),
+        ThrottlerModule.forRoot({
+            throttlers: [
+                {
+                    ttl: 60000,
+                    limit: 120,
+                },
+            ],
+            skipIf: () => process.env.NODE_ENV === 'test',
+        }),
         PrismaModule,
         AuthModule,
     ],
