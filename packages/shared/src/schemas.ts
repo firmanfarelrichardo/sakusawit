@@ -42,6 +42,12 @@ export const updateMemberRoleSchema = z.object({
     role: z.enum(['manager', 'foreman']),
 });
 
+export const receiptAttachmentUploadSchema = z.object({
+    harvestUuid: z.string().uuid().optional().nullable(),
+    mimeType: z.enum(['image/jpeg', 'image/webp']),
+    base64Data: z.string().min(16, 'Data foto tidak valid').max(450000, 'Ukuran foto melebihi batas 300 KB'),
+});
+
 export const estateInputSchema = z.object({
     clientUuid: z.string().uuid().optional(),
     name: z.string().trim().min(1, 'Nama kebun wajib diisi').max(120),
@@ -134,6 +140,7 @@ export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type InviteMemberInput = z.infer<typeof inviteMemberSchema>;
 export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>;
+export type ReceiptAttachmentUploadInput = z.infer<typeof receiptAttachmentUploadSchema>;
 export type EstateInput = z.infer<typeof estateInputSchema>;
 export type HarvestInput = z.infer<typeof harvestInputSchema>;
 export type TransactionInput = z.infer<typeof transactionInputSchema>;

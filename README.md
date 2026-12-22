@@ -46,12 +46,12 @@ npm run db:seed
 npm run dev
 ```
 
-### Verifikasi Test, Typecheck, Build, Supabase PostgreSQL & Android `.apk` Sync
+### Verifikasi Test, Typecheck, Build, Neon PostgreSQL & Android `.apk` Sync
 ```powershell
 npm run test            # Vitest unit (@sawit/shared) + Postgres/RLS contract & NestJS E2E (@sawit/api)
 npm run typecheck       # Strict tsc --noEmit pada seluruh 3 workspace
 npm run build           # Compile @sawit/shared, @sawit/api, dan Vite production bundle @sawit/web
-npm run db:pg:validate  # Validasi skema produksi Supabase PostgreSQL (prisma/schema.postgresql.prisma)
-npm run db:pg:deploy    # Jalankan migrasi produksi + RLS default deny-all ke Supabase PostgreSQL
+npm run db:pg:validate  # Validasi skema produksi PostgreSQL (prisma/schema.postgresql.prisma)
+npm run db:pg:deploy    # Jalankan migrasi produksi + RLS default deny-all ke Neon PostgreSQL
 npm run cap:sync        # Sinkronkan bundle produksi ke proyek Android Capacitor (apps/web/android)
 ```

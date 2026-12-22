@@ -42,9 +42,10 @@ model Workspace {
   categories      TransactionCategory[]
   harvestRecords  HarvestRecord[]
   transactions    Transaction[]
-  priceReferences TbsPriceReference[]
-  auditLogs       AuditLog[]
-  refreshTokens   RefreshToken[]
+  priceReferences    TbsPriceReference[]
+  auditLogs          AuditLog[]
+  refreshTokens      RefreshToken[]
+  receiptAttachments ReceiptAttachment[]
 
   @@index([ownerUserId], map: "workspaces_owner_user_id_idx")
   @@map("workspaces")
@@ -152,10 +153,11 @@ model HarvestRecord {
   updatedAt           DateTime  @updatedAt @map("updated_at")
   deletedAt           DateTime? @map("deleted_at")
 
-  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  estate       Estate?       @relation(fields: [estateId], references: [id], onDelete: SetNull)
-  recorder     User?         @relation("HarvestRecorder", fields: [recordedByUserId], references: [id], onDelete: SetNull)
-  transactions Transaction[]
+  workspace          Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  estate             Estate?             @relation(fields: [estateId], references: [id], onDelete: SetNull)
+  recorder           User?               @relation("HarvestRecorder", fields: [recordedByUserId], references: [id], onDelete: SetNull)
+  transactions       Transaction[]
+  receiptAttachments ReceiptAttachment[]
 
   @@unique([workspaceId, clientUuid])
   @@unique([workspaceId, idempotencyKey])
@@ -258,4 +260,24 @@ model RefreshToken {
   @@index([workspaceId], map: "refresh_tokens_workspace_id_idx")
   @@index([expiresAt], map: "refresh_tokens_expires_at_idx")
   @@map("refresh_tokens")
+}
+
+model ReceiptAttachment {
+  id              Int      @id @default(autoincrement())
+  workspaceId     Int      @map("workspace_id")
+  harvestRecordId Int?     @map("harvest_record_id")
+  clientUuid      String   @unique @map("client_uuid")
+  storageKey      String   @unique @map("storage_key")
+  mimeType        String   @map("mime_type")
+  sizeBytes       Int      @map("size_bytes")
+  sha256          String
+  dataBase64      String   @map("data_base64")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  harvestRecord HarvestRecord? @relation(fields: [harvestRecordId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId], map: "receipt_attachments_workspace_id_idx")
+  @@index([harvestRecordId], map: "receipt_attachments_harvest_record_id_idx")
+  @@map("receipt_attachments")
 }
