@@ -1,6 +1,6 @@
-# PRD — SawitKalkulator (Public Multi-Tenant SaaS + Offline-First Mobile App)
+# PRD — SAKU (Sawit, Analisis, Kas, Untung)
 
-- **Produk:** SawitKalkulator — Kalkulator Panen TBS & Manajemen Keuangan Petani Sawit
+- **Produk:** SAKU (Sawit, Analisis, Kas, Untung) — Kalkulator Panen TBS & Manajemen Keuangan Petani Sawit (Public Multi-Tenant SaaS + Offline-First Mobile App)
 - **Versi Dokumen:** 3.0 (Keputusan Arsitektur Final — ADR-002 NestJS TypeScript Monorepo)
 - **Tanggal:** 2026-12-21
 - **Model Layanan:** **Public Multi-Tenant SaaS (Software as a Service)** — berjalan di atas infrastruktur PaaS/VPS.

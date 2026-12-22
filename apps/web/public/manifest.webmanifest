@@ -1,6 +1,6 @@
 {
-    "name": "SawitKalkulator — Kalkulator & Buku Kas Petani Sawit",
-    "short_name": "SawitKalkulator",
+    "name": "SAKU — Sawit, Analisis, Kas, Untung",
+    "short_name": "SAKU",
     "description": "Kalkulator hasil panen TBS kelapa sawit harga dinamis & pembukuan kebun offline-first.",
     "start_url": "/",
     "scope": "/",

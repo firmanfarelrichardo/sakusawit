@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">SawitKalkulator</string>
-    <string name="title_activity_main">SawitKalkulator</string>
+    <string name="app_name">SAKU</string>
+    <string name="title_activity_main">SAKU</string>
     <string name="package_name">id.sawitkalkulator.app</string>
     <string name="custom_url_scheme">id.sawitkalkulator.app</string>
 </resources>

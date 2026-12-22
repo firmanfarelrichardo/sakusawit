@@ -196,7 +196,7 @@ export function buildWhatsAppReceiptText(params: WhatsAppReceiptParams): string 
         lines.push(`Catatan: ${notes.trim()}`);
     }
 
-    lines.push('', '_Dihitung via SawitKalkulator_');
+    lines.push('', '_Dihitung via SAKU (Sawit, Analisis, Kas, Untung)_');
 
     return lines.join('\n');
 }

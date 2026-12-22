@@ -5,10 +5,19 @@ import type { NextFunction, Request, Response } from 'express';
 export function configureApp(app: INestApplication): void {
     app.setGlobalPrefix('api/v1', { exclude: ['health'] });
 
+    const isProd = process.env.NODE_ENV === 'production';
+
     app.use(
         helmet({
             frameguard: { action: 'deny' },
-            contentSecurityPolicy: false,
+            hsts: isProd ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false,
+            contentSecurityPolicy: {
+                directives: {
+                    defaultSrc: ["'none'"],
+                    frameAncestors: ["'none'"],
+                },
+            },
+            crossOriginResourcePolicy: { policy: 'same-origin' },
         }),
     );
 

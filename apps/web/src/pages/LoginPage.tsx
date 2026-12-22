@@ -45,7 +45,7 @@ export default function LoginPage() {
                             <Sprout className="h-6 w-6" />
                         </div>
                         <div>
-                            <h1 className="text-xl font-extrabold text-ink">Masuk SawitKalkulator</h1>
+                            <h1 className="text-xl font-extrabold text-ink">Masuk SAKU</h1>
                             <p className="text-xs text-ink-muted">Sinkronkan Buku Kas & kebun sawit antar perangkat</p>
                         </div>
                     </div>
@@ -109,6 +109,11 @@ export default function LoginPage() {
                         <Link to="/register" className="font-bold text-palm hover:underline">
                             Daftar Gratis
                         </Link>
+                    </p>
+                    <p className="text-center text-xs text-ink-muted">
+                        <Link to="/privacy-policy" className="hover:underline">Kebijakan Privasi</Link>
+                        {' · '}
+                        <Link to="/terms" className="hover:underline">Ketentuan Layanan</Link>
                     </p>
                 </div>
             </div>

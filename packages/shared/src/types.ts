@@ -15,6 +15,7 @@ export interface WorkspaceDto {
 
 export interface AuthSessionDto {
     accessToken: string;
+    refreshToken?: string;
     user: AuthUserDto;
     workspace: WorkspaceDto;
 }

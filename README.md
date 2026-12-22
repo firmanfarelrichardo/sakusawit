@@ -1,4 +1,4 @@
-# SawitKalkulator
+# SAKU (Sawit, Analisis, Kas, Untung)
 
 **Public Multi-Tenant SaaS + 100% Offline-First Mobile App (Android `.apk` & PWA)** untuk petani kelapa sawit Indonesia — menghitung hasil panen TBS dengan harga per kilogram yang selalu berubah, mengelola pemasukan & pengeluaran kebun, serta menganalisis laba rugi dan HPP per kg.
 

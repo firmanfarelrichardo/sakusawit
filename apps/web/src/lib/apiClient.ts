@@ -1,6 +1,7 @@
 import { Preferences } from '@capacitor/preferences';
 
 const TOKEN_KEY = 'sawit_access_token';
+const REFRESH_TOKEN_KEY = 'sawit_refresh_token';
 const SESSION_KEY = 'sawit_session_cache';
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api/v1';
@@ -37,6 +38,28 @@ export async function setStoredToken(token: string | null): Promise<void> {
     }
 }
 
+export async function getStoredRefreshToken(): Promise<string | null> {
+    try {
+        const { value } = await Preferences.get({ key: REFRESH_TOKEN_KEY });
+        return value;
+    } catch {
+        return window.localStorage.getItem(REFRESH_TOKEN_KEY);
+    }
+}
+
+export async function setStoredRefreshToken(token: string | null): Promise<void> {
+    try {
+        if (token) {
+            await Preferences.set({ key: REFRESH_TOKEN_KEY, value: token });
+        } else {
+            await Preferences.remove({ key: REFRESH_TOKEN_KEY });
+        }
+    } catch {
+        if (token) window.localStorage.setItem(REFRESH_TOKEN_KEY, token);
+        else window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+    }
+}
+
 export async function getCachedSession<T>(): Promise<T | null> {
     try {
         const { value } = await Preferences.get({ key: SESSION_KEY });
@@ -61,9 +84,10 @@ export async function setCachedSession(session: unknown | null): Promise<void> {
 export async function apiRequest<T>(
     path: string,
     options: {
-        method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+        method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
         body?: unknown;
         token?: string | null;
+        _retried?: boolean;
     } = {},
 ): Promise<T> {
     const headers: Record<string, string> = {
@@ -82,6 +106,35 @@ export async function apiRequest<T>(
         headers,
         body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
+
+    if (res.status === 401 && options.token && !options._retried && !path.startsWith('/auth/')) {
+        const storedRefresh = await getStoredRefreshToken();
+        if (storedRefresh) {
+            const refreshRes = await fetch(`${API_BASE_URL}/auth/refresh`, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+                body: JSON.stringify({ refreshToken: storedRefresh }),
+            });
+            if (refreshRes.ok) {
+                const refreshed = (await refreshRes.json()) as {
+                    accessToken: string;
+                    refreshToken?: string;
+                    user: unknown;
+                    workspace: unknown;
+                };
+                await setStoredToken(refreshed.accessToken);
+                if (refreshed.refreshToken) {
+                    await setStoredRefreshToken(refreshed.refreshToken);
+                }
+                await setCachedSession({ user: refreshed.user, workspace: refreshed.workspace });
+                return apiRequest<T>(path, {
+                    ...options,
+                    token: refreshed.accessToken,
+                    _retried: true,
+                });
+            }
+        }
+    }
 
     const text = await res.text();
     let json: Record<string, unknown> | null = null;

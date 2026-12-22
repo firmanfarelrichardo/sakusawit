@@ -1,8 +1,8 @@
-# Daftar Tugas & Strategi Git Branch — SawitKalkulator (NestJS TypeScript Monorepo)
+# Daftar Tugas & Strategi Git Branch — SAKU (Sawit, Analisis, Kas, Untung) (NestJS TypeScript Monorepo)
 
 > **Keputusan Arsitektur Resmi (ADR-002 — Locked):** **NestJS 11 API + Prisma 6 + `@sawit/shared` (Decimal.js + Zod) + React 19 Local-First SPA (Dexie.js) + Capacitor 7 (`.apk` & PWA)**.
 
-Dokumen ini memecah seluruh pekerjaan proyek **SawitKalkulator** ke dalam daftar **Git Branch** sesuai konvensi standar developer (`docs/`, `feat/`, `refactor/`, `test/`, `ci/`, `chore/`, `release/`) lengkap dengan deskripsi, cakupan teknis, status terkini, dan Definition of Done.
+Dokumen ini memecah seluruh pekerjaan proyek **SAKU (Sawit, Analisis, Kas, Untung)** ke dalam daftar **Git Branch** sesuai konvensi standar developer (`docs/`, `feat/`, `refactor/`, `test/`, `ci/`, `chore/`, `release/`) lengkap dengan deskripsi, cakupan teknis, status terkini, dan Definition of Done.
 
 ---
 

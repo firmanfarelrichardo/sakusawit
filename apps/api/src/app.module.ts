@@ -17,7 +17,7 @@ import { TransactionsController } from './transactions/transactions.controller';
 class HealthController {
     @Get('health')
     health() {
-        return { status: 'ok', service: 'sawitkalkulator-api' };
+        return { status: 'ok', service: 'saku-api' };
     }
 }
 

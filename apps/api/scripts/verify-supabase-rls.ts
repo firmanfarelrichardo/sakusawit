@@ -10,6 +10,7 @@ const EXPECTED_TABLES = [
     'transaction_categories',
     'transactions',
     'audit_logs',
+    'refresh_tokens',
 ];
 
 async function main() {

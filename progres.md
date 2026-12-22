@@ -1,4 +1,4 @@
-# Progres Pengembangan — SawitKalkulator
+# Progres Pengembangan — SAKU (Sawit, Analisis, Kas, Untung)
 
 - **Terakhir Diperbarui:** 2026-12-22
 - **Arsitektur Resmi (ADR-002 — Locked):** Full-Stack TypeScript Monorepo (`npm workspaces`): **NestJS 11 + Prisma 6 + `@sawit/shared` (`decimal.js` + `zod`) + React 19 Local-First SPA (`Dexie.js` IndexedDB) + Capacitor 7 Android (`.apk` & PWA)**

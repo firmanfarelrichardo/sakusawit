@@ -15,6 +15,10 @@ export const loginSchema = z.object({
     password: z.string().min(1, 'Kata sandi wajib diisi'),
 });
 
+export const refreshTokenSchema = z.object({
+    refreshToken: z.string().trim().min(32, 'Refresh token tidak valid').max(256),
+});
+
 export const updateProfileSchema = z.object({
     name: z.string().trim().min(2).max(100),
     phone: z.string().trim().max(30).optional().nullable().or(z.literal('')),
@@ -114,6 +118,7 @@ export const syncPushSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type EstateInput = z.infer<typeof estateInputSchema>;
 export type HarvestInput = z.infer<typeof harvestInputSchema>;

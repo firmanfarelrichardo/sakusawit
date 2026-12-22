@@ -25,7 +25,19 @@ const EXPECTED_TABLES = [
     'transaction_categories',
     'transactions',
     'audit_logs',
+    'refresh_tokens',
 ];
+
+function readAllMigrationSql(): string {
+    const migrationsDir = path.join(apiRoot, 'prisma/migrations');
+    return fs
+        .readdirSync(migrationsDir, { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .map((d) => path.join(migrationsDir, d.name, 'migration.sql'))
+        .filter((p) => fs.existsSync(p))
+        .map((p) => fs.readFileSync(p, 'utf-8'))
+        .join('\n');
+}
 
 function extractMappedTables(schemaContent: string): string[] {
     return Array.from(schemaContent.matchAll(/@@map\("([^"]+)"\)/g)).map((m) => m[1]).sort();
@@ -63,9 +75,9 @@ describe('Supabase PostgreSQL Schema, Pooling & RLS Deny-All Contract', () => {
         expect(sqliteTables).toEqual(pgTables);
     });
 
-    it('creates all 9 tables with BIGINT currency, NUMERIC weights, TIMESTAMPTZ, and FK indexes in init SQL migration', () => {
+    it('creates all tables with BIGINT currency, NUMERIC weights, TIMESTAMPTZ, and FK indexes across SQL migrations', () => {
         expect(fs.existsSync(initMigrationPath)).toBe(true);
-        const sql = fs.readFileSync(initMigrationPath, 'utf-8');
+        const sql = readAllMigrationSql();
 
         for (const table of EXPECTED_TABLES) {
             expect(sql).toContain(`CREATE TABLE "public"."${table}"`);
@@ -80,11 +92,12 @@ describe('Supabase PostgreSQL Schema, Pooling & RLS Deny-All Contract', () => {
         expect(sql).toContain('harvest_records_estate_id_idx');
         expect(sql).toContain('transactions_category_id_idx');
         expect(sql).toContain('transactions_harvest_record_id_idx');
+        expect(sql).toContain('refresh_tokens_user_id_idx');
     });
 
     it('enables RLS and revokes anon/authenticated privileges on EVERY public table (default deny-all)', () => {
         expect(fs.existsSync(rlsMigrationPath)).toBe(true);
-        const sql = fs.readFileSync(rlsMigrationPath, 'utf-8');
+        const sql = readAllMigrationSql();
 
         for (const table of EXPECTED_TABLES) {
             expect(sql).toContain(`ALTER TABLE "public"."${table}" ENABLE ROW LEVEL SECURITY;`);

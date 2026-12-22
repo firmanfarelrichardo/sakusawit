@@ -1,9 +1,9 @@
-# AGENTS.md — Panduan & Kontrak Kerja AI Agent untuk SawitKalkulator
+# AGENTS.md — Panduan & Kontrak Kerja AI Agent untuk SAKU (Sawit, Analisis, Kas, Untung)
 
 > **Keputusan Arsitektur Resmi (ADR-002 — Locked):**
 > **Full-Stack TypeScript Monorepo:** **NestJS 11 API (`@sawit/api`) + Prisma 6 + `@sawit/shared` (Decimal.js + Zod) + React 19 Local-First SPA (`@sawit/web`, Dexie.js IndexedDB) + Capacitor 7 (`.apk` & PWA)**.
 
-Dokumen ini menjadi kontrak wajib bagi setiap AI coding agent maupun developer yang mengerjakan repositori **SawitKalkulator** (`c:\laragon\www\sawitkalkulator`).
+Dokumen ini menjadi kontrak wajib bagi setiap AI coding agent maupun developer yang mengerjakan repositori **SAKU (Sawit, Analisis, Kas, Untung)** (`c:\laragon\www\sawitkalkulator`).
 
 ---
 

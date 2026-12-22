@@ -113,7 +113,7 @@ export class PrivacyController {
 
         res.setHeader(
             'Content-Disposition',
-            `attachment; filename="sawitkalkulator-data-${new Date().toISOString().slice(0, 10)}.json"`,
+            `attachment; filename="saku-data-${new Date().toISOString().slice(0, 10)}.json"`,
         );
         res.json(payload);
     }

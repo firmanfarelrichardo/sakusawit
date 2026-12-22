@@ -1,4 +1,4 @@
-# Arsitektur Sistem — SawitKalkulator (NestJS TypeScript Monorepo + Offline-First `.apk` & PWA)
+# Arsitektur Sistem — SAKU (Sawit, Analisis, Kas, Untung) (NestJS TypeScript Monorepo + Offline-First `.apk` & PWA)
 
 > **Status Keputusan Arsitektur (ADR-002 — APPROVED & LOCKED):**
 > **Full-Stack TypeScript Monorepo:** **NestJS 11 API + Prisma 6 + `@sawit/shared` (Decimal.js + Zod) + React 19 Local-First SPA (Dexie.js IndexedDB) + Capacitor 7 (`.apk` & PWA)**.
