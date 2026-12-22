@@ -14,6 +14,7 @@ import {
     UseGuards,
 } from '@nestjs/common';
 import {
+    getPlanQuota,
     type InviteMemberInput,
     inviteMemberSchema,
     type UpdateMemberRoleInput,
@@ -99,6 +100,26 @@ export class MembersController {
 
         if (user.id === auth.workspace.ownerUserId) {
             throw new BadRequestException('Pemilik workspace tidak dapat diubah perannya melalui undangan.');
+        }
+
+        const existingMember = await this.prisma.workspaceMember.findUnique({
+            where: {
+                workspaceId_userId: {
+                    workspaceId: auth.workspace.id,
+                    userId: user.id,
+                },
+            },
+        });
+        if (!existingMember) {
+            const quota = getPlanQuota(auth.workspace.planTier);
+            const memberCount = await this.prisma.workspaceMember.count({
+                where: { workspaceId: auth.workspace.id },
+            });
+            if (memberCount >= quota.maxMembers) {
+                throw new ForbiddenException(
+                    `Kuota anggota paket ${quota.label} maksimal ${quota.maxMembers} orang. Upgrade paket untuk menambah tim.`,
+                );
+            }
         }
 
         const membership = await this.prisma.workspaceMember.upsert({

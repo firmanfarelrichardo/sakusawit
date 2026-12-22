@@ -48,6 +48,21 @@ export const receiptAttachmentUploadSchema = z.object({
     base64Data: z.string().min(16, 'Data foto tidak valid').max(450000, 'Ukuran foto melebihi batas 300 KB'),
 });
 
+export const billingCheckoutSchema = z.object({
+    targetPlan: z.enum(['pro', 'ram_business']),
+    provider: z.enum(['qris', 'midtrans', 'xendit']),
+});
+
+export const billingWebhookSchema = z.object({
+    eventId: z.string().trim().min(8).max(128),
+    workspaceUuid: z.string().uuid(),
+    provider: z.enum(['qris', 'midtrans', 'xendit']),
+    targetPlan: z.enum(['pro', 'ram_business']),
+    amountIdr: z.coerce.number().int().min(1),
+    status: z.enum(['paid', 'expired', 'failed']),
+    timestamp: z.coerce.number().int().positive(),
+});
+
 export const estateInputSchema = z.object({
     clientUuid: z.string().uuid().optional(),
     name: z.string().trim().min(1, 'Nama kebun wajib diisi').max(120),
@@ -141,6 +156,8 @@ export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type InviteMemberInput = z.infer<typeof inviteMemberSchema>;
 export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>;
 export type ReceiptAttachmentUploadInput = z.infer<typeof receiptAttachmentUploadSchema>;
+export type BillingCheckoutInput = z.infer<typeof billingCheckoutSchema>;
+export type BillingWebhookInput = z.infer<typeof billingWebhookSchema>;
 export type EstateInput = z.infer<typeof estateInputSchema>;
 export type HarvestInput = z.infer<typeof harvestInputSchema>;
 export type TransactionInput = z.infer<typeof transactionInputSchema>;

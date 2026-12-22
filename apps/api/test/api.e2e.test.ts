@@ -8,6 +8,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { generateUuid } from '@sawit/shared';
 import { AppModule } from '../src/app.module';
+import { signBillingWebhook } from '../src/billing/billing.controller';
 import { configureApp } from '../src/bootstrap';
 import { PrismaService } from '../src/prisma/prisma.service';
 
@@ -711,5 +712,86 @@ describe('SawitKalkulator NestJS API E2E (Security, Multi-Tenant, Atomic Ledger,
             .delete(`/api/v1/attachments/${uploadOk.body.data.clientUuid}`)
             .set('Authorization', `Bearer ${userB.accessToken}`)
             .expect(404);
+    });
+
+    it('enforces freemium plan quotas and verifies HMAC-SHA256 billing webhooks against tampering and replay attacks', async () => {
+        process.env.BILLING_WEBHOOK_SECRET = 'sawit-billing-webhook-secret-min-32-chars-ok';
+        const owner = await registerUser('billing@sawit.test', 'Petani Billing');
+
+        // Default workspace already has 1 estate ("Kebun Utama"). Free tier allows max 3 estates.
+        await request(app.getHttpServer())
+            .post('/api/v1/estates')
+            .set('Authorization', `Bearer ${owner.accessToken}`)
+            .send({ name: 'Kebun 2', areaHectares: 3 })
+            .expect(201);
+        await request(app.getHttpServer())
+            .post('/api/v1/estates')
+            .set('Authorization', `Bearer ${owner.accessToken}`)
+            .send({ name: 'Kebun 3', areaHectares: 4 })
+            .expect(201);
+        // 4th estate MUST be blocked by free plan quota (403)
+        await request(app.getHttpServer())
+            .post('/api/v1/estates')
+            .set('Authorization', `Bearer ${owner.accessToken}`)
+            .send({ name: 'Kebun 4', areaHectares: 5 })
+            .expect(403);
+
+        // Create checkout intent
+        const checkout = await request(app.getHttpServer())
+            .post('/api/v1/billing/checkout')
+            .set('Authorization', `Bearer ${owner.accessToken}`)
+            .send({ targetPlan: 'pro', provider: 'qris' })
+            .expect(201);
+
+        const nowSec = Math.floor(Date.now() / 1000);
+        const webhookPayload = {
+            eventId: checkout.body.data.externalEventId as string,
+            workspaceUuid: owner.workspace.clientUuid as string,
+            provider: 'qris' as const,
+            targetPlan: 'pro' as const,
+            amountIdr: 49000,
+            status: 'paid' as const,
+            timestamp: nowSec,
+        };
+
+        // Tampered HMAC signature MUST be rejected (401)
+        await request(app.getHttpServer())
+            .post('/api/v1/billing/webhook')
+            .set('x-sawit-signature', 'sha256=deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef')
+            .send(webhookPayload)
+            .expect(401);
+
+        // Stale timestamp (>5 min) MUST be rejected even with valid signature (401)
+        const stalePayload = { ...webhookPayload, timestamp: nowSec - 600 };
+        await request(app.getHttpServer())
+            .post('/api/v1/billing/webhook')
+            .set('x-sawit-signature', signBillingWebhook(stalePayload, process.env.BILLING_WEBHOOK_SECRET))
+            .send(stalePayload)
+            .expect(401);
+
+        // Valid HMAC-signed paid webhook upgrades workspace to 'pro'
+        const validSig = signBillingWebhook(webhookPayload, process.env.BILLING_WEBHOOK_SECRET);
+        const hookOk = await request(app.getHttpServer())
+            .post('/api/v1/billing/webhook')
+            .set('x-sawit-signature', validSig)
+            .send(webhookPayload)
+            .expect(200);
+        expect(hookOk.body.planTier).toBe('pro');
+        expect(hookOk.body.idempotentReplay).toBe(false);
+
+        // Replaying the same webhook eventId is idempotent (no duplicate processing)
+        const hookReplay = await request(app.getHttpServer())
+            .post('/api/v1/billing/webhook')
+            .set('x-sawit-signature', validSig)
+            .send(webhookPayload)
+            .expect(200);
+        expect(hookReplay.body.idempotentReplay).toBe(true);
+
+        // 4th estate now succeeds under 'pro' plan!
+        await request(app.getHttpServer())
+            .post('/api/v1/estates')
+            .set('Authorization', `Bearer ${owner.accessToken}`)
+            .send({ name: 'Kebun 4 Pro', areaHectares: 5 })
+            .expect(201);
     });
 });

@@ -1,6 +1,13 @@
-import type { AuthUserDto, WorkspaceDto, WorkspaceMemberDto } from '@sawit/shared';
+import {
+    type AuthUserDto,
+    formatIdr,
+    getPlanQuota,
+    PLAN_QUOTAS,
+    type WorkspaceDto,
+    type WorkspaceMemberDto,
+} from '@sawit/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Cloud, Download, LogIn, LogOut, RefreshCw, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import { Cloud, CreditCard, Download, LogIn, LogOut, RefreshCw, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
@@ -49,8 +56,33 @@ export default function SettingsPage() {
     const [invitePassword, setInvitePassword] = useState('');
     const [inviteRole, setInviteRole] = useState<'foreman' | 'manager'>('foreman');
     const [inviting, setInviting] = useState(false);
+    const [upgradingPlan, setUpgradingPlan] = useState<string | null>(null);
 
     const isOwner = !workspace?.role || workspace.role === 'owner';
+    const currentQuota = getPlanQuota(workspace?.planTier);
+
+    const handleRequestUpgrade = async (targetPlan: 'pro' | 'ram_business') => {
+        if (!accessToken) return;
+        setUpgradingPlan(targetPlan);
+        try {
+            const res = await apiRequest<{ data: { externalEventId: string; amountIdr: number } }>(
+                '/billing/checkout',
+                {
+                    method: 'POST',
+                    token: accessToken,
+                    body: { targetPlan, provider: 'qris' },
+                },
+            );
+            showFlash(
+                'success',
+                `Invoice QRIS ${res.data.externalEventId} (${formatIdr(res.data.amountIdr)}) dibuat. Aktivasi otomatis setelah pembayaran terkonfirmasi.`,
+            );
+        } catch (err) {
+            showFlash('error', err instanceof ApiError ? err.message : 'Gagal membuat invoice paket.');
+        } finally {
+            setUpgradingPlan(null);
+        }
+    };
 
     const loadMembers = async (token: string) => {
         try {
@@ -393,6 +425,65 @@ export default function SettingsPage() {
                                 ))}
                             </div>
                         )}
+                    </section>
+                )}
+
+                {/* SaaS Plan & Billing Card */}
+                {user && isOwner && (
+                    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6 space-y-4">
+                        <div className="flex items-start gap-3">
+                            <CreditCard className="h-5 w-5 text-palm mt-0.5 shrink-0" />
+                            <div className="space-y-1 min-w-0">
+                                <h2 className="text-base font-bold text-ink">
+                                    Paket SaaS Aktif: {currentQuota.label}
+                                </h2>
+                                <p className="text-xs text-ink-muted leading-relaxed">
+                                    Kuota saat ini: hingga {currentQuota.maxEstates} kebun dan {currentQuota.maxMembers} anggota tim. Pembayaran QRIS / Midtrans / Xendit terverifikasi otomatis.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            {Object.values(PLAN_QUOTAS).map((plan) => {
+                                const isCurrent = plan.tier === currentQuota.tier;
+                                return (
+                                    <div
+                                        key={plan.tier}
+                                        className={`rounded-xl border p-4 flex flex-col justify-between gap-3 ${
+                                            isCurrent ? 'border-palm bg-palm-soft/40' : 'border-line bg-canvas'
+                                        }`}
+                                    >
+                                        <div className="space-y-1">
+                                            <p className="text-sm font-bold text-ink">{plan.label}</p>
+                                            <p className="text-base font-extrabold text-palm tabular-nums">
+                                                {plan.priceMonthlyIdr === 0
+                                                    ? 'Gratis'
+                                                    : `${formatIdr(plan.priceMonthlyIdr)}/bln`}
+                                            </p>
+                                            <p className="text-xs text-ink-muted">
+                                                Maks. {plan.maxEstates} kebun · {plan.maxMembers} anggota
+                                            </p>
+                                        </div>
+                                        {isCurrent ? (
+                                            <span className="inline-flex h-10 items-center justify-center rounded-lg bg-palm-soft px-3 text-xs font-bold text-palm">
+                                                Paket Aktif
+                                            </span>
+                                        ) : plan.tier !== 'free' ? (
+                                            <button
+                                                type="button"
+                                                disabled={!isOnline || upgradingPlan === plan.tier}
+                                                onClick={() =>
+                                                    void handleRequestUpgrade(plan.tier as 'pro' | 'ram_business')
+                                                }
+                                                className="h-10 rounded-lg bg-palm px-3 text-xs font-bold text-white hover:bg-palm-hover disabled:opacity-50 cursor-pointer"
+                                            >
+                                                {upgradingPlan === plan.tier ? 'Membuat Invoice...' : 'Upgrade (QRIS)'}
+                                            </button>
+                                        ) : null}
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </section>
                 )}
 

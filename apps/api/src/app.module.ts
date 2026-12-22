@@ -5,6 +5,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AttachmentsController } from './attachments/attachments.controller';
 import { AuthModule } from './auth/auth.module';
 import { RolesGuard } from './auth/roles.guard';
+import { BillingController } from './billing/billing.controller';
 import { EstatesController } from './estates/estates.controller';
 import { HarvestRecorderService } from './harvests/harvest-recorder.service';
 import { HarvestsController } from './harvests/harvests.controller';
@@ -51,6 +52,7 @@ class HealthController {
         PrivacyController,
         MembersController,
         AttachmentsController,
+        BillingController,
     ],
     providers: [
         HarvestRecorderService,
