@@ -1,7 +1,9 @@
+import { Capacitor } from '@capacitor/core';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import CalculatorPage from '@/pages/CalculatorPage';
 import EstatesPage from '@/pages/EstatesPage';
+import LandingPage from '@/pages/LandingPage';
 import LoginPage from '@/pages/LoginPage';
 import PrivacyPolicyPage from '@/pages/PrivacyPolicyPage';
 import RegisterPage from '@/pages/RegisterPage';
@@ -11,11 +13,14 @@ import TermsPage from '@/pages/TermsPage';
 import TransactionsPage from '@/pages/TransactionsPage';
 
 export default function App() {
+    const isNativeApp = Capacitor.isNativePlatform();
+
     return (
         <AuthProvider>
             <BrowserRouter>
                 <Routes>
-                    <Route path="/" element={<CalculatorPage />} />
+                    <Route path="/" element={isNativeApp ? <CalculatorPage /> : <LandingPage />} />
+                    <Route path="/calculator" element={<CalculatorPage />} />
                     <Route path="/transactions" element={<TransactionsPage />} />
                     <Route path="/estates" element={<EstatesPage />} />
                     <Route path="/reports" element={<ReportsPage />} />

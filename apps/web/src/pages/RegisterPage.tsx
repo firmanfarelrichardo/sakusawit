@@ -1,7 +1,8 @@
 import type { AuthSessionDto } from '@sawit/shared';
-import { ArrowLeft, Sprout, UserPlus } from 'lucide-react';
+import { ArrowLeft, UserPlus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { SakuLogo } from '@/components/SakuLogo';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError, apiRequest } from '@/lib/apiClient';
 
@@ -49,7 +50,7 @@ export default function RegisterPage() {
                 body: { name, email, phone: phone || null, region, password },
             });
             await applySession(session, 'Akun dibuat & seluruh catatan lokal Anda telah disinkronkan ke cloud.');
-            navigate('/');
+            navigate('/calculator');
         } catch (err) {
             setError(err instanceof ApiError ? err.message : 'Gagal mendaftar. Periksa koneksi internet Anda.');
         } finally {
@@ -58,32 +59,35 @@ export default function RegisterPage() {
     };
 
     return (
-        <div className="min-h-[100dvh] bg-canvas flex flex-col justify-center px-4 py-10">
-            <div className="w-full max-w-md mx-auto space-y-6">
-                <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink">
-                    <ArrowLeft className="h-4 w-4" />
+        <div className="min-h-[100dvh] flex flex-col justify-center px-4 py-10">
+            <div className="animate-page-enter w-full max-w-md mx-auto space-y-5">
+                <Link
+                    to="/calculator"
+                    className="btn-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold text-ink-muted hover:text-ink"
+                >
+                    <ArrowLeft className="h-4 w-4" strokeWidth={1.85} />
                     Kembali ke Kalkulator
                 </Link>
 
-                <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8 space-y-6">
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-palm text-white shrink-0">
-                            <Sprout className="h-6 w-6" />
+                <div className="glass-card-strong rounded-[32px] p-6 sm:p-8 space-y-6">
+                    <div className="flex items-center gap-3.5">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/90 border border-white shadow-sm shrink-0 p-1.5">
+                            <SakuLogo className="h-9 w-9" />
                         </div>
-                        <div>
-                            <h1 className="text-xl font-extrabold text-ink">Daftar Backup Cloud Gratis</h1>
+                        <div className="min-w-0">
+                            <h1 className="text-xl font-extrabold tracking-tight text-ink">Daftar Backup Cloud</h1>
                             <p className="text-xs text-ink-muted">Aman antar HP & tetap 100% jalan offline di kebun</p>
                         </div>
                     </div>
 
                     {pendingCount > 0 && (
-                        <div className="rounded-xl border border-palm/25 bg-palm-soft px-3.5 py-2.5 text-xs font-medium text-palm">
+                        <div className="rounded-2xl bg-palm-soft/90 border border-palm/20 px-4 py-3 text-xs font-semibold text-palm">
                             {pendingCount} catatan lokal Anda di perangkat ini akan otomatis dibackup ke akun baru Anda.
                         </div>
                     )}
 
                     {error && (
-                        <div className="rounded-xl border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-xs font-semibold text-danger">
+                        <div className="rounded-2xl bg-danger-soft/90 border border-danger/20 px-4 py-3 text-xs font-semibold text-danger">
                             {error}
                         </div>
                     )}
@@ -100,7 +104,7 @@ export default function RegisterPage() {
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 placeholder="Pak Budi Santoso"
-                                className="w-full h-12 rounded-xl border border-line bg-canvas px-4 text-sm"
+                                className="glass-input w-full h-12 rounded-2xl px-4 text-sm"
                             />
                         </div>
 
@@ -115,7 +119,7 @@ export default function RegisterPage() {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 placeholder="nama@email.com"
-                                className="w-full h-12 rounded-xl border border-line bg-canvas px-4 text-sm"
+                                className="glass-input w-full h-12 rounded-2xl px-4 text-sm"
                             />
                         </div>
 
@@ -130,7 +134,7 @@ export default function RegisterPage() {
                                     value={phone}
                                     onChange={(e) => setPhone(e.target.value)}
                                     placeholder="0812..."
-                                    className="w-full h-12 rounded-xl border border-line bg-canvas px-3.5 text-sm"
+                                    className="glass-input w-full h-12 rounded-2xl px-3.5 text-sm font-num"
                                 />
                             </div>
                             <div className="space-y-1.5">
@@ -141,7 +145,7 @@ export default function RegisterPage() {
                                     id="region"
                                     value={region}
                                     onChange={(e) => setRegion(e.target.value)}
-                                    className="w-full h-12 rounded-xl border border-line bg-canvas px-3 text-sm"
+                                    className="glass-input w-full h-12 rounded-2xl px-3 text-sm"
                                 >
                                     {PROVINCES.map((prov) => (
                                         <option key={prov} value={prov}>
@@ -163,7 +167,7 @@ export default function RegisterPage() {
                                 minLength={8}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full h-12 rounded-xl border border-line bg-canvas px-4 text-sm"
+                                className="glass-input w-full h-12 rounded-2xl px-4 text-sm"
                             />
                         </div>
 
@@ -178,16 +182,16 @@ export default function RegisterPage() {
                                 minLength={8}
                                 value={passwordConfirm}
                                 onChange={(e) => setPasswordConfirm(e.target.value)}
-                                className="w-full h-12 rounded-xl border border-line bg-canvas px-4 text-sm"
+                                className="glass-input w-full h-12 rounded-2xl px-4 text-sm"
                             />
                         </div>
 
                         <button
                             type="submit"
                             disabled={submitting}
-                            className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-palm px-4 text-sm font-bold text-white hover:bg-palm-hover disabled:opacity-60 cursor-pointer"
+                            className="btn-primary-pill w-full h-12 inline-flex items-center justify-center gap-2 rounded-full px-5 text-sm font-bold disabled:opacity-60 cursor-pointer"
                         >
-                            <UserPlus className="h-4 w-4" />
+                            <UserPlus className="h-4 w-4" strokeWidth={2} />
                             {submitting ? 'Membuat Akun...' : 'Daftar & Backup Sekarang'}
                         </button>
                     </form>
@@ -200,9 +204,14 @@ export default function RegisterPage() {
                     </p>
                     <p className="text-center text-xs text-ink-muted">
                         Dengan mendaftar, Anda menyetujui{' '}
-                        <Link to="/privacy-policy" className="font-semibold text-palm hover:underline">Kebijakan Privasi</Link>
+                        <Link to="/privacy-policy" className="font-semibold text-palm hover:underline">
+                            Kebijakan Privasi
+                        </Link>
                         {' & '}
-                        <Link to="/terms" className="font-semibold text-palm hover:underline">Ketentuan Layanan</Link>.
+                        <Link to="/terms" className="font-semibold text-palm hover:underline">
+                            Ketentuan Layanan
+                        </Link>
+                        .
                     </p>
                 </div>
             </div>
