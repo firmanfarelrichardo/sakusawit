@@ -27,13 +27,25 @@ export function configureApp(app: INestApplication): void {
         next();
     });
 
-    const allowedOrigins = (
-        process.env.CORS_ORIGINS ||
-        'http://localhost:5173,http://127.0.0.1:5173,capacitor://localhost,http://localhost'
-    )
-        .split(',')
-        .map((o) => o.trim())
-        .filter(Boolean);
+    const vercelOrigins = [
+        process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+        process.env.VERCEL_PROJECT_PRODUCTION_URL
+            ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+            : '',
+    ].filter(Boolean);
+
+    const allowedOrigins = Array.from(
+        new Set([
+            ...(
+                process.env.CORS_ORIGINS ||
+                'http://localhost:5173,http://127.0.0.1:5173,capacitor://localhost,http://localhost'
+            )
+                .split(',')
+                .map((o) => o.trim())
+                .filter(Boolean),
+            ...vercelOrigins,
+        ]),
+    );
 
     app.enableCors({
         origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
@@ -45,6 +57,6 @@ export function configureApp(app: INestApplication): void {
         },
         credentials: false,
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-Workspace-Id'],
     });
 }

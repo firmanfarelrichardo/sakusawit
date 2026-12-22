@@ -3,6 +3,7 @@ import { calculateHppPerKg, type FinancialReportDto, todayIsoDate } from '@sawit
 import Decimal from 'decimal.js';
 import type { Response } from 'express';
 import { type AuthContextPayload, CurrentAuth, JwtAuthGuard } from '../auth/jwt.strategy';
+import { Roles, RolesGuard } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
 
 function safeCsvCell(value: string): string {
@@ -18,7 +19,8 @@ function monthLabelId(yearMonth: string): string {
 }
 
 @Controller('reports')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('owner', 'manager')
 export class ReportsController {
     constructor(private readonly prisma: PrismaService) {}
 

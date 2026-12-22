@@ -3,6 +3,7 @@ import {
     Body,
     Controller,
     Delete,
+    ForbiddenException,
     Get,
     NotFoundException,
     Param,
@@ -12,12 +13,13 @@ import {
 } from '@nestjs/common';
 import { generateUuid, type TransactionInput, transactionInputSchema } from '@sawit/shared';
 import { type AuthContextPayload, CurrentAuth, JwtAuthGuard } from '../auth/jwt.strategy';
+import { Roles, RolesGuard } from '../auth/roles.guard';
 import { serializeCategory, serializeTransaction } from '../common/serializers';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('transactions')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class TransactionsController {
     constructor(private readonly prisma: PrismaService) {}
 
@@ -77,6 +79,11 @@ export class TransactionsController {
         @CurrentAuth() auth: AuthContextPayload,
         @Body(new ZodValidationPipe(transactionInputSchema)) body: TransactionInput,
     ) {
+        if (auth.role === 'foreman' && body.type === 'income') {
+            throw new ForbiddenException(
+                'Mandor hanya diperbolehkan mencatat pengeluaran lapangan atau panen.',
+            );
+        }
         const category = await this.prisma.transactionCategory.findFirst({
             where: {
                 workspaceId: auth.workspace.id,
@@ -150,6 +157,7 @@ export class TransactionsController {
     }
 
     @Delete(':clientUuid')
+    @Roles('owner', 'manager')
     async remove(@CurrentAuth() auth: AuthContextPayload, @Param('clientUuid') clientUuid: string) {
         const existing = await this.prisma.transaction.findFirst({
             where: { workspaceId: auth.workspace.id, clientUuid, deletedAt: null },

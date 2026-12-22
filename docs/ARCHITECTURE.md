@@ -30,8 +30,8 @@ flowchart TB
         ORM["Prisma 6 ORM (BigInt IDR, Decimal Weights, SoftDeletes)"]
     end
 
-    subgraph PaaSInfra["Infrastruktur Hosting (Lapisan PaaS / VPS)"]
-        NodeHost["Node.js 22 Runtime (Railway / Render / VPS)"]
+    subgraph PaaSInfra["Infrastruktur Hosting (Lapisan PaaS Gratis Tanpa Kartu)"]
+        NodeHost["Vercel Serverless Functions & Static Edge (Node.js 22)"]
         CloudDB["Supabase PostgreSQL 17 (eu-west-3, RLS Deny-All) / SQLite (Dev & Test)"]
     end
 
