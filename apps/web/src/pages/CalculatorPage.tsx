@@ -119,7 +119,28 @@ export default function CalculatorPage() {
         ) ?? [];
 
     const [draft, setDraft] = useState<DraftState>(() => emptyDraft(3000, ''));
+    const [enableDirectCosts, setEnableDirectCosts] = useState<boolean>(() => {
+        try {
+            const saved = window.localStorage.getItem('saku_enable_direct_costs');
+            return saved === null ? true : saved === 'true';
+        } catch {
+            return true;
+        }
+    });
     const [showAdvanced, setShowAdvanced] = useState(false);
+
+    const toggleDirectCosts = () => {
+        setEnableDirectCosts((prev) => {
+            const next = !prev;
+            try {
+                window.localStorage.setItem('saku_enable_direct_costs', String(next));
+            } catch {
+                // ignore storage errors
+            }
+            if (!next) setShowAdvanced(false);
+            return next;
+        });
+    };
     const [copied, setCopied] = useState(false);
     const [saving, setSaving] = useState(false);
     const [notice, setNotice] = useState<string | null>(null);
@@ -147,19 +168,19 @@ export default function CalculatorPage() {
         () =>
             calculateTbsHarvest({
                 grossWeightKg: parseDec(draft.grossWeightKg),
-                tareWeightKg: parseDec(draft.tareWeightKg),
+                tareWeightKg: enableDirectCosts ? parseDec(draft.tareWeightKg) : 0,
                 sortationPercent: parseDec(draft.sortationPercent),
                 pricePerKg: parseIntVal(draft.pricePerKg),
-                bunchCount: parseIntVal(draft.bunchCount) || null,
+                bunchCount: enableDirectCosts ? parseIntVal(draft.bunchCount) || null : null,
                 laborMode: draft.laborMode,
-                laborRate: parseIntVal(draft.laborRate),
+                laborRate: enableDirectCosts ? parseIntVal(draft.laborRate) : 0,
                 langsirMode: draft.langsirMode,
-                langsirRate: parseIntVal(draft.langsirRate),
+                langsirRate: enableDirectCosts ? parseIntVal(draft.langsirRate) : 0,
                 transportMode: draft.transportMode,
-                transportRate: parseIntVal(draft.transportRate),
-                otherDeductionIdr: parseIntVal(draft.otherDeductionIdr),
+                transportRate: enableDirectCosts ? parseIntVal(draft.transportRate) : 0,
+                otherDeductionIdr: enableDirectCosts ? parseIntVal(draft.otherDeductionIdr) : 0,
             }),
-        [draft],
+        [draft, enableDirectCosts],
     );
 
     const compositionSegments = useMemo(() => {
@@ -332,11 +353,11 @@ export default function CalculatorPage() {
                 pricePerKg: preview.pricePerKgSnapshot,
                 bunchCount: preview.bunchCount,
                 laborMode: draft.laborMode,
-                laborRate: parseIntVal(draft.laborRate),
+                laborRate: enableDirectCosts ? parseIntVal(draft.laborRate) : 0,
                 langsirMode: draft.langsirMode,
-                langsirRate: parseIntVal(draft.langsirRate),
+                langsirRate: enableDirectCosts ? parseIntVal(draft.langsirRate) : 0,
                 transportMode: draft.transportMode,
-                transportRate: parseIntVal(draft.transportRate),
+                transportRate: enableDirectCosts ? parseIntVal(draft.transportRate) : 0,
                 otherDeductionIdr: preview.otherDeductionIdr,
                 buyerRamName: draft.buyerRamName.trim() || null,
                 notes: draft.notes.trim() || null,
@@ -408,7 +429,7 @@ export default function CalculatorPage() {
                             </label>
 
                             <div className="relative">
-                                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-base font-bold text-ink-muted">
+                                <span className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-4 text-base font-bold text-ink-muted">
                                     Rp
                                 </span>
                                 <input
@@ -420,7 +441,7 @@ export default function CalculatorPage() {
                                     placeholder="2850"
                                     className="glass-input w-full h-14 rounded-2xl pl-12 pr-14 text-2xl font-bold font-num"
                                 />
-                                <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4 text-sm font-semibold text-ink-muted">
+                                <span className="pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center pr-4 text-sm font-semibold text-ink-muted">
                                     / kg
                                 </span>
                             </div>
@@ -454,7 +475,7 @@ export default function CalculatorPage() {
                                                     </span>
                                                     <span
                                                         className={`font-num font-bold ${
-                                                            activePrice ? 'text-lime-accent' : 'text-palm'
+                                                            activePrice ? 'text-lime-accent dark:text-[#14492d]' : 'text-palm'
                                                         }`}
                                                     >
                                                         {formatIdr(ref.pricePerKg)}
@@ -509,7 +530,7 @@ export default function CalculatorPage() {
                                                 className={`h-10 w-10 rounded-full text-xs font-bold font-num transition-all cursor-pointer ${
                                                     draft.sortationPercent === pct
                                                         ? 'btn-ink-pill'
-                                                        : 'text-ink-muted hover:text-ink hover:bg-white/50'
+                                                        : 'text-ink-muted hover:text-ink hover:bg-white/50 dark:hover:bg-white/10'
                                                 }`}
                                             >
                                                 {pct}%
@@ -554,29 +575,72 @@ export default function CalculatorPage() {
                             </div>
                         </div>
 
-                        {/* Expandable Harvest Direct Costs */}
+                        {/* Expandable Harvest Direct Costs with Enable/Disable Toggle */}
                         <div className="glass-inset rounded-3xl overflow-hidden">
-                            <button
-                                type="button"
-                                onClick={() => setShowAdvanced((v) => !v)}
-                                className="w-full flex items-center justify-between gap-2 px-4 py-3.5 min-h-[48px] text-left text-sm font-bold text-ink hover:bg-white/40 transition-colors cursor-pointer"
-                            >
-                                <span className="min-w-0">
-                                    Biaya Langsung Panen, Tara & BJR{' '}
-                                    <span className="font-semibold text-ink-muted font-num">
-                                        ({preview.harvestCostTotalIdr > 0 ? formatIdr(preview.harvestCostTotalIdr) : 'Opsional'})
+                            <div className="flex items-center justify-between gap-2 px-4 py-3 min-h-[52px]">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (!enableDirectCosts) {
+                                            toggleDirectCosts();
+                                            setShowAdvanced(true);
+                                            return;
+                                        }
+                                        setShowAdvanced((v) => !v);
+                                    }}
+                                    className="flex-1 min-w-0 text-left text-sm font-bold text-ink hover:opacity-85 transition-opacity cursor-pointer py-1"
+                                >
+                                    <span className={enableDirectCosts ? '' : 'opacity-60'}>
+                                        Biaya Langsung Panen, Tara & BJR{' '}
                                     </span>
-                                </span>
-                                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/75 text-ink-muted shrink-0">
-                                    {showAdvanced ? (
-                                        <ChevronUp className="h-4 w-4" />
-                                    ) : (
-                                        <ChevronDown className="h-4 w-4" />
-                                    )}
-                                </span>
-                            </button>
+                                    <span className="font-semibold text-ink-muted font-num">
+                                        (
+                                        {!enableDirectCosts
+                                            ? 'Nonaktif'
+                                            : preview.harvestCostTotalIdr > 0
+                                              ? formatIdr(preview.harvestCostTotalIdr)
+                                              : 'Opsional'}
+                                        )
+                                    </span>
+                                </button>
 
-                            {showAdvanced && (
+                                <div className="flex items-center gap-2 shrink-0">
+                                    <button
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={enableDirectCosts}
+                                        aria-label="Aktifkan atau nonaktifkan Biaya Langsung Panen, Tara dan BJR"
+                                        onClick={toggleDirectCosts}
+                                        className={`relative inline-flex h-7 w-12 items-center rounded-full border transition-colors cursor-pointer ${
+                                            enableDirectCosts
+                                                ? 'bg-palm border-palm/40'
+                                                : 'bg-black/15 dark:bg-white/15 border-line'
+                                        }`}
+                                    >
+                                        <span
+                                            className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+                                                enableDirectCosts ? 'translate-x-6' : 'translate-x-1'
+                                            }`}
+                                        />
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        disabled={!enableDirectCosts}
+                                        onClick={() => setShowAdvanced((v) => !v)}
+                                        aria-label={showAdvanced ? 'Tutup rincian biaya' : 'Buka rincian biaya'}
+                                        className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/75 dark:bg-white/10 text-ink-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                                    >
+                                        {showAdvanced && enableDirectCosts ? (
+                                            <ChevronUp className="h-4 w-4" />
+                                        ) : (
+                                            <ChevronDown className="h-4 w-4" />
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+
+                            {showAdvanced && enableDirectCosts && (
                                 <div className="animate-pop-in border-t border-line p-4 space-y-4">
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                         <div className="space-y-1 min-w-0">
@@ -753,8 +817,8 @@ export default function CalculatorPage() {
                             <div
                                 className={`p-5 sm:p-6 space-y-4 ${
                                     preview.netRevenueIdr < 0
-                                        ? 'bg-gradient-to-br from-danger-soft/55 via-white/25 to-amber-soft/35'
-                                        : 'bg-gradient-to-br from-palm-soft/45 via-white/20 to-lime-soft/45'
+                                        ? 'bg-gradient-to-br from-danger-soft/55 via-white/25 to-amber-soft/35 dark:from-danger-soft/75 dark:via-transparent dark:to-amber-soft/45'
+                                        : 'bg-gradient-to-br from-palm-soft/45 via-white/20 to-lime-soft/45 dark:from-palm-soft/75 dark:via-transparent dark:to-lime-soft/45'
                                 }`}
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -762,7 +826,7 @@ export default function CalculatorPage() {
                                         Estimasi Hasil Bersih
                                     </span>
                                     {preview.netRevenueIdr < 0 && (
-                                        <span className="rounded-full bg-danger px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs">
+                                        <span className="rounded-full bg-danger px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white dark:text-[#28090C] shadow-xs">
                                             Kasbon Melebihi Hasil
                                         </span>
                                     )}
@@ -1039,14 +1103,14 @@ export default function CalculatorPage() {
 
                 {/* Thermal 58mm Modal */}
                 {showThermalModal && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm p-4">
                         <div className="animate-modal-in glass-card-strong w-[calc(100vw-2rem)] max-w-sm max-h-[90dvh] flex flex-col rounded-[28px] overflow-hidden">
                             <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-4">
                                 <h2 className="text-sm font-bold text-ink">Preview Struk Thermal 58mm</h2>
                                 <button
                                     type="button"
                                     onClick={() => setShowThermalModal(false)}
-                                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-white/70 cursor-pointer"
+                                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-white/70 dark:hover:bg-white/10 cursor-pointer"
                                     aria-label="Tutup preview struk"
                                 >
                                     <X className="h-4 w-4" />
