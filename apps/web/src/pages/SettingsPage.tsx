@@ -13,7 +13,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { localDb } from '@/db/localDb';
 import { ApiError, apiRequest } from '@/lib/apiClient';
-import AppShell from '@/layouts/AppShell';
 
 export default function SettingsPage() {
     const {
@@ -218,8 +217,7 @@ export default function SettingsPage() {
     };
 
     return (
-        <AppShell>
-            <div className="space-y-6 max-w-3xl">
+        <div className="space-y-6 max-w-4xl">
                 <div>
                     <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
                         Akun, Sinkronisasi & Privasi
@@ -230,14 +228,19 @@ export default function SettingsPage() {
                 </div>
 
                 {/* Sync & Account Card */}
-                <section className="rounded-2xl border border-line bg-surface p-5 flex flex-wrap items-center justify-between gap-4">
-                    <div className="space-y-1">
-                        <p className="text-xs font-semibold text-ink-muted">Status Penyimpanan & SaaS</p>
-                        <p className="text-lg font-extrabold text-palm">
-                            {user ? `Terhubung Cloud (${workspace?.planTier === 'free' ? 'Gratis Petani' : workspace?.planTier})` : 'Mode Lokal Perangkat (Offline-First)'}
+                <section className="animate-card-in stagger-1 glass-card rounded-[28px] p-5 sm:p-6 bg-gradient-to-br from-palm-soft/65 via-white/65 to-lime-soft/55 flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-1.5 min-w-0">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                            Status Penyimpanan
                         </p>
-                        <p className="text-xs text-ink-muted tabular-nums">
-                            {stats.estates} kebun • {stats.harvests} panen • {stats.transactions} entri kas • {pendingCount} menunggu sync
+                        <p className="text-lg sm:text-xl font-extrabold text-palm">
+                            {user
+                                ? `Terhubung Cloud (${workspace?.planTier === 'free' ? 'Gratis Petani' : workspace?.planTier})`
+                                : 'Mode Lokal Perangkat'}
+                        </p>
+                        <p className="text-xs text-ink-muted font-num">
+                            {stats.estates} kebun · {stats.harvests} panen · {stats.transactions} entri kas · {pendingCount}{' '}
+                            menunggu sync
                         </p>
                     </div>
 
@@ -248,7 +251,7 @@ export default function SettingsPage() {
                                     type="button"
                                     disabled={!isOnline || syncState === 'syncing'}
                                     onClick={() => void triggerSync()}
-                                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-palm px-4 text-sm font-bold text-white hover:bg-palm-hover disabled:opacity-50 cursor-pointer"
+                                    className="btn-primary-pill inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-bold disabled:opacity-50 cursor-pointer"
                                 >
                                     <RefreshCw className={`h-4 w-4 ${syncState === 'syncing' ? 'animate-spin' : ''}`} />
                                     Sinkronkan Sekarang
@@ -256,9 +259,9 @@ export default function SettingsPage() {
                                 <button
                                     type="button"
                                     onClick={() => void logout().then(() => navigate('/'))}
-                                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-line px-4 text-sm font-bold text-ink hover:bg-surface-muted cursor-pointer"
+                                    className="btn-glass-pill inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold cursor-pointer"
                                 >
-                                    <LogOut className="h-4 w-4" />
+                                    <LogOut className="h-4 w-4" strokeWidth={1.85} />
                                     Keluar
                                 </button>
                             </>
@@ -266,16 +269,16 @@ export default function SettingsPage() {
                             <>
                                 <Link
                                     to="/register"
-                                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-palm px-4 text-sm font-bold text-white hover:bg-palm-hover"
+                                    className="btn-primary-pill inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-bold"
                                 >
-                                    <Cloud className="h-4 w-4" />
+                                    <Cloud className="h-4 w-4" strokeWidth={1.85} />
                                     Aktifkan Backup Cloud Gratis
                                 </Link>
                                 <Link
                                     to="/login"
-                                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-line px-4 text-sm font-bold text-ink hover:bg-surface-muted"
+                                    className="btn-glass-pill inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold"
                                 >
-                                    <LogIn className="h-4 w-4" />
+                                    <LogIn className="h-4 w-4" strokeWidth={1.85} />
                                     Masuk
                                 </Link>
                             </>
@@ -287,7 +290,7 @@ export default function SettingsPage() {
                 {user && (
                     <form
                         onSubmit={(e) => void handleProfileSave(e)}
-                        className="rounded-2xl border border-line bg-surface p-5 sm:p-6 space-y-4"
+                        className="animate-card-in stagger-2 glass-card rounded-[28px] p-5 sm:p-6 space-y-4"
                     >
                         <h2 className="text-base font-bold text-ink">Profil Pemilik & Ruang Kerja Kebun</h2>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -298,7 +301,7 @@ export default function SettingsPage() {
                                     required
                                     value={name}
                                     onChange={(e) => setName(e.target.value)}
-                                    className="w-full h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm"
+                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
                                 />
                             </div>
                             <div className="space-y-1.5">
@@ -307,7 +310,7 @@ export default function SettingsPage() {
                                     type="tel"
                                     value={phone}
                                     onChange={(e) => setPhone(e.target.value)}
-                                    className="w-full h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm"
+                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm font-num"
                                 />
                             </div>
                             <div className="space-y-1.5">
@@ -317,7 +320,7 @@ export default function SettingsPage() {
                                     required
                                     value={workspaceName}
                                     onChange={(e) => setWorkspaceName(e.target.value)}
-                                    className="w-full h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm"
+                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
                                 />
                             </div>
                             <div className="space-y-1.5">
@@ -326,7 +329,7 @@ export default function SettingsPage() {
                                     type="text"
                                     value={defaultRegion}
                                     onChange={(e) => setDefaultRegion(e.target.value)}
-                                    className="w-full h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm"
+                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
                                 />
                             </div>
                         </div>
@@ -334,7 +337,7 @@ export default function SettingsPage() {
                             <button
                                 type="submit"
                                 disabled={savingProfile || !isOnline}
-                                className="h-11 rounded-xl bg-palm px-6 text-sm font-bold text-white hover:bg-palm-hover disabled:opacity-50 cursor-pointer"
+                                className="btn-primary-pill h-11 rounded-full px-6 text-sm font-bold disabled:opacity-50 cursor-pointer"
                             >
                                 {savingProfile ? 'Menyimpan...' : 'Simpan Profil'}
                             </button>
@@ -344,9 +347,11 @@ export default function SettingsPage() {
 
                 {/* Team & Multi-Role Foreman Management (Owner only) */}
                 {user && isOwner && (
-                    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6 space-y-5">
+                    <section className="animate-card-in stagger-3 glass-card rounded-[28px] p-5 sm:p-6 space-y-5">
                         <div className="flex items-start gap-3">
-                            <Users className="h-5 w-5 text-palm mt-0.5 shrink-0" />
+                            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-sky-soft text-sky-ink shrink-0">
+                                <Users className="h-5 w-5" strokeWidth={1.85} />
+                            </span>
                             <div className="space-y-1 min-w-0">
                                 <h2 className="text-base font-bold text-ink">Tim Kebun & Peran (Pemilik / Manajer / Mandor)</h2>
                                 <p className="text-xs text-ink-muted leading-relaxed">
@@ -362,12 +367,12 @@ export default function SettingsPage() {
                                 value={inviteEmail}
                                 onChange={(e) => setInviteEmail(e.target.value)}
                                 placeholder="Email anggota / mandor"
-                                className="h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm"
+                                className="glass-input h-11 rounded-2xl px-3.5 text-sm"
                             />
                             <select
                                 value={inviteRole}
                                 onChange={(e) => setInviteRole(e.target.value as 'foreman' | 'manager')}
-                                className="h-11 rounded-xl border border-line bg-canvas px-3 text-sm"
+                                className="glass-input h-11 rounded-2xl px-3.5 text-sm"
                             >
                                 <option value="foreman">Mandor (Input Panen & Pengeluaran)</option>
                                 <option value="manager">Manajer (Kelola Kebun & Laporan)</option>
@@ -377,7 +382,7 @@ export default function SettingsPage() {
                                 value={inviteName}
                                 onChange={(e) => setInviteName(e.target.value)}
                                 placeholder="Nama (wajib jika akun baru)"
-                                className="h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm"
+                                className="glass-input h-11 rounded-2xl px-3.5 text-sm"
                             />
                             <input
                                 type="password"
@@ -385,15 +390,15 @@ export default function SettingsPage() {
                                 value={invitePassword}
                                 onChange={(e) => setInvitePassword(e.target.value)}
                                 placeholder="Kata sandi awal (akun baru)"
-                                className="h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm"
+                                className="glass-input h-11 rounded-2xl px-3.5 text-sm"
                             />
                             <div className="sm:col-span-2 flex justify-end">
                                 <button
                                     type="submit"
                                     disabled={inviting || !isOnline}
-                                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-palm px-5 text-sm font-bold text-white hover:bg-palm-hover disabled:opacity-50 cursor-pointer"
+                                    className="btn-primary-pill inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-bold disabled:opacity-50 cursor-pointer"
                                 >
-                                    <UserPlus className="h-4 w-4" />
+                                    <UserPlus className="h-4 w-4" strokeWidth={1.85} />
                                     {inviting ? 'Menambahkan...' : 'Undang Anggota'}
                                 </button>
                             </div>
@@ -402,20 +407,20 @@ export default function SettingsPage() {
                         {members.length > 0 && (
                             <div className="divide-y divide-line border-t border-line pt-2">
                                 {members.map((m) => (
-                                    <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                                    <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                                         <div className="min-w-0">
-                                            <p className="font-semibold text-ink truncate">{m.name}</p>
+                                            <p className="font-bold text-ink truncate">{m.name}</p>
                                             <p className="text-xs text-ink-muted truncate">{m.email}</p>
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
-                                            <span className="rounded-full bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink capitalize">
+                                            <span className="rounded-full bg-white/80 border border-white px-3 py-1 text-xs font-bold text-ink">
                                                 {m.role === 'owner' ? 'Pemilik' : m.role === 'manager' ? 'Manajer' : 'Mandor'}
                                             </span>
                                             {m.role !== 'owner' && (
                                                 <button
                                                     type="button"
                                                     onClick={() => void handleRemoveMember(m.id)}
-                                                    className="inline-flex h-9 items-center rounded-lg border border-danger/30 px-2.5 text-xs font-semibold text-danger hover:bg-danger-soft cursor-pointer"
+                                                    className="inline-flex h-9 items-center rounded-full bg-danger-soft px-3 text-xs font-bold text-danger hover:bg-danger hover:text-white transition-colors cursor-pointer"
                                                 >
                                                     Hapus
                                                 </button>
@@ -430,12 +435,14 @@ export default function SettingsPage() {
 
                 {/* SaaS Plan & Billing Card */}
                 {user && isOwner && (
-                    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6 space-y-4">
+                    <section className="animate-card-in stagger-4 glass-card rounded-[28px] p-5 sm:p-6 space-y-4">
                         <div className="flex items-start gap-3">
-                            <CreditCard className="h-5 w-5 text-palm mt-0.5 shrink-0" />
+                            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-lime-accent text-ink shrink-0">
+                                <CreditCard className="h-5 w-5" strokeWidth={1.85} />
+                            </span>
                             <div className="space-y-1 min-w-0">
                                 <h2 className="text-base font-bold text-ink">
-                                    Paket SaaS Aktif: {currentQuota.label}
+                                    Paket Aktif: {currentQuota.label}
                                 </h2>
                                 <p className="text-xs text-ink-muted leading-relaxed">
                                     Kuota saat ini: hingga {currentQuota.maxEstates} kebun dan {currentQuota.maxMembers} anggota tim. Pembayaran QRIS / Midtrans / Xendit terverifikasi otomatis.
@@ -449,13 +456,15 @@ export default function SettingsPage() {
                                 return (
                                     <div
                                         key={plan.tier}
-                                        className={`rounded-xl border p-4 flex flex-col justify-between gap-3 ${
-                                            isCurrent ? 'border-palm bg-palm-soft/40' : 'border-line bg-canvas'
+                                        className={`rounded-3xl p-4 flex flex-col justify-between gap-3 ${
+                                            isCurrent
+                                                ? 'bg-gradient-to-br from-palm-soft/85 via-white/75 to-lime-soft/75 border border-palm/30 shadow-xs'
+                                                : 'glass-inset'
                                         }`}
                                     >
                                         <div className="space-y-1">
                                             <p className="text-sm font-bold text-ink">{plan.label}</p>
-                                            <p className="text-base font-extrabold text-palm tabular-nums">
+                                            <p className="text-base font-extrabold text-palm font-num">
                                                 {plan.priceMonthlyIdr === 0
                                                     ? 'Gratis'
                                                     : `${formatIdr(plan.priceMonthlyIdr)}/bln`}
@@ -465,7 +474,7 @@ export default function SettingsPage() {
                                             </p>
                                         </div>
                                         {isCurrent ? (
-                                            <span className="inline-flex h-10 items-center justify-center rounded-lg bg-palm-soft px-3 text-xs font-bold text-palm">
+                                            <span className="inline-flex h-10 items-center justify-center rounded-full bg-ink px-3 text-xs font-bold text-white">
                                                 Paket Aktif
                                             </span>
                                         ) : plan.tier !== 'free' ? (
@@ -475,7 +484,7 @@ export default function SettingsPage() {
                                                 onClick={() =>
                                                     void handleRequestUpgrade(plan.tier as 'pro' | 'ram_business')
                                                 }
-                                                className="h-10 rounded-lg bg-palm px-3 text-xs font-bold text-white hover:bg-palm-hover disabled:opacity-50 cursor-pointer"
+                                                className="btn-primary-pill h-10 rounded-full px-4 text-xs font-bold disabled:opacity-50 cursor-pointer"
                                             >
                                                 {upgradingPlan === plan.tier ? 'Membuat Invoice...' : 'Upgrade (QRIS)'}
                                             </button>
@@ -488,10 +497,12 @@ export default function SettingsPage() {
                 )}
 
                 {/* UU PDP Data Controls */}
-                <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6 space-y-5">
+                <section className="animate-card-in stagger-5 glass-card rounded-[28px] p-5 sm:p-6 space-y-5">
                     <div className="flex items-start gap-3">
-                        <ShieldCheck className="h-5 w-5 text-palm mt-0.5 shrink-0" />
-                        <div className="space-y-1">
+                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-palm-soft text-palm shrink-0">
+                            <ShieldCheck className="h-5 w-5" strokeWidth={1.85} />
+                        </span>
+                        <div className="space-y-1 min-w-0">
                             <h2 className="text-base font-bold text-ink">Privasi & Hak Subjek Data (UU PDP No. 27/2022)</h2>
                             <p className="text-xs text-ink-muted leading-relaxed">
                                 Seluruh data kebun dan buku kas Anda terisolasi penuh. Anda berhak mengunduh salinan lengkap (JSON) kapan saja (termasuk saat offline) atau menghapus akun permanen.
@@ -503,9 +514,9 @@ export default function SettingsPage() {
                         <button
                             type="button"
                             onClick={() => void handleExportJson()}
-                            className="inline-flex h-11 items-center gap-2 rounded-xl border border-palm/30 bg-palm-soft px-4 text-sm font-bold text-palm hover:bg-palm hover:text-white transition-colors cursor-pointer"
+                            className="btn-glass-pill inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-bold text-palm cursor-pointer"
                         >
-                            <Download className="h-4 w-4" />
+                            <Download className="h-4 w-4" strokeWidth={1.85} />
                             Unduh Semua Data Saya (JSON)
                         </button>
 
@@ -513,9 +524,9 @@ export default function SettingsPage() {
                             <button
                                 type="button"
                                 onClick={() => setShowDelete((v) => !v)}
-                                className="inline-flex h-11 items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-4 text-sm font-bold text-danger hover:bg-danger hover:text-white transition-colors cursor-pointer"
+                                className="inline-flex h-11 items-center gap-2 rounded-full bg-danger-soft px-5 text-sm font-bold text-danger hover:bg-danger hover:text-white transition-colors cursor-pointer"
                             >
-                                <Trash2 className="h-4 w-4" />
+                                <Trash2 className="h-4 w-4" strokeWidth={1.85} />
                                 Hapus Akun Permanen
                             </button>
                         )}
@@ -524,7 +535,7 @@ export default function SettingsPage() {
                     {showDelete && user && (
                         <form
                             onSubmit={(e) => void handleAccountDelete(e)}
-                            className="rounded-xl border border-danger/30 bg-danger-soft/50 p-4 space-y-3"
+                            className="animate-pop-in rounded-3xl border border-danger/25 bg-danger-soft/65 p-4 space-y-3"
                         >
                             <p className="text-xs font-bold text-danger">
                                 Tindakan ini tidak dapat dibatalkan. Seluruh data cloud & lokal akun Anda akan dihapus permanen.
@@ -536,12 +547,12 @@ export default function SettingsPage() {
                                     value={deletePassword}
                                     onChange={(e) => setDeletePassword(e.target.value)}
                                     placeholder="Masukkan kata sandi Anda untuk konfirmasi"
-                                    className="flex-1 h-11 rounded-xl border border-danger/30 bg-surface px-3.5 text-sm"
+                                    className="glass-input flex-1 h-11 rounded-2xl px-3.5 text-sm"
                                 />
                                 <button
                                     type="submit"
                                     disabled={deleting}
-                                    className="h-11 rounded-xl bg-danger px-5 text-sm font-bold text-white hover:opacity-90 cursor-pointer"
+                                    className="h-11 rounded-full bg-danger px-5 text-sm font-bold text-white hover:opacity-90 cursor-pointer"
                                 >
                                     {deleting ? 'Menghapus...' : 'Konfirmasi Hapus'}
                                 </button>
@@ -549,8 +560,17 @@ export default function SettingsPage() {
                             {deleteError && <p className="text-xs font-semibold text-danger">{deleteError}</p>}
                         </form>
                     )}
+
+                    <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-line text-xs text-ink-muted lg:hidden">
+                        <Link to="/privacy-policy" className="font-semibold text-palm hover:underline">
+                            Kebijakan Privasi
+                        </Link>
+                        <span>·</span>
+                        <Link to="/terms" className="font-semibold text-palm hover:underline">
+                            Ketentuan Layanan
+                        </Link>
+                    </div>
                 </section>
             </div>
-        </AppShell>
     );
 }

@@ -16,6 +16,7 @@ import {
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
     AlertTriangle,
+    ArrowUpRight,
     Camera,
     Check,
     ChevronDown,
@@ -25,7 +26,6 @@ import {
     Printer,
     RotateCcw,
     Save,
-    Sparkles,
     Trash2,
     X,
 } from 'lucide-react';
@@ -42,7 +42,6 @@ import {
 import { ApiError, apiRequest } from '@/lib/apiClient';
 import { isBluetoothPrintingSupported, printEscPosViaBluetooth } from '@/lib/bluetoothPrinter';
 import { compressReceiptPhoto } from '@/lib/imageCompress';
-import AppShell from '@/layouts/AppShell';
 
 interface DraftState {
     estateUuid: string;
@@ -162,6 +161,42 @@ export default function CalculatorPage() {
             }),
         [draft],
     );
+
+    const compositionSegments = useMemo(() => {
+        const gross = preview.grossRevenueIdr;
+        if (gross <= 0) {
+            return [
+                { key: 'net', pct: 68, color: 'bg-[#d8f86b]', label: 'Bersih' },
+                { key: 'labor', pct: 16, color: 'bg-[#9ae5bc]', label: 'Upah' },
+                { key: 'logistics', pct: 11, color: 'bg-[#b9d8ff]', label: 'Angkut' },
+                { key: 'other', pct: 5, color: 'bg-[#f8c6b8]', label: 'Potongan' },
+            ];
+        }
+        const netSafe = Math.max(0, preview.netRevenueIdr);
+        const logistics = preview.langsirIdr + preview.transportIdr;
+        const total = Math.max(1, netSafe + preview.harvestLaborIdr + logistics + preview.otherDeductionIdr);
+        return [
+            { key: 'net', pct: Math.round((netSafe / total) * 100), color: 'bg-[#d8f86b]', label: 'Bersih' },
+            {
+                key: 'labor',
+                pct: Math.round((preview.harvestLaborIdr / total) * 100),
+                color: 'bg-[#9ae5bc]',
+                label: 'Upah',
+            },
+            {
+                key: 'logistics',
+                pct: Math.round((logistics / total) * 100),
+                color: 'bg-[#b9d8ff]',
+                label: 'Angkut',
+            },
+            {
+                key: 'other',
+                pct: Math.round((preview.otherDeductionIdr / total) * 100),
+                color: 'bg-[#f8c6b8]',
+                label: 'Potongan',
+            },
+        ].filter((s) => s.pct > 0);
+    }, [preview]);
 
     const receiptParams = useMemo(
         () => ({
@@ -334,53 +369,43 @@ export default function CalculatorPage() {
     };
 
     return (
-        <AppShell>
-            <div className="space-y-6">
-                {/* Header */}
+        <div className="space-y-6">
+                {/* Page Header */}
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-0">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-palm-soft px-3 py-1 text-xs font-semibold text-palm mb-2">
-                            <Sparkles className="h-3.5 w-3.5" />
-                            100% Offline-First — Web, PWA & Android APK
-                        </span>
                         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
-                            Kalkulator Panen TBS Sawit
+                            Kalkulator Panen TBS
                         </h1>
                         <p className="text-sm text-ink-muted mt-1 max-w-2xl">
-                            Hitung cepat berat bersih, sortasi, upah panen, dan langsung simpan ke Buku Kas kebun meski tanpa sinyal internet.
+                            Hitung berat bersih, potongan sortasi, dan upah panen, lalu simpan ke Buku Kas.
                         </p>
                     </div>
 
                     <button
                         type="button"
                         onClick={handleReset}
-                        className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink-muted hover:text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+                        className="btn-glass-pill inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold text-ink-muted hover:text-ink cursor-pointer"
                     >
-                        <RotateCcw className="h-4 w-4" />
-                        Reset Hitungan
+                        <RotateCcw className="h-4 w-4" strokeWidth={1.85} />
+                        Reset
                     </button>
                 </div>
 
                 {notice && (
-                    <div className="flex items-center gap-2.5 rounded-2xl border border-amber-earth/30 bg-amber-soft px-4 py-3 text-sm font-medium text-amber-earth">
-                        <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <div className="animate-pop-in glass-card rounded-2xl border-amber-earth/25 bg-amber-soft/85 px-4 py-3 flex items-center gap-2.5 text-sm font-semibold text-amber-earth">
+                        <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={2} />
                         <span>{notice}</span>
                     </div>
                 )}
 
                 <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-                    {/* Input Panel */}
-                    <section className="xl:col-span-7 min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-6 space-y-5">
+                    {/* Input Panel (Left 7 cols) */}
+                    <section className="animate-card-in stagger-1 xl:col-span-7 min-w-0 glass-card rounded-[28px] p-5 sm:p-6 space-y-5">
                         {/* Dynamic Price */}
-                        <div className="space-y-2.5">
-                            <div className="flex items-center justify-between gap-2">
-                                <label htmlFor="price_per_kg" className="text-sm font-bold text-ink">
-                                    Harga TBS Hari Ini (Rp / kg)
-                                </label>
-                                <span className="text-xs font-medium text-ink-muted tabular-nums">
-                                    {formatIdr(preview.pricePerKgSnapshot)} / kg
-                                </span>
-                            </div>
+                        <div className="space-y-3">
+                            <label htmlFor="price_per_kg" className="block text-sm font-bold text-ink">
+                                Harga TBS Hari Ini (Rp / kg)
+                            </label>
 
                             <div className="relative">
                                 <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-base font-bold text-ink-muted">
@@ -393,7 +418,7 @@ export default function CalculatorPage() {
                                     value={draft.pricePerKg}
                                     onChange={(e) => updateField('pricePerKg', e.target.value.replace(/[^\d]/g, ''))}
                                     placeholder="2850"
-                                    className="w-full h-13 rounded-xl border border-line bg-canvas pl-12 pr-14 text-xl font-bold tabular-nums text-ink focus:border-palm focus:bg-surface focus:outline-none focus:ring-2 focus:ring-palm/20"
+                                    className="glass-input w-full h-14 rounded-2xl pl-12 pr-14 text-2xl font-bold font-num"
                                 />
                                 <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4 text-sm font-semibold text-ink-muted">
                                     / kg
@@ -401,37 +426,48 @@ export default function CalculatorPage() {
                             </div>
 
                             {quickChips.length > 0 && (
-                                <div className="space-y-1.5">
-                                    <p className="text-xs font-medium text-ink-muted">
-                                        Isi cepat referensi daerah / riwayat pribadi:
+                                <div className="space-y-2">
+                                    <p className="text-xs font-semibold text-ink-muted">
+                                        Isi cepat referensi daerah & riwayat RAM:
                                     </p>
                                     <div className="flex flex-wrap gap-2">
-                                        {quickChips.map((ref) => (
-                                            <button
-                                                key={ref.clientUuid}
-                                                type="button"
-                                                onClick={() => {
-                                                    updateField('pricePerKg', String(ref.pricePerKg));
-                                                    if (ref.buyerName && !draft.buyerRamName) {
-                                                        updateField('buyerRamName', ref.buyerName);
-                                                    }
-                                                }}
-                                                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-muted px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-palm hover:bg-palm-soft hover:text-palm transition-colors cursor-pointer"
-                                            >
-                                                <span className="truncate max-w-[140px]">
-                                                    {ref.isPublic ? ref.province : ref.buyerName || 'Riwayat'}
-                                                </span>
-                                                <span className="tabular-nums text-palm font-bold">
-                                                    {formatIdr(ref.pricePerKg)}
-                                                </span>
-                                            </button>
-                                        ))}
+                                        {quickChips.map((ref) => {
+                                            const activePrice = parseIntVal(draft.pricePerKg) === ref.pricePerKg;
+                                            return (
+                                                <button
+                                                    key={ref.clientUuid}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        updateField('pricePerKg', String(ref.pricePerKg));
+                                                        if (ref.buyerName && !draft.buyerRamName) {
+                                                            updateField('buyerRamName', ref.buyerName);
+                                                        }
+                                                    }}
+                                                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                                                        activePrice
+                                                            ? 'btn-ink-pill'
+                                                            : 'glass-chip text-ink hover:text-palm'
+                                                    }`}
+                                                >
+                                                    <span className="truncate max-w-[130px]">
+                                                        {ref.isPublic ? ref.province : ref.buyerName || 'Riwayat'}
+                                                    </span>
+                                                    <span
+                                                        className={`font-num font-bold ${
+                                                            activePrice ? 'text-lime-accent' : 'text-palm'
+                                                        }`}
+                                                    >
+                                                        {formatIdr(ref.pricePerKg)}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             )}
                         </div>
 
-                        <hr className="border-line" />
+                        <div className="h-px bg-line" />
 
                         {/* Gross Weight & Sortation */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -446,7 +482,7 @@ export default function CalculatorPage() {
                                     value={draft.grossWeightKg}
                                     onChange={(e) => updateField('grossWeightKg', e.target.value)}
                                     placeholder="Contoh: 1500"
-                                    className="w-full h-12 rounded-xl border border-line bg-canvas px-4 text-lg font-bold tabular-nums text-ink focus:border-palm focus:bg-surface focus:outline-none focus:ring-2 focus:ring-palm/20"
+                                    className="glass-input w-full h-12 rounded-2xl px-4 text-lg font-bold font-num"
                                 />
                             </div>
 
@@ -462,18 +498,18 @@ export default function CalculatorPage() {
                                         value={draft.sortationPercent}
                                         onChange={(e) => updateField('sortationPercent', e.target.value)}
                                         placeholder="3"
-                                        className="w-full h-12 rounded-xl border border-line bg-canvas px-4 text-lg font-bold tabular-nums text-ink focus:border-palm focus:bg-surface focus:outline-none focus:ring-2 focus:ring-palm/20"
+                                        className="glass-input w-full h-12 rounded-2xl px-4 text-lg font-bold font-num"
                                     />
-                                    <div className="flex gap-1 shrink-0">
+                                    <div className="glass-inset rounded-full p-1 flex gap-0.5 shrink-0">
                                         {['0', '2', '3', '5'].map((pct) => (
                                             <button
                                                 key={pct}
                                                 type="button"
                                                 onClick={() => updateField('sortationPercent', pct)}
-                                                className={`h-12 w-10 rounded-xl border text-xs font-bold tabular-nums transition-colors cursor-pointer ${
+                                                className={`h-10 w-10 rounded-full text-xs font-bold font-num transition-all cursor-pointer ${
                                                     draft.sortationPercent === pct
-                                                        ? 'border-palm bg-palm text-white'
-                                                        : 'border-line bg-surface-muted text-ink-muted hover:text-ink'
+                                                        ? 'btn-ink-pill'
+                                                        : 'text-ink-muted hover:text-ink hover:bg-white/50'
                                                 }`}
                                             >
                                                 {pct}%
@@ -495,7 +531,7 @@ export default function CalculatorPage() {
                                     type="date"
                                     value={draft.harvestDate}
                                     onChange={(e) => updateField('harvestDate', e.target.value)}
-                                    className="w-full h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm font-semibold text-ink"
+                                    className="glass-input w-full h-12 rounded-2xl px-3.5 text-sm font-semibold"
                                 />
                             </div>
 
@@ -507,7 +543,7 @@ export default function CalculatorPage() {
                                     id="estate_uuid"
                                     value={draft.estateUuid}
                                     onChange={(e) => updateField('estateUuid', e.target.value)}
-                                    className="w-full h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm font-semibold text-ink"
+                                    className="glass-input w-full h-12 rounded-2xl px-3.5 text-sm font-semibold"
                                 >
                                     {estates.map((e) => (
                                         <option key={e.clientUuid} value={e.clientUuid}>
@@ -519,27 +555,29 @@ export default function CalculatorPage() {
                         </div>
 
                         {/* Expandable Harvest Direct Costs */}
-                        <div className="rounded-xl border border-line bg-canvas/70">
+                        <div className="glass-inset rounded-3xl overflow-hidden">
                             <button
                                 type="button"
                                 onClick={() => setShowAdvanced((v) => !v)}
-                                className="w-full flex items-center justify-between gap-2 px-4 py-3.5 text-left text-sm font-bold text-ink cursor-pointer"
+                                className="w-full flex items-center justify-between gap-2 px-4 py-3.5 min-h-[48px] text-left text-sm font-bold text-ink hover:bg-white/40 transition-colors cursor-pointer"
                             >
-                                <span>
+                                <span className="min-w-0">
                                     Biaya Langsung Panen, Tara & BJR{' '}
-                                    <span className="font-normal text-ink-muted">
+                                    <span className="font-semibold text-ink-muted font-num">
                                         ({preview.harvestCostTotalIdr > 0 ? formatIdr(preview.harvestCostTotalIdr) : 'Opsional'})
                                     </span>
                                 </span>
-                                {showAdvanced ? (
-                                    <ChevronUp className="h-4 w-4 text-ink-muted shrink-0" />
-                                ) : (
-                                    <ChevronDown className="h-4 w-4 text-ink-muted shrink-0" />
-                                )}
+                                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/75 text-ink-muted shrink-0">
+                                    {showAdvanced ? (
+                                        <ChevronUp className="h-4 w-4" />
+                                    ) : (
+                                        <ChevronDown className="h-4 w-4" />
+                                    )}
+                                </span>
                             </button>
 
                             {showAdvanced && (
-                                <div className="border-t border-line p-4 space-y-4">
+                                <div className="animate-pop-in border-t border-line p-4 space-y-4">
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                         <div className="space-y-1 min-w-0">
                                             <label htmlFor="tare_weight_kg" className="block text-xs font-semibold text-ink-muted">
@@ -552,7 +590,7 @@ export default function CalculatorPage() {
                                                 value={draft.tareWeightKg}
                                                 onChange={(e) => updateField('tareWeightKg', e.target.value)}
                                                 placeholder="0"
-                                                className="w-full h-11 rounded-xl border border-line bg-surface px-3 text-sm font-semibold tabular-nums"
+                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm font-semibold font-num"
                                             />
                                         </div>
 
@@ -567,7 +605,7 @@ export default function CalculatorPage() {
                                                 value={draft.bunchCount}
                                                 onChange={(e) => updateField('bunchCount', e.target.value.replace(/[^\d]/g, ''))}
                                                 placeholder="95"
-                                                className="w-full h-11 rounded-xl border border-line bg-surface px-3 text-sm font-semibold tabular-nums"
+                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm font-semibold font-num"
                                             />
                                         </div>
 
@@ -581,7 +619,7 @@ export default function CalculatorPage() {
                                                 value={draft.buyerRamName}
                                                 onChange={(e) => updateField('buyerRamName', e.target.value)}
                                                 placeholder="RAM Berkah"
-                                                className="w-full h-11 rounded-xl border border-line bg-surface px-3 text-sm"
+                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm"
                                             />
                                         </div>
                                     </div>
@@ -597,7 +635,7 @@ export default function CalculatorPage() {
                                                 inputMode="numeric"
                                                 value={draft.laborRate}
                                                 onChange={(e) => updateField('laborRate', e.target.value.replace(/[^\d]/g, ''))}
-                                                className="w-full h-11 rounded-xl border border-line bg-surface px-3 text-sm font-semibold tabular-nums"
+                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm font-semibold font-num"
                                             />
                                         </div>
                                         <div className="sm:col-span-4 space-y-1">
@@ -605,14 +643,14 @@ export default function CalculatorPage() {
                                             <select
                                                 value={draft.laborMode}
                                                 onChange={(e) => updateField('laborMode', e.target.value as LaborMode)}
-                                                className="w-full h-11 rounded-xl border border-line bg-surface px-3 text-sm"
+                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm"
                                             >
                                                 <option value="per_kg">Rp / kg Netto</option>
                                                 <option value="per_bunch">Rp / Janjang</option>
                                                 <option value="flat">Borongan (Rp)</option>
                                             </select>
                                         </div>
-                                        <div className="sm:col-span-3 text-right pb-2.5 text-xs font-bold tabular-nums text-danger">
+                                        <div className="sm:col-span-3 text-right pb-2.5 text-xs font-bold font-num text-danger">
                                             -{formatIdr(preview.harvestLaborIdr)}
                                         </div>
                                     </div>
@@ -628,7 +666,7 @@ export default function CalculatorPage() {
                                                 inputMode="numeric"
                                                 value={draft.langsirRate}
                                                 onChange={(e) => updateField('langsirRate', e.target.value.replace(/[^\d]/g, ''))}
-                                                className="w-full h-11 rounded-xl border border-line bg-surface px-3 text-sm font-semibold tabular-nums"
+                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm font-semibold font-num"
                                             />
                                         </div>
                                         <div className="sm:col-span-4 space-y-1">
@@ -636,13 +674,13 @@ export default function CalculatorPage() {
                                             <select
                                                 value={draft.langsirMode}
                                                 onChange={(e) => updateField('langsirMode', e.target.value as SimpleCostMode)}
-                                                className="w-full h-11 rounded-xl border border-line bg-surface px-3 text-sm"
+                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm"
                                             >
                                                 <option value="per_kg">Rp / kg Netto</option>
                                                 <option value="flat">Borongan (Rp)</option>
                                             </select>
                                         </div>
-                                        <div className="sm:col-span-3 text-right pb-2.5 text-xs font-bold tabular-nums text-danger">
+                                        <div className="sm:col-span-3 text-right pb-2.5 text-xs font-bold font-num text-danger">
                                             -{formatIdr(preview.langsirIdr)}
                                         </div>
                                     </div>
@@ -658,7 +696,7 @@ export default function CalculatorPage() {
                                                 inputMode="numeric"
                                                 value={draft.transportRate}
                                                 onChange={(e) => updateField('transportRate', e.target.value.replace(/[^\d]/g, ''))}
-                                                className="w-full h-11 rounded-xl border border-line bg-surface px-3 text-sm font-semibold tabular-nums"
+                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm font-semibold font-num"
                                             />
                                         </div>
                                         <div className="sm:col-span-4 space-y-1">
@@ -666,13 +704,13 @@ export default function CalculatorPage() {
                                             <select
                                                 value={draft.transportMode}
                                                 onChange={(e) => updateField('transportMode', e.target.value as SimpleCostMode)}
-                                                className="w-full h-11 rounded-xl border border-line bg-surface px-3 text-sm"
+                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm"
                                             >
                                                 <option value="per_kg">Rp / kg Netto</option>
                                                 <option value="flat">Borongan (Rp)</option>
                                             </select>
                                         </div>
-                                        <div className="sm:col-span-3 text-right pb-2.5 text-xs font-bold tabular-nums text-danger">
+                                        <div className="sm:col-span-3 text-right pb-2.5 text-xs font-bold font-num text-danger">
                                             -{formatIdr(preview.transportIdr)}
                                         </div>
                                     </div>
@@ -689,7 +727,7 @@ export default function CalculatorPage() {
                                                 value={draft.otherDeductionIdr}
                                                 onChange={(e) => updateField('otherDeductionIdr', e.target.value.replace(/[^\d]/g, ''))}
                                                 placeholder="0"
-                                                className="w-full h-11 rounded-xl border border-line bg-surface px-3 text-sm font-semibold tabular-nums"
+                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm font-semibold font-num"
                                             />
                                         </div>
                                         <div className="space-y-1">
@@ -699,7 +737,7 @@ export default function CalculatorPage() {
                                                 value={draft.notes}
                                                 onChange={(e) => updateField('notes', e.target.value)}
                                                 placeholder="Rotasi 2, buah matang penuh"
-                                                className="w-full h-11 rounded-xl border border-line bg-surface px-3 text-sm"
+                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm"
                                             />
                                         </div>
                                     </div>
@@ -708,111 +746,202 @@ export default function CalculatorPage() {
                         </div>
                     </section>
 
-                    {/* Focal Summary Card */}
-                    <aside className="xl:col-span-5 min-w-0 xl:sticky xl:top-6 space-y-4">
-                        <div className="rounded-2xl border border-line bg-surface overflow-hidden">
-                            <div className={`px-5 py-5 ${preview.netRevenueIdr < 0 ? 'bg-danger-soft' : 'bg-palm text-white'}`}>
-                                <p className={`text-xs font-semibold uppercase tracking-wider ${preview.netRevenueIdr < 0 ? 'text-danger' : 'text-white/80'}`}>
-                                    Estimasi Hasil Bersih Diterima
-                                </p>
-                                <p className={`mt-1.5 text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums break-words ${preview.netRevenueIdr < 0 ? 'text-danger' : 'text-white'}`}>
+                    {/* Focal Liquid Glass Hero Summary Card (Right 5 cols — Reference 1 Style) */}
+                    <aside className="animate-card-in stagger-2 xl:col-span-5 min-w-0 xl:sticky xl:top-24 space-y-4">
+                        <div className="glass-card rounded-[28px] overflow-hidden">
+                            {/* Hero KPI Section */}
+                            <div
+                                className={`p-5 sm:p-6 space-y-4 ${
+                                    preview.netRevenueIdr < 0
+                                        ? 'bg-gradient-to-br from-danger-soft/55 via-white/25 to-amber-soft/35'
+                                        : 'bg-gradient-to-br from-palm-soft/45 via-white/20 to-lime-soft/45'
+                                }`}
+                            >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                                        Estimasi Hasil Bersih
+                                    </span>
+                                    {preview.netRevenueIdr < 0 && (
+                                        <span className="rounded-full bg-danger px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs">
+                                            Kasbon Melebihi Hasil
+                                        </span>
+                                    )}
+                                </div>
+
+                                <p
+                                    className={`text-3xl sm:text-4xl font-extrabold tracking-tight font-num break-words leading-none ${
+                                        preview.netRevenueIdr < 0 ? 'text-danger' : 'text-ink'
+                                    }`}
+                                >
                                     {formatIdr(preview.netRevenueIdr)}
                                 </p>
-                                <div className={`mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium ${preview.netRevenueIdr < 0 ? 'text-danger/90' : 'text-white/85'}`}>
-                                    <span className="tabular-nums">Netto: {formatKg(preview.netWeightKg)}</span>
-                                    <span className="tabular-nums">Efektif: {formatIdr(preview.effectivePricePerKg)}/kg</span>
+
+                                {/* Trend & Agronomic Pills */}
+                                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                                    <span
+                                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-num ${
+                                            preview.netRevenueIdr < 0
+                                                ? 'bg-danger-soft text-danger'
+                                                : 'bg-palm-soft text-palm'
+                                        }`}
+                                    >
+                                        <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.2} />
+                                        {formatIdr(preview.effectivePricePerKg)}/kg efektif
+                                    </span>
+                                    <span className="glass-chip rounded-full px-3 py-1 text-ink font-num">
+                                        Netto {formatKg(preview.netWeightKg)}
+                                    </span>
                                     {preview.bjrKg !== null && (
-                                        <span className="tabular-nums">BJR: {formatNumberId(preview.bjrKg)} kg/jjg</span>
+                                        <span className="rounded-full bg-sky-soft/90 px-2.5 py-1 text-sky-ink font-num">
+                                            BJR {formatNumberId(preview.bjrKg)} kg/jjg
+                                        </span>
                                     )}
+                                </div>
+
+                                {/* Segmented Multi-Pastel Composition Bar (Reference 1) */}
+                                <div className="space-y-1.5 pt-1">
+                                    <div className="flex h-2 w-full gap-1">
+                                        {compositionSegments.map((seg) => (
+                                            <div
+                                                key={seg.key}
+                                                className={`animate-bar-grow h-full rounded-full ${seg.color} transition-all duration-500 ease-out`}
+                                                style={{ width: `${Math.max(seg.pct, 4)}%` }}
+                                                title={`${seg.label}: ${seg.pct}%`}
+                                            />
+                                        ))}
+                                    </div>
+                                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-medium text-ink-muted">
+                                        <span className="inline-flex items-center gap-1">
+                                            <span className="h-2 w-2 rounded-full bg-[#d8f86b] ring-1 ring-ink/15" /> Bersih
+                                        </span>
+                                        <span className="inline-flex items-center gap-1">
+                                            <span className="h-2 w-2 rounded-full bg-[#9ae5bc]" /> Upah
+                                        </span>
+                                        <span className="inline-flex items-center gap-1">
+                                            <span className="h-2 w-2 rounded-full bg-[#b9d8ff]" /> Angkut
+                                        </span>
+                                        <span className="inline-flex items-center gap-1">
+                                            <span className="h-2 w-2 rounded-full bg-[#f8c6b8]" /> Potongan
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* 4-Circle Quick Action Row (Reference 1) */}
+                                <div className="grid grid-cols-4 gap-2 pt-2">
+                                    <button
+                                        type="button"
+                                        disabled={saving}
+                                        onClick={handleSave}
+                                        className="flex flex-col items-center gap-1.5 group cursor-pointer disabled:opacity-60"
+                                    >
+                                        <span className="btn-lime-accent flex h-12 w-12 items-center justify-center rounded-full">
+                                            <Save className="h-5 w-5" strokeWidth={1.9} />
+                                        </span>
+                                        <span className="text-[11px] font-bold text-ink">
+                                            {saving ? 'Simpan...' : 'Simpan'}
+                                        </span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleShareWhatsApp()}
+                                        className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    >
+                                        <span className="btn-glass-pill flex h-12 w-12 items-center justify-center rounded-full text-palm">
+                                            <MessageCircle className="h-5 w-5" strokeWidth={1.85} />
+                                        </span>
+                                        <span className="text-[11px] font-bold text-ink">Nota WA</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleCopy()}
+                                        className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    >
+                                        <span className="btn-glass-pill flex h-12 w-12 items-center justify-center rounded-full text-ink">
+                                            {copied ? (
+                                                <Check className="h-5 w-5 text-palm" strokeWidth={2} />
+                                            ) : (
+                                                <Copy className="h-5 w-5" strokeWidth={1.85} />
+                                            )}
+                                        </span>
+                                        <span className="text-[11px] font-bold text-ink">
+                                            {copied ? 'Tersalin' : 'Salin'}
+                                        </span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowThermalModal(true)}
+                                        className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                                    >
+                                        <span className="btn-glass-pill flex h-12 w-12 items-center justify-center rounded-full text-ink">
+                                            <Printer className="h-5 w-5" strokeWidth={1.85} />
+                                        </span>
+                                        <span className="text-[11px] font-bold text-ink">Struk 58mm</span>
+                                    </button>
                                 </div>
                             </div>
 
-                            <div className="p-5 space-y-3 text-sm">
+                            {/* Detailed Breakdown */}
+                            <div className="p-5 sm:p-6 space-y-3 text-sm border-t border-line">
                                 <div className="flex items-center justify-between gap-2">
                                     <span className="text-ink-muted">Berat Kotor (Bruto)</span>
-                                    <span className="font-semibold tabular-nums">{formatKg(preview.grossWeightKg)}</span>
+                                    <span className="font-semibold font-num text-ink">{formatKg(preview.grossWeightKg)}</span>
                                 </div>
                                 {preview.tareWeightKg > 0 && (
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="text-ink-muted">Potongan Tara</span>
-                                        <span className="font-semibold tabular-nums text-danger">-{formatKg(preview.tareWeightKg)}</span>
+                                        <span className="font-semibold font-num text-danger">-{formatKg(preview.tareWeightKg)}</span>
                                     </div>
                                 )}
                                 {preview.sortationPercent > 0 && (
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="text-ink-muted">Sortasi ({formatNumberId(preview.sortationPercent)}%)</span>
-                                        <span className="font-semibold tabular-nums text-danger">-{formatKg(preview.sortationWeightKg)}</span>
+                                        <span className="font-semibold font-num text-danger">-{formatKg(preview.sortationWeightKg)}</span>
                                     </div>
                                 )}
-                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-line">
+                                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-line">
                                     <span className="font-semibold text-ink">Pendapatan Kotor TBS</span>
-                                    <span className="font-bold tabular-nums text-ink">{formatIdr(preview.grossRevenueIdr)}</span>
+                                    <span className="font-bold font-num text-ink">{formatIdr(preview.grossRevenueIdr)}</span>
                                 </div>
                                 {preview.harvestCostTotalIdr > 0 && (
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="text-ink-muted">Total Biaya & Potongan Panen</span>
-                                        <span className="font-semibold tabular-nums text-danger">
+                                        <span className="font-semibold font-num text-danger">
                                             -{formatIdr(preview.harvestCostTotalIdr)}
                                         </span>
                                     </div>
                                 )}
 
+                                {/* Primary Pill CTA & Receipt Photo */}
                                 <div className="pt-3 space-y-2.5">
                                     <button
                                         type="button"
                                         disabled={saving}
                                         onClick={handleSave}
-                                        className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-palm px-4 text-sm font-bold text-white hover:bg-palm-hover disabled:opacity-60 transition-colors cursor-pointer"
+                                        className="btn-primary-pill w-full h-12 inline-flex items-center justify-center gap-2 rounded-full px-5 text-sm font-bold disabled:opacity-60 cursor-pointer"
                                     >
-                                        <Save className="h-4 w-4" />
+                                        <Save className="h-4 w-4" strokeWidth={2} />
                                         {saving ? 'Menyimpan...' : 'Simpan ke Buku Kas'}
                                     </button>
 
-                                    <div className="grid grid-cols-2 gap-2.5">
-                                        <button
-                                            type="button"
-                                            onClick={() => void handleShareWhatsApp()}
-                                            className="h-11 inline-flex items-center justify-center gap-1.5 rounded-xl border border-palm/30 bg-palm-soft px-3 text-xs sm:text-sm font-bold text-palm hover:bg-palm hover:text-white transition-colors cursor-pointer"
-                                        >
-                                            <MessageCircle className="h-4 w-4 shrink-0" />
-                                            <span>Nota WA</span>
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            onClick={() => void handleCopy()}
-                                            className="h-11 inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface-muted px-3 text-xs sm:text-sm font-bold text-ink hover:bg-line/50 transition-colors cursor-pointer"
-                                        >
-                                            {copied ? <Check className="h-4 w-4 text-palm shrink-0" /> : <Copy className="h-4 w-4 shrink-0" />}
-                                            <span>{copied ? 'Tersalin' : 'Salin Nota'}</span>
-                                        </button>
-                                    </div>
-
-                                    <div className="grid grid-cols-2 gap-2.5">
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowThermalModal(true)}
-                                            className="h-11 inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs sm:text-sm font-bold text-ink hover:bg-surface-muted transition-colors cursor-pointer"
-                                        >
-                                            <Printer className="h-4 w-4 shrink-0 text-palm" />
-                                            <span>Struk 58mm</span>
-                                        </button>
-
-                                        <label className="h-11 inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs sm:text-sm font-bold text-ink hover:bg-surface-muted transition-colors cursor-pointer">
-                                            <Camera className="h-4 w-4 shrink-0 text-palm" />
-                                            <span className="truncate">{uploadingPhoto ? 'Proses...' : 'Foto Nota'}</span>
-                                            <input
-                                                type="file"
-                                                accept="image/jpeg,image/webp,image/png"
-                                                capture="environment"
-                                                onChange={(e) => void handleReceiptPhotoUpload(e)}
-                                                className="sr-only"
-                                            />
-                                        </label>
-                                    </div>
+                                    <label className="btn-glass-pill w-full h-11 inline-flex items-center justify-center gap-2 rounded-full px-4 text-xs font-bold text-ink cursor-pointer">
+                                        <Camera className="h-4 w-4 shrink-0 text-palm" strokeWidth={1.85} />
+                                        <span className="truncate">
+                                            {uploadingPhoto ? 'Mengompresi Foto Nota...' : 'Lampirkan Foto Nota Timbang RAM'}
+                                        </span>
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/webp,image/png"
+                                            capture="environment"
+                                            onChange={(e) => void handleReceiptPhotoUpload(e)}
+                                            className="sr-only"
+                                        />
+                                    </label>
                                     {uploadedPhotoKey && (
-                                        <p className="text-[11px] font-medium text-palm truncate">
-                                            Lampiran nota tersimpan: {uploadedPhotoKey}
+                                        <p className="text-[11px] font-semibold text-palm truncate text-center">
+                                            Lampiran nota siap: {uploadedPhotoKey}
                                         </p>
                                     )}
                                 </div>
@@ -820,21 +949,21 @@ export default function CalculatorPage() {
                         </div>
 
                         {!user && (
-                            <div className="rounded-2xl border border-line bg-surface p-4 text-sm space-y-2">
-                                <p className="font-bold text-ink">Buku Kas jalan 100% offline — mau backup ke Cloud?</p>
+                            <div className="glass-card rounded-[24px] p-4 sm:p-5 text-sm space-y-2.5">
+                                <p className="font-bold text-ink">Buku Kas jalan 100% offline — mau backup Cloud?</p>
                                 <p className="text-xs text-ink-muted leading-relaxed">
-                                    Semua catatan di perangkat ini bisa otomatis disinkronkan ke akun SaaS gratis agar aman jika ganti HP.
+                                    Catatan lokal di perangkat ini dapat otomatis tersinkron ke akun gratis agar aman saat ganti HP.
                                 </p>
                                 <div className="pt-1 flex flex-wrap gap-2">
                                     <Link
                                         to="/register"
-                                        className="inline-flex h-10 items-center rounded-xl bg-palm px-4 text-xs font-bold text-white hover:bg-palm-hover"
+                                        className="btn-primary-pill inline-flex h-10 items-center rounded-full px-4 text-xs font-bold"
                                     >
                                         Daftar Backup Gratis
                                     </Link>
                                     <Link
                                         to="/login"
-                                        className="inline-flex h-10 items-center rounded-xl border border-line px-4 text-xs font-bold text-ink hover:bg-surface-muted"
+                                        className="btn-glass-pill inline-flex h-10 items-center rounded-full px-4 text-xs font-bold"
                                     >
                                         Masuk Akun
                                     </Link>
@@ -846,10 +975,13 @@ export default function CalculatorPage() {
 
                 {/* Recent Harvests (Local + Synced) */}
                 {recentHarvests.length > 0 && (
-                    <section className="rounded-2xl border border-line bg-surface p-4 sm:p-6 space-y-4">
+                    <section className="animate-card-in stagger-3 glass-card rounded-[28px] p-5 sm:p-6 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <h2 className="text-base font-bold text-ink">Panen Terakhir Tercatat</h2>
-                            <Link to="/transactions" className="text-xs font-bold text-palm hover:underline">
+                            <Link
+                                to="/transactions"
+                                className="glass-chip inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-bold text-palm"
+                            >
                                 Lihat Semua di Buku Kas →
                             </Link>
                         </div>
@@ -863,24 +995,28 @@ export default function CalculatorPage() {
                                                 {formatDateId(item.harvestDate)}
                                             </span>
                                             {item.estateUuid && estateMap.has(item.estateUuid) && (
-                                                <span className="rounded-md bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink-muted">
+                                                <span className="rounded-full bg-palm-soft/85 px-2.5 py-0.5 text-[11px] font-bold text-palm">
                                                     {estateMap.get(item.estateUuid)}
                                                 </span>
                                             )}
                                             {item.syncStatus === 'pending' && (
-                                                <span className="rounded-md bg-amber-soft px-2 py-0.5 text-[11px] font-semibold text-amber-earth">
+                                                <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-[11px] font-bold text-amber-earth">
                                                     Lokal
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="text-xs text-ink-muted mt-0.5 tabular-nums">
+                                        <p className="text-xs text-ink-muted mt-0.5 font-num">
                                             Netto {formatKg(item.netWeightKg)} @ {formatIdr(item.pricePerKgSnapshot)}/kg
                                             {item.harvestCostTotalIdr > 0 && ` • Biaya ${formatIdr(item.harvestCostTotalIdr)}`}
                                         </p>
                                     </div>
-                                    <div className="flex items-center gap-3 shrink-0">
+                                    <div className="flex items-center gap-2.5 shrink-0">
                                         <div className="text-right">
-                                            <p className={`text-sm font-extrabold tabular-nums ${item.netRevenueIdr < 0 ? 'text-danger' : 'text-palm'}`}>
+                                            <p
+                                                className={`text-sm font-extrabold font-num ${
+                                                    item.netRevenueIdr < 0 ? 'text-danger' : 'text-palm'
+                                                }`}
+                                            >
                                                 {formatIdr(item.netRevenueIdr)}
                                             </p>
                                             <p className="text-[11px] text-ink-muted">Hasil bersih</p>
@@ -888,10 +1024,11 @@ export default function CalculatorPage() {
                                         <button
                                             type="button"
                                             onClick={() => void handleDeleteHarvest(item.clientUuid)}
-                                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-ink-muted hover:bg-danger-soft hover:text-danger cursor-pointer"
+                                            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-muted hover:bg-danger-soft hover:text-danger transition-colors cursor-pointer"
                                             title="Hapus panen"
+                                            aria-label="Hapus panen"
                                         >
-                                            <Trash2 className="h-4 w-4" />
+                                            <Trash2 className="h-4 w-4" strokeWidth={1.85} />
                                         </button>
                                     </div>
                                 </div>
@@ -899,22 +1036,24 @@ export default function CalculatorPage() {
                         </div>
                     </section>
                 )}
+
+                {/* Thermal 58mm Modal */}
                 {showThermalModal && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                        <div className="w-[calc(100vw-2rem)] max-w-sm max-h-[90dvh] flex flex-col rounded-2xl border border-line bg-surface shadow-xl">
-                            <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4">
+                        <div className="animate-modal-in glass-card-strong w-[calc(100vw-2rem)] max-w-sm max-h-[90dvh] flex flex-col rounded-[28px] overflow-hidden">
+                            <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-4">
                                 <h2 className="text-sm font-bold text-ink">Preview Struk Thermal 58mm</h2>
                                 <button
                                     type="button"
                                     onClick={() => setShowThermalModal(false)}
-                                    className="p-1.5 rounded-lg text-ink-muted hover:bg-surface-muted cursor-pointer"
+                                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-white/70 cursor-pointer"
                                     aria-label="Tutup preview struk"
                                 >
                                     <X className="h-4 w-4" />
                                 </button>
                             </div>
-                            <div className="overflow-y-auto p-4">
-                                <pre className="rounded-xl border border-line bg-canvas p-3 text-[11px] leading-relaxed font-mono text-ink overflow-x-auto whitespace-pre">
+                            <div className="overflow-y-auto p-5">
+                                <pre className="glass-inset rounded-2xl p-3.5 text-[11px] leading-relaxed font-mono text-ink overflow-x-auto whitespace-pre">
                                     {thermalLines.join('\n')}
                                 </pre>
                             </div>
@@ -923,7 +1062,7 @@ export default function CalculatorPage() {
                                     type="button"
                                     disabled={printingBt}
                                     onClick={() => void handleBluetoothPrint()}
-                                    className="flex-1 h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-palm px-3 text-xs sm:text-sm font-bold text-white hover:bg-palm-hover disabled:opacity-60 cursor-pointer"
+                                    className="btn-primary-pill flex-1 h-11 inline-flex items-center justify-center gap-2 rounded-full px-4 text-xs sm:text-sm font-bold disabled:opacity-60 cursor-pointer"
                                 >
                                     <Printer className="h-4 w-4 shrink-0" />
                                     {printingBt
@@ -935,7 +1074,7 @@ export default function CalculatorPage() {
                                 <button
                                     type="button"
                                     onClick={() => window.print()}
-                                    className="h-11 inline-flex items-center justify-center rounded-xl border border-line px-4 text-xs sm:text-sm font-bold text-ink hover:bg-surface-muted cursor-pointer"
+                                    className="btn-glass-pill h-11 inline-flex items-center justify-center rounded-full px-4 text-xs sm:text-sm font-bold cursor-pointer"
                                 >
                                     Cetak Browser
                                 </button>
@@ -944,6 +1083,5 @@ export default function CalculatorPage() {
                     </div>
                 )}
             </div>
-        </AppShell>
     );
 }

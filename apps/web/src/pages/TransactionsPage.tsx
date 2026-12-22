@@ -1,11 +1,10 @@
 import { formatDateId, formatIdr, formatKg, todayIsoDate } from '@sawit/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowDownLeft, ArrowUpRight, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Plus, Trash2, Wallet, X } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { localDb } from '@/db/localDb';
 import { createTransactionLocal, deleteHarvestLocal, deleteTransactionLocal } from '@/db/localRepo';
-import AppShell from '@/layouts/AppShell';
 
 export default function TransactionsPage() {
     const { showFlash } = useAuth();
@@ -65,6 +64,10 @@ export default function TransactionsPage() {
 
     const totalIncome = transactions.filter((t) => t.type === 'income').reduce((s, t) => s + t.amountIdr, 0);
     const totalExpense = transactions.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amountIdr, 0);
+    const netBalance = totalIncome - totalExpense;
+    const totalFlow = Math.max(1, totalIncome + totalExpense);
+    const incomePct = totalIncome + totalExpense > 0 ? Math.round((totalIncome / totalFlow) * 100) : 50;
+    const expensePct = 100 - incomePct;
 
     const handleTypeSwitch = (next: 'income' | 'expense') => {
         setTxType(next);
@@ -93,13 +96,12 @@ export default function TransactionsPage() {
     };
 
     return (
-        <AppShell>
-            <div className="space-y-6">
+        <div className="space-y-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-0">
                         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">Buku Kas Kebun</h1>
                         <p className="text-sm text-ink-muted mt-1">
-                            Catat pemasukan & pengeluaran pupuk, perawatan, dan operasional — berfungsi 100% offline.
+                            Catat pemasukan dan pengeluaran pupuk, perawatan, serta operasional kebun.
                         </p>
                     </div>
                     <button
@@ -108,36 +110,68 @@ export default function TransactionsPage() {
                             if (!estateUuid && estates[0]) setEstateUuid(estates[0].clientUuid);
                             setShowForm((v) => !v);
                         }}
-                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-palm px-4 text-sm font-bold text-white hover:bg-palm-hover cursor-pointer"
+                        className="btn-primary-pill inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-bold cursor-pointer"
                     >
                         {showForm ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                        <span>{showForm ? 'Tutup Form' : 'Catat Pemasukan / Pengeluaran'}</span>
+                        <span>{showForm ? 'Tutup Form' : 'Catat Kas Manual'}</span>
                     </button>
                 </div>
 
-                {/* KPIs */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 min-w-0">
-                        <p className="text-xs font-semibold text-ink-muted">Total Pemasukan</p>
-                        <p className="mt-1.5 text-xl sm:text-2xl font-extrabold tabular-nums text-palm break-words">
-                            {formatIdr(totalIncome)}
-                        </p>
-                    </div>
-                    <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 min-w-0">
-                        <p className="text-xs font-semibold text-ink-muted">Total Pengeluaran</p>
-                        <p className="mt-1.5 text-xl sm:text-2xl font-extrabold tabular-nums text-danger break-words">
-                            {formatIdr(totalExpense)}
-                        </p>
-                    </div>
-                    <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 min-w-0">
-                        <p className="text-xs font-semibold text-ink-muted">Saldo Bersih Periode</p>
+                {/* Hero KPI Card + Income/Expense Split */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div className="animate-card-in stagger-1 glass-card-interactive lg:col-span-6 glass-card rounded-[28px] p-5 sm:p-6 bg-gradient-to-br from-palm-soft/45 via-white/20 to-lime-soft/45 space-y-3 min-w-0">
+                        <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                            Saldo Bersih Periode
+                        </span>
                         <p
-                            className={`mt-1.5 text-xl sm:text-2xl font-extrabold tabular-nums break-words ${
-                                totalIncome - totalExpense < 0 ? 'text-danger' : 'text-ink'
+                            className={`text-3xl sm:text-4xl font-extrabold tracking-tight font-num break-words ${
+                                netBalance < 0 ? 'text-danger' : 'text-ink'
                             }`}
                         >
-                            {formatIdr(totalIncome - totalExpense)}
+                            {formatIdr(netBalance)}
                         </p>
+                        <div className="space-y-1.5 pt-1">
+                            <div className="flex h-2 w-full gap-1">
+                                <div
+                                    className="animate-bar-grow h-full rounded-full bg-[#9ae5bc] transition-all duration-500 ease-out"
+                                    style={{ width: `${Math.max(incomePct, 4)}%` }}
+                                />
+                                <div
+                                    className="animate-bar-grow h-full rounded-full bg-[#f8c6b8] transition-all duration-500 ease-out"
+                                    style={{ width: `${Math.max(expensePct, 4)}%` }}
+                                />
+                            </div>
+                            <div className="flex justify-between text-[11px] font-semibold text-ink-muted font-num">
+                                <span>Masuk {incomePct}%</span>
+                                <span>Keluar {expensePct}%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="animate-card-in stagger-2 glass-card-interactive glass-card rounded-[24px] p-5 flex flex-col justify-between gap-3 min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-ink-muted">Total Pemasukan</span>
+                                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-palm-soft text-palm shrink-0">
+                                    <ArrowDownLeft className="h-4 w-4" strokeWidth={2} />
+                                </span>
+                            </div>
+                            <p className="text-2xl font-extrabold font-num text-palm break-words">
+                                {formatIdr(totalIncome)}
+                            </p>
+                        </div>
+
+                        <div className="animate-card-in stagger-3 glass-card-interactive glass-card rounded-[24px] p-5 flex flex-col justify-between gap-3 min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-ink-muted">Total Pengeluaran</span>
+                                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-amber-soft text-amber-earth shrink-0">
+                                    <ArrowUpRight className="h-4 w-4" strokeWidth={2} />
+                                </span>
+                            </div>
+                            <p className="text-2xl font-extrabold font-num text-danger break-words">
+                                {formatIdr(totalExpense)}
+                            </p>
+                        </div>
                     </div>
                 </div>
 
@@ -145,16 +179,16 @@ export default function TransactionsPage() {
                 {showForm && (
                     <form
                         onSubmit={(e) => void handleSubmit(e)}
-                        className="rounded-2xl border border-palm/30 bg-surface p-4 sm:p-6 space-y-4"
+                        className="animate-pop-in glass-card-strong rounded-[28px] p-5 sm:p-6 space-y-4"
                     >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <h2 className="text-base font-bold text-ink">Tambah Catatan Kas Manual</h2>
-                            <div className="inline-flex rounded-xl border border-line bg-canvas p-1">
+                            <div className="glass-inset inline-flex rounded-full p-1">
                                 <button
                                     type="button"
                                     onClick={() => handleTypeSwitch('expense')}
-                                    className={`h-9 rounded-lg px-3.5 text-xs font-bold cursor-pointer ${
-                                        txType === 'expense' ? 'bg-danger text-white' : 'text-ink-muted'
+                                    className={`h-9 rounded-full px-4 text-xs font-bold transition-all cursor-pointer ${
+                                        txType === 'expense' ? 'bg-danger text-white shadow-xs' : 'text-ink-muted hover:text-ink'
                                     }`}
                                 >
                                     Pengeluaran
@@ -162,8 +196,8 @@ export default function TransactionsPage() {
                                 <button
                                     type="button"
                                     onClick={() => handleTypeSwitch('income')}
-                                    className={`h-9 rounded-lg px-3.5 text-xs font-bold cursor-pointer ${
-                                        txType === 'income' ? 'bg-palm text-white' : 'text-ink-muted'
+                                    className={`h-9 rounded-full px-4 text-xs font-bold transition-all cursor-pointer ${
+                                        txType === 'income' ? 'bg-palm text-white shadow-xs' : 'text-ink-muted hover:text-ink'
                                     }`}
                                 >
                                     Pemasukan
@@ -180,7 +214,7 @@ export default function TransactionsPage() {
                                     id="tx_category"
                                     value={categorySlug}
                                     onChange={(e) => setCategorySlug(e.target.value)}
-                                    className="w-full h-11 rounded-xl border border-line bg-canvas px-3 text-sm font-medium"
+                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm font-medium"
                                 >
                                     {selectableCategories.map((c) => (
                                         <option key={c.slug} value={c.slug}>
@@ -202,7 +236,7 @@ export default function TransactionsPage() {
                                     value={amountStr}
                                     onChange={(e) => setAmountStr(e.target.value.replace(/[^\d]/g, ''))}
                                     placeholder="1200000"
-                                    className="w-full h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm font-bold tabular-nums"
+                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm font-bold font-num"
                                 />
                             </div>
 
@@ -216,7 +250,7 @@ export default function TransactionsPage() {
                                     required
                                     value={txDate}
                                     onChange={(e) => setTxDate(e.target.value)}
-                                    className="w-full h-11 rounded-xl border border-line bg-canvas px-3 text-sm"
+                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
                                 />
                             </div>
 
@@ -228,7 +262,7 @@ export default function TransactionsPage() {
                                     id="tx_estate"
                                     value={estateUuid}
                                     onChange={(e) => setEstateUuid(e.target.value)}
-                                    className="w-full h-11 rounded-xl border border-line bg-canvas px-3 text-sm"
+                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
                                 >
                                     <option value="">Umum (Semua Kebun)</option>
                                     {estates.map((est) => (
@@ -251,12 +285,12 @@ export default function TransactionsPage() {
                                     value={description}
                                     onChange={(e) => setDescription(e.target.value)}
                                     placeholder="Contoh: Beli 4 karung NPK Mutiara + upah tebar"
-                                    className="w-full h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm"
+                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
                                 />
                             </div>
                             <button
                                 type="submit"
-                                className="h-11 rounded-xl bg-palm px-6 text-sm font-bold text-white hover:bg-palm-hover shrink-0 cursor-pointer"
+                                className="btn-primary-pill h-11 rounded-full px-6 text-sm font-bold shrink-0 cursor-pointer"
                             >
                                 Simpan Transaksi
                             </button>
@@ -265,14 +299,14 @@ export default function TransactionsPage() {
                 )}
 
                 {/* Live Filter Bar */}
-                <div className="rounded-2xl border border-line bg-surface p-4 flex flex-wrap items-end gap-3">
+                <div className="glass-card rounded-[24px] p-4 flex flex-wrap items-end gap-3">
                     <div className="space-y-1 min-w-[130px] flex-1">
                         <label className="block text-xs font-semibold text-ink-muted">Dari</label>
                         <input
                             type="date"
                             value={from}
                             onChange={(e) => setFrom(e.target.value)}
-                            className="w-full h-11 rounded-xl border border-line bg-canvas px-3 text-sm"
+                            className="glass-input w-full h-11 rounded-2xl px-3 text-sm"
                         />
                     </div>
                     <div className="space-y-1 min-w-[130px] flex-1">
@@ -281,7 +315,7 @@ export default function TransactionsPage() {
                             type="date"
                             value={to}
                             onChange={(e) => setTo(e.target.value)}
-                            className="w-full h-11 rounded-xl border border-line bg-canvas px-3 text-sm"
+                            className="glass-input w-full h-11 rounded-2xl px-3 text-sm"
                         />
                     </div>
                     <div className="space-y-1 min-w-[130px] flex-1">
@@ -289,7 +323,7 @@ export default function TransactionsPage() {
                         <select
                             value={filterEstate}
                             onChange={(e) => setFilterEstate(e.target.value)}
-                            className="w-full h-11 rounded-xl border border-line bg-canvas px-3 text-sm"
+                            className="glass-input w-full h-11 rounded-2xl px-3 text-sm"
                         >
                             <option value="">Semua Kebun</option>
                             {estates.map((est) => (
@@ -304,7 +338,7 @@ export default function TransactionsPage() {
                         <select
                             value={filterType}
                             onChange={(e) => setFilterType(e.target.value as 'all' | 'income' | 'expense')}
-                            className="w-full h-11 rounded-xl border border-line bg-canvas px-3 text-sm"
+                            className="glass-input w-full h-11 rounded-2xl px-3 text-sm"
                         >
                             <option value="all">Semua</option>
                             <option value="income">Pemasukan</option>
@@ -313,33 +347,45 @@ export default function TransactionsPage() {
                     </div>
                 </div>
 
-                {/* Tabs */}
-                <div className="flex flex-wrap gap-2 border-b border-line pb-2">
-                    <button
-                        type="button"
-                        onClick={() => setTab('ledger')}
-                        className={`h-10 rounded-xl px-4 text-sm font-bold cursor-pointer ${
-                            tab === 'ledger' ? 'bg-palm text-white' : 'text-ink-muted hover:bg-surface-muted'
-                        }`}
-                    >
-                        Arus Kas ({transactions.length})
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setTab('harvests')}
-                        className={`h-10 rounded-xl px-4 text-sm font-bold cursor-pointer ${
-                            tab === 'harvests' ? 'bg-palm text-white' : 'text-ink-muted hover:bg-surface-muted'
-                        }`}
-                    >
-                        Riwayat Panen TBS ({harvests.length})
-                    </button>
+                {/* Segmented Pill Tabs (Reference 1 Style) */}
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="glass-inset inline-flex rounded-full p-1 gap-1">
+                        <button
+                            type="button"
+                            onClick={() => setTab('ledger')}
+                            className={`h-10 rounded-full px-4 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                                tab === 'ledger'
+                                    ? 'btn-ink-pill'
+                                    : 'text-ink-muted hover:text-ink hover:bg-white/50'
+                            }`}
+                        >
+                            Arus Kas ({transactions.length})
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setTab('harvests')}
+                            className={`h-10 rounded-full px-4 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                                tab === 'harvests'
+                                    ? 'btn-ink-pill'
+                                    : 'text-ink-muted hover:text-ink hover:bg-white/50'
+                            }`}
+                        >
+                            Riwayat Panen TBS ({harvests.length})
+                        </button>
+                    </div>
                 </div>
 
                 {tab === 'ledger' && (
-                    <section className="rounded-2xl border border-line bg-surface overflow-hidden">
+                    <section className="animate-card-in glass-card rounded-[28px] overflow-hidden">
                         {transactions.length === 0 ? (
-                            <div className="p-8 text-center text-sm text-ink-muted">
-                                Belum ada transaksi pada periode ini.
+                            <div className="p-10 text-center space-y-2">
+                                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-palm-soft text-palm">
+                                    <Wallet className="h-5 w-5" strokeWidth={1.85} />
+                                </div>
+                                <p className="text-sm font-bold text-ink">Belum ada transaksi pada periode ini</p>
+                                <p className="text-xs text-ink-muted">
+                                    Simpan hasil panen dari Kalkulator atau klik &ldquo;Catat Kas Manual&rdquo; di atas.
+                                </p>
                             </div>
                         ) : (
                             <>
@@ -352,33 +398,33 @@ export default function TransactionsPage() {
                                                 <div className="min-w-0 space-y-1">
                                                     <div className="flex items-center gap-2">
                                                         <span
-                                                            className={`inline-flex h-6 w-6 items-center justify-center rounded-full shrink-0 ${
+                                                            className={`inline-flex h-8 w-8 items-center justify-center rounded-full shrink-0 ${
                                                                 tx.type === 'income'
                                                                     ? 'bg-palm-soft text-palm'
-                                                                    : 'bg-danger-soft text-danger'
+                                                                    : 'bg-amber-soft text-amber-earth'
                                                             }`}
                                                         >
                                                             {tx.type === 'income' ? (
-                                                                <ArrowDownLeft className="h-3.5 w-3.5" />
+                                                                <ArrowDownLeft className="h-4 w-4" strokeWidth={2} />
                                                             ) : (
-                                                                <ArrowUpRight className="h-3.5 w-3.5" />
+                                                                <ArrowUpRight className="h-4 w-4" strokeWidth={2} />
                                                             )}
                                                         </span>
                                                         <span className="text-sm font-bold text-ink truncate">
                                                             {cat?.name ?? tx.categorySlug}
                                                         </span>
                                                     </div>
-                                                    <p className="text-xs text-ink-muted">
+                                                    <p className="text-xs text-ink-muted pl-10">
                                                         {formatDateId(tx.transactionDate)} •{' '}
                                                         {tx.estateUuid ? estateMap.get(tx.estateUuid) ?? 'Umum' : 'Umum'}
                                                     </p>
                                                     {tx.description && (
-                                                        <p className="text-xs text-ink-muted break-words">{tx.description}</p>
+                                                        <p className="text-xs text-ink-muted pl-10 break-words">{tx.description}</p>
                                                     )}
                                                 </div>
                                                 <div className="flex flex-col items-end gap-1.5 shrink-0">
                                                     <span
-                                                        className={`text-sm font-extrabold tabular-nums ${
+                                                        className={`text-sm font-extrabold font-num ${
                                                             tx.type === 'income' ? 'text-palm' : 'text-danger'
                                                         }`}
                                                     >
@@ -388,9 +434,10 @@ export default function TransactionsPage() {
                                                     <button
                                                         type="button"
                                                         onClick={() => void deleteTransactionLocal(tx.clientUuid)}
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger cursor-pointer"
+                                                        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-danger-soft hover:text-danger cursor-pointer"
+                                                        aria-label="Hapus transaksi"
                                                     >
-                                                        <Trash2 className="h-4 w-4" />
+                                                        <Trash2 className="h-4 w-4" strokeWidth={1.85} />
                                                     </button>
                                                 </div>
                                             </div>
@@ -401,51 +448,71 @@ export default function TransactionsPage() {
                                 {/* Desktop Table */}
                                 <div className="hidden md:block w-full overflow-x-auto">
                                     <table className="w-full text-left text-sm">
-                                        <thead className="border-b border-line bg-surface-muted/70 text-xs uppercase tracking-wider text-ink-muted">
+                                        <thead className="border-b border-line bg-white/45 text-[11px] uppercase tracking-wider text-ink-muted">
                                             <tr>
-                                                <th className="px-4 py-3 font-semibold whitespace-nowrap">Tanggal</th>
-                                                <th className="px-4 py-3 font-semibold">Kategori</th>
-                                                <th className="px-4 py-3 font-semibold">Kebun</th>
-                                                <th className="px-4 py-3 font-semibold">Keterangan</th>
-                                                <th className="px-4 py-3 font-semibold text-right whitespace-nowrap">Nominal</th>
-                                                <th className="px-4 py-3 font-semibold text-right whitespace-nowrap">Aksi</th>
+                                                <th className="px-5 py-3.5 font-bold whitespace-nowrap">Tanggal</th>
+                                                <th className="px-5 py-3.5 font-bold">Kategori</th>
+                                                <th className="px-5 py-3.5 font-bold">Kebun</th>
+                                                <th className="px-5 py-3.5 font-bold">Keterangan</th>
+                                                <th className="px-5 py-3.5 font-bold text-right whitespace-nowrap">Nominal</th>
+                                                <th className="px-5 py-3.5 font-bold text-right whitespace-nowrap">Aksi</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-line">
                                             {transactions.map((tx) => {
                                                 const cat = categoryMap.get(tx.categorySlug);
                                                 return (
-                                                    <tr key={tx.clientUuid} className="hover:bg-canvas/60">
-                                                        <td className="px-4 py-3 whitespace-nowrap text-ink-muted tabular-nums">
+                                                    <tr key={tx.clientUuid} className="hover:bg-white/45 transition-colors">
+                                                        <td className="px-5 py-3.5 whitespace-nowrap text-ink-muted font-num text-xs font-semibold">
                                                             {formatDateId(tx.transactionDate)}
                                                         </td>
-                                                        <td className="px-4 py-3 font-semibold text-ink">
-                                                            <div>{cat?.name ?? tx.categorySlug}</div>
-                                                            <div className="text-[11px] font-normal text-ink-muted">
-                                                                {cat?.groupName}
+                                                        <td className="px-5 py-3.5 font-semibold text-ink">
+                                                            <div className="flex items-center gap-2.5">
+                                                                <span
+                                                                    className={`inline-flex h-7 w-7 items-center justify-center rounded-full shrink-0 ${
+                                                                        tx.type === 'income'
+                                                                            ? 'bg-palm-soft text-palm'
+                                                                            : 'bg-amber-soft text-amber-earth'
+                                                                    }`}
+                                                                >
+                                                                    {tx.type === 'income' ? (
+                                                                        <ArrowDownLeft className="h-3.5 w-3.5" />
+                                                                    ) : (
+                                                                        <ArrowUpRight className="h-3.5 w-3.5" />
+                                                                    )}
+                                                                </span>
+                                                                <div>
+                                                                    <div>{cat?.name ?? tx.categorySlug}</div>
+                                                                    <div className="text-[11px] font-normal text-ink-muted">
+                                                                        {cat?.groupName}
+                                                                    </div>
+                                                                </div>
                                                             </div>
                                                         </td>
-                                                        <td className="px-4 py-3 text-ink-muted whitespace-nowrap">
-                                                            {tx.estateUuid ? estateMap.get(tx.estateUuid) ?? 'Umum' : 'Umum'}
+                                                        <td className="px-5 py-3.5 text-ink-muted whitespace-nowrap">
+                                                            <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-xs font-semibold text-ink">
+                                                                {tx.estateUuid ? estateMap.get(tx.estateUuid) ?? 'Umum' : 'Umum'}
+                                                            </span>
                                                         </td>
-                                                        <td className="px-4 py-3 text-ink-muted max-w-xs break-words">
+                                                        <td className="px-5 py-3.5 text-ink-muted max-w-xs break-words">
                                                             {tx.description || '-'}
                                                         </td>
                                                         <td
-                                                            className={`px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap ${
+                                                            className={`px-5 py-3.5 text-right font-bold font-num whitespace-nowrap ${
                                                                 tx.type === 'income' ? 'text-palm' : 'text-danger'
                                                             }`}
                                                         >
                                                             {tx.type === 'income' ? '+' : '-'}
                                                             {formatIdr(tx.amountIdr)}
                                                         </td>
-                                                        <td className="px-4 py-3 text-right">
+                                                        <td className="px-5 py-3.5 text-right">
                                                             <button
                                                                 type="button"
                                                                 onClick={() => void deleteTransactionLocal(tx.clientUuid)}
-                                                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger cursor-pointer"
+                                                                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-danger-soft hover:text-danger transition-colors cursor-pointer"
+                                                                aria-label="Hapus transaksi"
                                                             >
-                                                                <Trash2 className="h-4 w-4" />
+                                                                <Trash2 className="h-4 w-4" strokeWidth={1.85} />
                                                             </button>
                                                         </td>
                                                     </tr>
@@ -460,37 +527,42 @@ export default function TransactionsPage() {
                 )}
 
                 {tab === 'harvests' && (
-                    <section className="rounded-2xl border border-line bg-surface overflow-hidden">
+                    <section className="animate-card-in glass-card rounded-[28px] overflow-hidden">
                         {harvests.length === 0 ? (
-                            <div className="p-8 text-center text-sm text-ink-muted">
+                            <div className="p-10 text-center text-sm text-ink-muted">
                                 Belum ada catatan panen pada periode ini.
                             </div>
                         ) : (
                             <div className="divide-y divide-line">
                                 {harvests.map((h) => (
-                                    <div key={h.clientUuid} className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                                    <div key={h.clientUuid} className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 hover:bg-white/35 transition-colors">
                                         <div className="min-w-0 space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="font-bold text-sm text-ink">{formatDateId(h.harvestDate)}</span>
-                                                <span className="rounded-md bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink-muted">
+                                                <span className="rounded-full bg-palm-soft/90 px-2.5 py-0.5 text-[11px] font-bold text-palm">
                                                     {h.estateUuid ? estateMap.get(h.estateUuid) ?? 'Umum' : 'Umum'}
                                                 </span>
                                             </div>
-                                            <p className="text-xs text-ink-muted tabular-nums">
+                                            <p className="text-xs text-ink-muted font-num">
                                                 Bruto {formatKg(h.grossWeightKg)} → Netto {formatKg(h.netWeightKg)} @{' '}
-                                                <strong>{formatIdr(h.pricePerKgSnapshot)}/kg</strong>
+                                                <strong className="text-ink">{formatIdr(h.pricePerKgSnapshot)}/kg</strong>
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-3 shrink-0">
-                                            <p className={`text-base font-extrabold tabular-nums ${h.netRevenueIdr < 0 ? 'text-danger' : 'text-palm'}`}>
+                                            <p
+                                                className={`text-base font-extrabold font-num ${
+                                                    h.netRevenueIdr < 0 ? 'text-danger' : 'text-palm'
+                                                }`}
+                                            >
                                                 {formatIdr(h.netRevenueIdr)}
                                             </p>
                                             <button
                                                 type="button"
                                                 onClick={() => void deleteHarvestLocal(h.clientUuid)}
-                                                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-ink-muted hover:bg-danger-soft hover:text-danger cursor-pointer"
+                                                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-muted hover:bg-danger-soft hover:text-danger transition-colors cursor-pointer"
+                                                aria-label="Hapus panen"
                                             >
-                                                <Trash2 className="h-4 w-4" />
+                                                <Trash2 className="h-4 w-4" strokeWidth={1.85} />
                                             </button>
                                         </div>
                                     </div>
@@ -500,6 +572,5 @@ export default function TransactionsPage() {
                     </section>
                 )}
             </div>
-        </AppShell>
     );
 }

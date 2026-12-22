@@ -152,11 +152,6 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                             ) : (
                                 <Cloud className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
                             )}
-                            <span
-                                className={`h-2 w-2 rounded-full shrink-0 animate-status-pulse ${
-                                    !isOnline ? 'bg-amber-earth' : user && pendingCount === 0 ? 'bg-palm' : 'bg-sky-ink'
-                                }`}
-                            />
                             <span className="whitespace-nowrap">{syncPillLabel}</span>
                         </button>
 
@@ -308,7 +303,7 @@ export default function AppShell({ children }: { children?: ReactNode }) {
             {/* Subtle Desktop Footer */}
             <footer className="no-print hidden lg:block w-full max-w-[1360px] mx-auto px-6 pb-8">
                 <div className="flex items-center justify-between text-xs text-ink-muted border-t border-line pt-4">
-                    <span>SAKU — Sawit, Analisis, Kas, Untung · Offline-First SaaS</span>
+                    <span>SAKU — Sawit, Analisis, Kas, Untung</span>
                     <div className="flex items-center gap-4">
                         <Link to="/privacy-policy" className="hover:text-ink transition-colors">
                             Kebijakan Privasi
