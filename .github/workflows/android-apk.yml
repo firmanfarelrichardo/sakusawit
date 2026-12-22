@@ -1,4 +1,4 @@
-name: Build Android APK (Capacitor)
+  name: Build Android APK (Capacitor)
 
 on:
   workflow_dispatch:
@@ -32,7 +32,7 @@ jobs:
 
       - name: Build Android Debug APK
         working-directory: apps/web/android
-        run: ./gradlew assembleDebug
+        run: chmod +x gradlew && ./gradlew assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

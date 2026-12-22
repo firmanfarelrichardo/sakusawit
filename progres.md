@@ -1,9 +1,9 @@
 # Progres Pengembangan — SawitKalkulator
 
-- **Terakhir Diperbarui:** 2026-12-21
+- **Terakhir Diperbarui:** 2026-12-22
 - **Arsitektur Resmi (ADR-002 — Locked):** Full-Stack TypeScript Monorepo (`npm workspaces`): **NestJS 11 + Prisma 6 + `@sawit/shared` (`decimal.js` + `zod`) + React 19 Local-First SPA (`Dexie.js` IndexedDB) + Capacitor 7 Android (`.apk` & PWA)**
-- **Branch Aktif:** `feat/db-postgresql-migrations` (sinkron dengan `origin/feat/db-postgresql-migrations`, dibangun di atas `main`)
-- **Status Fase:** **Fase 1 — SELESAI (100%)** | **Fase 2 — Branch 6 (`feat/db-postgresql-migrations`) SELESAI & TERVERIFIKASI LIVE di Supabase Cloud (siap PR & merge ke `main`)**
+- **Branch Aktif:** `main` (sinkron dengan `origin/main`)
+- **Status Fase:** **Fase 1 — SELESAI (100%)** | **Fase 2 — Branch 6 (`feat/db-postgresql-migrations`) SELESAI & MERGED ke `main` (PR #1)**
 
 ---
 
@@ -60,7 +60,7 @@ Seluruh fondasi aplikasi publik, backend multi-tenant, database offline lokal, s
 ## 2. Apa yang Dilakukan Selanjutnya (TO-DO — Prioritas Terurut)
 
 ### Langkah Operasional Segera (Finalisasi Branch 6 & Uji End-to-End Live)
-- [ ] **Buat Pull Request (Bahasa Indonesia) & merge `feat/db-postgresql-migrations` -> `main`** setelah memastikan CI `.github/workflows/ci.yml` hijau pada PR (jangan hapus branch fitur bila masih digunakan sebagai referensi/staging).
+- [x] **Buat Pull Request (Bahasa Indonesia) & merge `feat/db-postgresql-migrations` -> `main`** (PR #1 merged `acfc568`, CI hijau).
 - [ ] **Smoke test full-stack lokal terhadap Supabase live (`oadfundrqshszlrayqvf`):** jalankan `npm run dev` (dengan client Postgres aktif dari `npm run db:pg:generate`), uji register/login, catat panen, buku kas, dan delta sync masuk ke tabel PostgreSQL produksi.
 - [ ] **Picu build `.apk` perdana di GitHub Actions** melalui tab **Actions -> Build Android APK (Capacitor) -> Run workflow** dan uji instalasi di HP Android fisik (mode pesawat offline penuh -> nyalakan data -> verifikasi sinkronisasi cloud nyata).
 

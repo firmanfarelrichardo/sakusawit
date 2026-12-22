@@ -59,7 +59,7 @@ Dokumen ini memecah seluruh pekerjaan proyek **SawitKalkulator** ke dalam daftar
 
 ### Fase 2 — Pengembangan Lanjutan & Skalabilitas SaaS *(Roadmap Berikutnya)*
 
-#### Branch 6: `feat/db-postgresql-migrations` *(Selesai & Terverifikasi Live — Siap PR/Merge ke `main`)*
+#### Branch 6: `feat/db-postgresql-migrations` *(Selesai, Terverifikasi Live & Merged ke `main` via PR #1)*
 - **Base Branch:** `main`
 - **Deskripsi:** Menyiapkan skema produksi **Supabase PostgreSQL 17** (Pola A — proyek `sawitkalkulator`, ref `oadfundrqshszlrayqvf`, pooler `aws-0-eu-west-3.pooler.supabase.com`) di `apps/api/prisma/schema.postgresql.prisma` (`DATABASE_URL` pooler `6543` + `DIRECT_URL` `5432`), 2 migrasi SQL resmi termasuk **RLS default deny-all + REVOKE `anon`/`authenticated`** dan indeks seluruh FK, `docker-compose.yml` PostgreSQL 17 lokal, skrip `pg_dump` (`backup-postgres.ps1`), skrip verifikasi `verify-supabase-rls.ts`, serta 5 contract test otomatis (`postgres-schema.test.ts`).
 - **Daftar Pekerjaan:**
@@ -116,7 +116,7 @@ flowchart LR
     B2 --> B3["feat/nestjs-prisma-api-and-sync (Done)"]
     B3 --> B4["feat/react-localfirst-dexie-capacitor (Done)"]
     B4 --> B5["ci/github-actions-test-and-apk (Done)"]
-    B5 --> B6["feat/db-postgresql-migrations (Live - Siap PR)"]
+    B5 --> B6["feat/db-postgresql-migrations (Done)"]
     B5 --> B7["feat/multi-role-foreman-workspace"]
     B5 --> B8["feat/field-hardware-bluetooth-receipt"]
     B6 --> B9["feat/billing-freemium-tiers"]
