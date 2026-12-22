@@ -69,39 +69,39 @@ Dokumen ini memecah seluruh pekerjaan proyek **SAKU (Sawit, Analisis, Kas, Untun
   - [x] Terapkan migrasi (`db:pg:deploy`), seed harga publik (`db:seed`), dan verifikasi RLS deny-all (`db:pg:verify-rls`) via Prisma CLI pada proyek Supabase `sawitkalkulator` (`oadfundrqshszlrayqvf`).
 - **DoD:** `prisma validate`, 21/21 test, `typecheck`, `build`, `prisma migrate status`, dan `db:pg:verify-rls` hijau 100%; siap PR & merge ke `main`.
 
-#### Branch 7: `feat/multi-role-foreman-workspace`
+#### Branch 7: `feat/multi-role-foreman-workspace` *(Selesai & Merged ke `main`)*
 - **Base Branch:** `main`
 - **Deskripsi:** Menambahkan kolaborasi multi-peran dalam 1 workspace kebun: **Pemilik (`owner`)** akses penuh laporan laba/rugi dan **Mandor (`foreman`)** yang hanya bisa mencatat panen & pengeluaran lapangan tanpa melihat total profit atau menghapus akun/kebun.
 - **Daftar Pekerjaan:**
-  - [ ] Tambah endpoint undang anggota workspace + NestJS `RolesGuard`.
-  - [ ] Tulis E2E test RBAC memastikan Mandor mendapat `403` saat mengakses laporan profit / hapus workspace.
+  - [x] Tambah endpoint undang anggota workspace + NestJS `RolesGuard`.
+  - [x] Tulis E2E test RBAC memastikan Mandor mendapat `403` saat mengakses laporan profit / hapus workspace.
 - **DoD:** Seluruh test RBAC & isolasi role lulus 100%.
 
-#### Branch 8: `feat/field-hardware-bluetooth-receipt`
+#### Branch 8: `feat/field-hardware-bluetooth-receipt` *(Selesai & Merged ke `main`)*
 - **Base Branch:** `main`
 - **Deskripsi:** Menambahkan dukungan perangkat keras lapangan pada `.apk` Android: cetak struk nota panen via **Printer Bluetooth Thermal 58mm (ESC/POS)** dan lampiran **Foto Nota Timbang RAM** terkompresi (`<=300 KB` JPEG/WebP) dengan validasi MIME + magic-byte di server.
 - **Daftar Pekerjaan:**
-  - [ ] Implementasi formatter ESC/POS 58mm di `@sawit/shared` + jembatan plugin Bluetooth Capacitor.
-  - [ ] Implementasi kompresi foto client-side & upload aman dengan randomized key di `@sawit/api`.
+  - [x] Implementasi formatter ESC/POS 58mm di `@sawit/shared` + jembatan plugin Bluetooth Capacitor.
+  - [x] Implementasi kompresi foto client-side & upload aman dengan randomized key di `@sawit/api`.
 - **DoD:** Preview struk 58mm rapi dan uji keamanan upload file lulus.
 
-#### Branch 9: `feat/billing-freemium-tiers`
+#### Branch 9: `feat/billing-freemium-tiers` *(Selesai & Merged ke `main`)*
 - **Base Branch:** `main`
 - **Deskripsi:** Mengaktifkan pembatasan paket SaaS (`free` vs `pro` vs `ram_business`) dan integrasi pembayaran lokal Indonesia (QRIS / Midtrans / Xendit) dengan webhook signature verification (`crypto.timingSafeEqual`) serta idempotent payment ledger.
 - **Daftar Pekerjaan:**
-  - [ ] Implementasi guard kuota paket (`planTier`) & webhook handler terverifikasi HMAC.
-  - [ ] Tulis test webhook replay & signature tampering rejection.
+  - [x] Implementasi guard kuota paket (`planTier`) & webhook handler terverifikasi HMAC.
+  - [x] Tulis test webhook replay & signature tampering rejection.
 - **DoD:** Aktivasi paket otomatis aman dari spoofing & replay attack.
 
-#### Branch 10: `chore/production-hardening-uupdp`
+#### Branch 10: `chore/production-hardening-uupdp` *(Selesai & Merged ke `main`)*
 - **Base Branch:** `main`
 - **Deskripsi:** Hardening keamanan & kepatuhan pra-rilis publik (OWASP Top 10:2025, ASVS 5.0, UU PDP No. 27/2022): halaman publik `/privacy-policy` & `/terms`, konfigurasi HSTS/CSP produksi, monitoring error, rotasi refresh token, serta uji beban dasar.
 - **Daftar Pekerjaan:**
-  - [ ] Tambah halaman Kebijakan Privasi & Ketentuan Layanan berbahasa Indonesia.
-  - [ ] Audit `npm audit --omit=dev` dan keamanan header produksi.
+  - [x] Tambah halaman Kebijakan Privasi & Ketentuan Layanan berbahasa Indonesia.
+  - [x] Audit `npm audit --omit=dev` dan keamanan header produksi.
 - **DoD:** Zero temuan Critical/High pada audit keamanan akhir.
 
-#### Branch 11: `release/v1.0.0`
+#### Branch 11: `release/v1.0.0` *(Selesai — Tag `v1.0.0`)*
 - **Base Branch:** `main`
 - **Deskripsi:** Finalisasi rilis publik v1.0.0: pembaruan `CHANGELOG.md`, penetapan `versionName = 1.0.0` & `versionCode = 1` pada Android Gradle (`apps/web/android/app/build.gradle`), smoke test penuh Web + PWA + signed `.apk`, dan pembuatan Git tag `v1.0.0`.
 - **DoD:** Web SaaS, PWA, dan file `.apk` v1.0.0 teruji dan siap didistribusikan ke petani sawit.

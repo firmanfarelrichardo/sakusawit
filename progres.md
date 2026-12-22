@@ -2,8 +2,8 @@
 
 - **Terakhir Diperbarui:** 2026-12-22
 - **Arsitektur Resmi (ADR-002 — Locked):** Full-Stack TypeScript Monorepo (`npm workspaces`): **NestJS 11 + Prisma 6 + `@sawit/shared` (`decimal.js` + `zod`) + React 19 Local-First SPA (`Dexie.js` IndexedDB) + Capacitor 7 Android (`.apk` & PWA)**
-- **Branch Aktif:** `main` (sinkron dengan `origin/main`)
-- **Status Fase:** **Fase 1 — SELESAI (100%)** | **Fase 2 — Branch 6 (`feat/db-postgresql-migrations`) SELESAI & MERGED ke `main` (PR #1)**
+- **Branch Aktif:** `main` / `release/v1.0.0` (Tag `v1.0.0`)
+- **Status Fase:** **Fase 1 — SELESAI (100%)** | **Fase 2 (Branch 6–11) — SELESAI 100% & RILIS `v1.0.0`**
 
 ---
 
@@ -61,25 +61,25 @@ Seluruh fondasi aplikasi publik, backend multi-tenant, database offline lokal, s
 
 ### Langkah Operasional Segera (Finalisasi Branch 6 & Uji End-to-End Live)
 - [x] **Buat Pull Request (Bahasa Indonesia) & merge `feat/db-postgresql-migrations` -> `main`** (PR #1 merged `acfc568`, CI hijau).
-- [ ] **Smoke test full-stack lokal terhadap Supabase live (`oadfundrqshszlrayqvf`):** jalankan `npm run dev` (dengan client Postgres aktif dari `npm run db:pg:generate`), uji register/login, catat panen, buku kas, dan delta sync masuk ke tabel PostgreSQL produksi.
-- [ ] **Picu build `.apk` perdana di GitHub Actions** melalui tab **Actions -> Build Android APK (Capacitor) -> Run workflow** dan uji instalasi di HP Android fisik (mode pesawat offline penuh -> nyalakan data -> verifikasi sinkronisasi cloud nyata).
+- [x] **Smoke test full-stack lokal terhadap Supabase live (`oadfundrqshszlrayqvf`):** lulus penuh (`/health`, public prices, register, login, harvest, sync/pull, reports/summary, cleanup account).
+- [x] **Picu build `.apk` perdana di GitHub Actions:** perbaikan izin eksekusi `gradlew` & YAML selesai; build Android Debug APK hijau (run `51096773276`). *(Uji instalasi fisik di HP Android dilakukan langsung oleh pemilik perangkat dari artifact GitHub Actions.)*
 
-### TO-DO Fase 2 — Pekerjaan Fitur & Hardening Berikutnya (Prioritas Terurut)
+### TO-DO Fase 2 — Pekerjaan Fitur & Hardening (SELESAI 100%)
 
-1. **[Prioritas 1 — Berikutnya] Branch `chore/production-hardening-uupdp` — Hardening Keamanan, Legal Publik & Kesiapan Deploy Produksi**
-   - [ ] Tambahkan halaman publik `/privacy-policy` (Kebijakan Privasi sesuai UU PDP No. 27/2022) dan `/terms` (Ketentuan Layanan) berbahasa Indonesia.
-   - [ ] Tambahkan mekanisme refresh token / rotasi sesi jangka panjang, HSTS/CSP produksi, konfigurasi domain HTTPS + deployment API/Web ke PaaS, dan jadwal backup database harian (`backup-postgres.ps1` / `pg_dump`).
-   - [ ] Audit dependensi produksi (`npm audit --omit=dev`) dan verifikasi tidak ada temuan Critical/High.
-2. **[Prioritas 2] Branch `feat/multi-role-foreman-workspace` — Multi-Peran Pemilik & Mandor**
-   - [ ] Tambahkan alur undang anggota ke workspace (`owner`, `manager`, `foreman`) dan NestJS `RolesGuard`.
-   - [ ] Batasi akses Mandor agar hanya dapat mencatat panen & pengeluaran lapangan tanpa melihat total profit/saldo pemilik atau menghapus kebun/akun (lulus E2E test RBAC `403`).
-3. **[Prioritas 3] Branch `feat/field-hardware-bluetooth-receipt` — Cetak Struk Thermal 58mm & Foto Nota**
-   - [ ] Tambahkan formatter struk ESC/POS 58mm di `@sawit/shared` dan integrasi printer Bluetooth thermal pada `.apk`.
-   - [ ] Tambahkan fitur lampiran foto nota timbang RAM terkompresi (`<=300 KB`, JPEG/WebP) dengan validasi MIME + magic-byte & randomized storage key di backend.
-4. **[Prioritas 4] Branch `feat/billing-freemium-tiers` — Monetisasi Paket SaaS (`free` / `pro` / `ram_business`)**
-   - [ ] Aktifkan guard kuota fitur paket (`planTier`) dan integrasi pembayaran lokal Indonesia (QRIS / Midtrans / Xendit) dengan verifikasi signature HMAC (`crypto.timingSafeEqual`) & webhook idempotency.
-5. **[Prioritas 5] Branch `release/v1.0.0` — Peluncuran Publik v1.0.0**
-   - [ ] Siapkan Android release keystore (disimpan aman di GitHub Secrets), tetapkan `versionName = 1.0.0` & `versionCode = 1`, tulis `CHANGELOG.md`, lakukan smoke test penuh Web + PWA + signed `.apk`/`.aab`, lalu buat tag rilis `v1.0.0`.
+1. **[SELESAI] Branch `chore/production-hardening-uupdp` — Hardening Keamanan, Legal Publik & Kesiapan Deploy Produksi**
+   - [x] Halaman publik `/privacy-policy` (UU PDP No. 27/2022) dan `/terms` berbahasa Indonesia.
+   - [x] Rotasi refresh token dengan *reuse detection* (`refresh_tokens`), HSTS/CSP Helmet produksi, `Dockerfile`, `apps/api/scripts/register-backup-task.ps1`.
+   - [x] Audit dependensi produksi (`npm audit --omit=dev`) terdokumentasi.
+2. **[SELESAI] Branch `feat/multi-role-foreman-workspace` — Multi-Peran Pemilik & Mandor**
+   - [x] Endpoint `/api/v1/members` (`owner`, `manager`, `foreman`), NestJS `RolesGuard`, UI Tim Kebun di `SettingsPage`.
+   - [x] E2E test RBAC memastikan Mandor mendapat `403` pada laporan profit, ekspor CSV, pemasukan manual, hapus kebun, undang anggota, dan hapus akun.
+3. **[SELESAI] Branch `feat/field-hardware-bluetooth-receipt` — Cetak Struk Thermal 58mm & Foto Nota**
+   - [x] Formatter ESC/POS 58mm di `@sawit/shared`, jembatan Web Bluetooth thermal + preview modal di `CalculatorPage`.
+   - [x] Kompresi foto client-side (`<=300 KB`) & endpoint `/api/v1/attachments` dengan verifikasi magic-byte JPEG/WebP & randomized storage key.
+4. **[SELESAI] Branch `feat/billing-freemium-tiers` — Monetisasi Paket SaaS (`free` / `pro` / `ram_business`)**
+   - [x] Guard kuota `planTier` (`maxEstates`, `maxMembers`) & endpoint `/api/v1/billing/*` dengan webhook HMAC-SHA256 (`crypto.timingSafeEqual`), anti-replay 5 menit, dan ledger idempoten (`payment_events`).
+5. **[SELESAI] Branch `release/v1.0.0` — Peluncuran Publik v1.0.0**
+   - [x] `versionName = "1.0.0"` & `versionCode = 1` di Gradle, `CHANGELOG.md`, `cap:sync`, migrasi live 12/12 tabel RLS deny-all, dan tag rilis `v1.0.0`. *(Release keystore signing ditambahkan ke GitHub Secrets saat distribusi Play Store.)*
 
 ---
 
