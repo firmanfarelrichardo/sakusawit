@@ -55,6 +55,13 @@
 | **Soft Rose (Kasbon/Minus/Error)** | `#FCE0E2` | `#B4232C` | Peringatan kasbon melebihi hasil panen, validasi error, aksi hapus akun. |
 | **Mist Blue (Info/Referensi)** | `#DFECFF` | `#1E4E8C` | Chip referensi harga daerah, informasi mode lokal/offline, kategori alat & iuran. |
 
+### 2.5 Mode Gelap (*Tropical Twilight Liquid Glass*)
+Mode gelap memakai kanvas *twilight slate* netral elegan dengan aurora senja multi-pastel agar terasa modern ala *visionOS / iOS 26* (menghindari nuansa hijau-hitam gelap berlebihan):
+- **Twilight Slate Canvas (`#12151C`):** Latar dasar abu-indigo lembut dipadu *aurora mesh* senja tropis (biru senja `rgba(120,152,240,0.24)`, emas buah sawit `rgba(240,196,118,0.20)`, sage seafoam `rgba(102,198,174,0.18)`, dan *dusty rose* `rgba(232,146,170,0.19)`).
+- **Frosted Slate Liquid Glass Cards:** `rgba(38,43,56,0.62)` → `rgba(24,28,38,0.50)` dengan *blur* `24px`, tepi `1px solid rgba(255,255,255,0.13)`, dan pantulan kilau atas netral.
+- **Teks & Aksen:** Teks utama **Pearl Ivory (`#F2F5F8`)**, sekunder **Cool Slate (`#9AA5B5`)**, angka positif **Seafoam Mint (`#7DE0BE`)**, dan tombol utama **Soft Seafoam Mint Liquid Glass** (`#0E241D` ink) sebagai aksen identitas SAKU.
+- **Preferensi Pengguna:** Mendukung 3 mode (`Terang`, `Gelap`, `Ikuti Sistem`) tersimpan di `localStorage` (`saku-theme`) dengan skrip inisialisasi bebas kedip (*zero-FOUC*) di `index.html`.
+
 ---
 
 ## 3. Typography Rules
@@ -65,9 +72,9 @@
   - *Judul Kartu & Bagian (`h2`, `h3`):* `1rem–1.25rem` (`16px–20px`), berat `700`, `letter-spacing: -0.02em`.
 - **Body & UI Controls — `Instrument Sans`:**
   - *Body, Input & Tombol:* Minimal `14px–16px` (`0.875rem–1rem`), berat `400–600`, `line-height: 1.5`, panjang baris maksimal `65ch` pada teks deskriptif.
-- **Financial & Agronomic Mono — `Spline Sans Mono`:**
-  - *Monospace* berlekuk lembut bergaya fintech modern, wajib dipakai bersama `font-variant-numeric: tabular-nums` (`letter-spacing: -0.02em`) untuk seluruh nominal **Rupiah (`Rp`)**, berat timbangan (**`kg`**), persentase sortasi (**`%`**), **BJR**, **HPP/kg**, serta pratinjau struk thermal 58mm.
-  - *Micro-Label & Badge:* `11px–12px` (`0.6875rem–0.75rem`), berat `600–700`, *uppercase* dengan `letter-spacing: 0.08em`.
+- **Financial & Agronomic Numerals — `Spline Sans` (`tabular-nums`) + `Space Mono` (Struk Thermal & Micro-Label):**
+  - `Spline Sans` mempertahankan lekuk angka modern yang tegas dengan angka **`0` bersih tanpa titik/garis miring** serta perataan vertikal `tabular-nums` (`tnum`) untuk seluruh nominal **Rupiah (`Rp`)**, berat timbangan (**`kg`**), persentase sortasi (**`%`**), **BJR**, dan **HPP/kg**.
+  - `Space Mono` (nol bersih tanpa titik) digunakan untuk pratinjau struk thermal 58mm dan micro-label *uppercase* (`10px–11px`, `letter-spacing: 0.1em`).
 - **Larangan Tipografi:** Dilarang menggunakan font generik/template (`Inter`, `Roboto`, `Plus Jakarta Sans`, `JetBrains Mono`), font serif konvensional (*Times New Roman, Georgia*), atau teks ukuran `< 12px` untuk konten yang perlu dibaca petani di kebun.
 
 ---
