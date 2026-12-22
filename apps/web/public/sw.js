@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sawitkalkulator-spa-v2';
+const CACHE_NAME = 'saku-spa-v2';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon.svg'];
 
 self.addEventListener('install', (event) => {

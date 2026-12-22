@@ -15,7 +15,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 const testDbPath = path.resolve(__dirname, '../prisma/test-e2e.db');
 const testDbUrl = `file:${testDbPath.replace(/\\/g, '/')}`;
 
-describe('SawitKalkulator NestJS API E2E (Security, Multi-Tenant, Atomic Ledger, Delta Sync, UU PDP)', () => {
+describe('SAKU (Sawit, Analisis, Kas, Untung) NestJS API E2E (Security, Multi-Tenant, Atomic Ledger, Delta Sync, UU PDP)', () => {
     let app: INestApplication;
     let prisma: PrismaService;
 

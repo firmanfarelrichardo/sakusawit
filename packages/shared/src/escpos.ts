@@ -24,7 +24,8 @@ export function buildEscPosReceiptLines(params: WhatsAppReceiptParams, width = 3
     const eq = '='.repeat(width);
 
     const lines: string[] = [
-        centerLine('SAWITKALKULATOR', width),
+        centerLine('SAKU', width),
+        centerLine('SAWIT ANALISIS KAS UNTUNG', width),
         centerLine('NOTA PANEN TBS (58MM)', width),
         sep,
         padColumns('Tanggal', formatDateId(harvestDate), width),
