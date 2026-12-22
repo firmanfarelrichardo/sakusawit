@@ -14,8 +14,9 @@ import {
     X,
     XCircle,
 } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { LiquidNavBar, type LiquidNavItem } from '@/components/LiquidNavBar';
 import { SakuLogo } from '@/components/SakuLogo';
 import { useAuth } from '@/context/AuthContext';
 
@@ -24,7 +25,7 @@ interface BeforeInstallPromptEvent extends Event {
     userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-export default function AppShell({ children }: { children: ReactNode }) {
+export default function AppShell({ children }: { children?: ReactNode }) {
     const {
         user,
         workspace,
@@ -62,22 +63,32 @@ export default function AppShell({ children }: { children: ReactNode }) {
     };
 
     const isForeman = workspace?.role === 'foreman';
-    const desktopNavItems = [
-        { to: '/calculator', label: 'Kalkulator', mobileLabel: 'Hitung', icon: Calculator },
-        { to: '/transactions', label: 'Buku Kas', mobileLabel: 'Kas', icon: Wallet },
-        { to: '/estates', label: 'Kebun', mobileLabel: 'Kebun', icon: MapPin },
-        ...(isForeman ? [] : [{ to: '/reports', label: 'Laporan', mobileLabel: 'Laporan', icon: BarChart3 }]),
-    ];
+    const navItems = useMemo<LiquidNavItem[]>(
+        () => [
+            { to: '/calculator', label: 'Kalkulator', mobileLabel: 'Hitung', icon: Calculator },
+            { to: '/transactions', label: 'Buku Kas', mobileLabel: 'Kas', icon: Wallet },
+            { to: '/estates', label: 'Kebun', mobileLabel: 'Kebun', icon: MapPin },
+            ...(isForeman ? [] : [{ to: '/reports', label: 'Laporan', mobileLabel: 'Laporan', icon: BarChart3 }]),
+            { to: '/settings', label: 'Akun', mobileLabel: 'Akun', icon: Settings },
+        ],
+        [isForeman],
+    );
 
-    const mobileNavItems = [
-        ...desktopNavItems,
-        { to: '/settings', label: 'Akun & Sync', mobileLabel: 'Akun', icon: Settings },
-    ];
+    const activeIndex = useMemo(() => {
+        return navItems.findIndex((item) => location.pathname.startsWith(item.to));
+    }, [navItems, location.pathname]);
 
-    const isActive = (path: string) =>
-        path === '/calculator'
-            ? location.pathname === '/calculator' || location.pathname === '/'
-            : location.pathname.startsWith(path);
+    const prevIndexRef = useRef<number>(activeIndex);
+    const routeAnimClass =
+        activeIndex >= 0 && prevIndexRef.current >= 0 && activeIndex !== prevIndexRef.current
+            ? activeIndex > prevIndexRef.current
+                ? 'animate-route-forward'
+                : 'animate-route-backward'
+            : 'animate-page-enter';
+
+    useEffect(() => {
+        prevIndexRef.current = activeIndex;
+    }, [activeIndex]);
 
     const syncPillLabel = !isOnline
         ? 'Offline'
@@ -90,7 +101,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               : 'Tersinkron';
 
     return (
-        <div className="min-h-[100dvh] text-ink flex flex-col">
+        <div className="min-h-[100dvh] text-ink flex flex-col overflow-x-clip">
             {/* Desktop Floating Liquid Glass Top Header */}
             <header className="no-print hidden lg:block sticky top-0 z-30 pt-4 px-6">
                 <div className="w-full max-w-[1360px] mx-auto flex items-center justify-between gap-4">
@@ -103,45 +114,22 @@ export default function AppShell({ children }: { children: ReactNode }) {
                             <SakuLogo className="h-7 w-7" />
                         </div>
                         <div className="min-w-0">
-                            <p className="font-display font-extrabold text-base tracking-tight text-ink leading-tight truncate">SAKU</p>
+                            <p className="font-display font-extrabold text-base tracking-tight text-ink leading-tight truncate">
+                                SAKU
+                            </p>
                             <p className="text-[11px] font-medium text-ink-muted leading-tight truncate max-w-[160px]">
                                 {workspace ? workspace.name : 'Sawit · Kas · Untung'}
                             </p>
                         </div>
                     </Link>
 
-                    {/* Center Floating Liquid Glass Navigation Pill */}
-                    <nav aria-label="Navigasi utama desktop" className="glass-pill rounded-full p-1.5 flex items-center gap-1">
-                        {desktopNavItems.map((item) => {
-                            const Icon = item.icon;
-                            const active = isActive(item.to);
-                            return (
-                                <Link
-                                    key={item.to}
-                                    to={item.to}
-                                    className={`nav-item-tactile inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold ${
-                                        active
-                                            ? 'glass-active-pill text-ink'
-                                            : 'text-ink-muted hover:text-ink hover:bg-white/35'
-                                    }`}
-                                >
-                                    <Icon className="h-4 w-4 shrink-0" strokeWidth={1.85} />
-                                    <span className="whitespace-nowrap">{item.label}</span>
-                                </Link>
-                            );
-                        })}
-                        <Link
-                            to="/settings"
-                            className={`nav-item-tactile inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold ${
-                                isActive('/settings')
-                                    ? 'glass-active-pill text-ink'
-                                    : 'text-ink-muted hover:text-ink hover:bg-white/35'
-                            }`}
-                        >
-                            <Settings className="h-4 w-4 shrink-0" strokeWidth={1.85} />
-                            <span className="whitespace-nowrap">Akun</span>
-                        </Link>
-                    </nav>
+                    {/* Center Apple Liquid Glass Sliding Pill Navigation */}
+                    <LiquidNavBar
+                        items={navItems}
+                        activeIndex={activeIndex}
+                        variant="desktop"
+                        ariaLabel="Navigasi utama desktop"
+                    />
 
                     {/* Right Utility & Auth Capsules */}
                     <div className="flex items-center gap-2 shrink-0">
@@ -206,7 +194,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 </div>
             </header>
 
-            {/* Mobile Top Header (Greeting + Circular Glass Action Icons) */}
+            {/* Mobile & Tablet Top Header */}
             <header className="no-print sticky top-0 z-30 px-4 pt-3 pb-2 lg:hidden">
                 <div className="glass-pill rounded-full px-2.5 py-1.5 flex items-center justify-between gap-2">
                     <Link to="/" className="flex items-center gap-2.5 min-w-0 pl-0.5">
@@ -309,12 +297,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 )}
             </div>
 
-            {/* Main Workspace with smooth route transition */}
+            {/* Main Workspace with directional Apple Liquid Glass route slide */}
             <main
                 key={location.pathname}
-                className="animate-page-enter flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 pt-4 pb-28 lg:pt-6 lg:pb-12 min-w-0"
+                className={`${routeAnimClass} flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 pt-4 pb-28 lg:pt-6 lg:pb-12 min-w-0`}
             >
-                {children}
+                {children ?? <Outlet />}
             </main>
 
             {/* Subtle Desktop Footer */}
@@ -332,42 +320,18 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 </div>
             </footer>
 
-            {/* Mobile Signature Floating Liquid Glass Pill Bottom Navigation (Reference 2) */}
-            <nav
-                aria-label="Navigasi utama"
+            {/* Mobile & Tablet Floating Apple Liquid Glass Pill Bottom Navigation */}
+            <div
                 className="no-print fixed inset-x-0 z-30 flex justify-center px-3 pointer-events-none lg:hidden"
                 style={{ bottom: 'max(12px, env(safe-area-inset-bottom))' }}
             >
-                <div className="pointer-events-auto glass-pill rounded-full p-1.5 w-full max-w-[420px]">
-                    <div
-                        className={`grid gap-0.5 ${
-                            mobileNavItems.length === 5 ? 'grid-cols-5' : 'grid-cols-4'
-                        }`}
-                    >
-                        {mobileNavItems.map((item) => {
-                            const Icon = item.icon;
-                            const active = isActive(item.to);
-                            return (
-                                <Link
-                                    key={item.to}
-                                    to={item.to}
-                                    className={`nav-item-tactile flex flex-col items-center justify-center gap-0.5 py-2 px-1 min-h-[50px] rounded-full text-[10px] font-bold ${
-                                        active
-                                            ? 'glass-active-pill text-ink'
-                                            : 'text-ink-muted hover:text-ink'
-                                    }`}
-                                >
-                                    <Icon
-                                        className={`h-[19px] w-[19px] shrink-0 ${active ? 'text-palm' : ''}`}
-                                        strokeWidth={active ? 2.1 : 1.75}
-                                    />
-                                    <span className="truncate max-w-full leading-tight">{item.mobileLabel}</span>
-                                </Link>
-                            );
-                        })}
-                    </div>
-                </div>
-            </nav>
+                <LiquidNavBar
+                    items={navItems}
+                    activeIndex={activeIndex}
+                    variant="mobile"
+                    ariaLabel="Navigasi utama"
+                />
+            </div>
         </div>
     );
 }

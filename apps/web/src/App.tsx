@@ -1,6 +1,6 @@
-import { Capacitor } from '@capacitor/core';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
+import AppShell from '@/layouts/AppShell';
 import CalculatorPage from '@/pages/CalculatorPage';
 import EstatesPage from '@/pages/EstatesPage';
 import LandingPage from '@/pages/LandingPage';
@@ -13,18 +13,18 @@ import TermsPage from '@/pages/TermsPage';
 import TransactionsPage from '@/pages/TransactionsPage';
 
 export default function App() {
-    const isNativeApp = Capacitor.isNativePlatform();
-
     return (
         <AuthProvider>
             <BrowserRouter>
                 <Routes>
-                    <Route path="/" element={isNativeApp ? <CalculatorPage /> : <LandingPage />} />
-                    <Route path="/calculator" element={<CalculatorPage />} />
-                    <Route path="/transactions" element={<TransactionsPage />} />
-                    <Route path="/estates" element={<EstatesPage />} />
-                    <Route path="/reports" element={<ReportsPage />} />
-                    <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/" element={<LandingPage />} />
+                    <Route element={<AppShell />}>
+                        <Route path="/calculator" element={<CalculatorPage />} />
+                        <Route path="/transactions" element={<TransactionsPage />} />
+                        <Route path="/estates" element={<EstatesPage />} />
+                        <Route path="/reports" element={<ReportsPage />} />
+                        <Route path="/settings" element={<SettingsPage />} />
+                    </Route>
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
                     <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
