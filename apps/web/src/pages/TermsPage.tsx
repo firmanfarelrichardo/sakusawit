@@ -1,6 +1,7 @@
 import { ArrowLeft, FileText } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SakuLogo } from '@/components/SakuLogo';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 export default function TermsPage() {
     return (
@@ -9,18 +10,21 @@ export default function TermsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Link
                         to="/"
-                        className="glass-pill inline-flex h-10 items-center gap-2 rounded-full pl-2 pr-4 text-sm font-bold text-ink hover:bg-white/80"
+                        className="glass-pill inline-flex h-10 items-center gap-2 rounded-full pl-2 pr-4 text-sm font-bold text-ink hover:bg-white/80 dark:hover:bg-white/10"
                     >
                         <SakuLogo className="h-6 w-6" />
                         <span className="font-display font-extrabold tracking-tight">SAKU</span>
                     </Link>
-                    <Link
-                        to="/calculator"
-                        className="btn-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold text-ink-muted hover:text-ink"
-                    >
-                        <ArrowLeft className="h-4 w-4" strokeWidth={1.85} />
-                        Kembali ke Kalkulator
-                    </Link>
+                    <div className="flex items-center gap-2">
+                        <ThemeToggle />
+                        <Link
+                            to="/calculator"
+                            className="btn-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold text-ink-muted hover:text-ink"
+                        >
+                            <ArrowLeft className="h-4 w-4" strokeWidth={1.85} />
+                            Kembali ke Kalkulator
+                        </Link>
+                    </div>
                 </div>
 
                 <article className="glass-card-strong rounded-[32px] p-6 sm:p-8 space-y-6">

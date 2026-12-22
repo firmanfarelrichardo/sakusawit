@@ -7,7 +7,7 @@ import { localDb, type LocalEstate } from '@/db/localDb';
 import { deleteEstateLocal, saveEstateLocal } from '@/db/localRepo';
 
 const ESTATE_BADGE_STYLES = [
-    'bg-lime-accent text-ink',
+    'bg-lime-accent text-[#13241b]',
     'bg-palm-soft text-palm',
     'bg-sky-soft text-sky-ink',
     'bg-amber-soft text-amber-earth',
@@ -272,7 +272,7 @@ export default function EstatesPage() {
                                         <button
                                             type="button"
                                             onClick={() => void handleDelete(est)}
-                                            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/65 border border-white text-ink-muted hover:bg-danger-soft hover:text-danger transition-colors cursor-pointer"
+                                            className="btn-glass-pill inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-muted hover:bg-danger-soft hover:text-danger transition-colors cursor-pointer"
                                             aria-label={`Hapus ${est.name}`}
                                         >
                                             <Trash2 className="h-4 w-4" strokeWidth={1.85} />

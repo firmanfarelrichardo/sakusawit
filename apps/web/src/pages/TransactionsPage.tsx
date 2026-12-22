@@ -119,7 +119,7 @@ export default function TransactionsPage() {
 
                 {/* Hero KPI Card + Income/Expense Split */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                    <div className="animate-card-in stagger-1 glass-card-interactive lg:col-span-6 glass-card rounded-[28px] p-5 sm:p-6 bg-gradient-to-br from-palm-soft/45 via-white/20 to-lime-soft/45 space-y-3 min-w-0">
+                    <div className="animate-card-in stagger-1 glass-card-interactive lg:col-span-6 glass-card rounded-[28px] p-5 sm:p-6 bg-gradient-to-br from-palm-soft/45 via-white/20 to-lime-soft/45 dark:from-palm-soft/75 dark:via-transparent dark:to-lime-soft/45 space-y-3 min-w-0">
                         <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                             Saldo Bersih Periode
                         </span>
@@ -188,7 +188,9 @@ export default function TransactionsPage() {
                                     type="button"
                                     onClick={() => handleTypeSwitch('expense')}
                                     className={`h-9 rounded-full px-4 text-xs font-bold transition-all cursor-pointer ${
-                                        txType === 'expense' ? 'bg-danger text-white shadow-xs' : 'text-ink-muted hover:text-ink'
+                                        txType === 'expense'
+                                            ? 'bg-danger text-white dark:text-[#28090C] shadow-xs'
+                                            : 'text-ink-muted hover:text-ink'
                                     }`}
                                 >
                                     Pengeluaran
@@ -197,7 +199,9 @@ export default function TransactionsPage() {
                                     type="button"
                                     onClick={() => handleTypeSwitch('income')}
                                     className={`h-9 rounded-full px-4 text-xs font-bold transition-all cursor-pointer ${
-                                        txType === 'income' ? 'bg-palm text-white shadow-xs' : 'text-ink-muted hover:text-ink'
+                                        txType === 'income'
+                                            ? 'bg-palm text-white dark:text-[#0B2417] shadow-xs'
+                                            : 'text-ink-muted hover:text-ink'
                                     }`}
                                 >
                                     Pemasukan
@@ -356,7 +360,7 @@ export default function TransactionsPage() {
                             className={`h-10 rounded-full px-4 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                                 tab === 'ledger'
                                     ? 'btn-ink-pill'
-                                    : 'text-ink-muted hover:text-ink hover:bg-white/50'
+                                    : 'text-ink-muted hover:text-ink hover:bg-white/50 dark:hover:bg-white/10'
                             }`}
                         >
                             Arus Kas ({transactions.length})
@@ -367,7 +371,7 @@ export default function TransactionsPage() {
                             className={`h-10 rounded-full px-4 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                                 tab === 'harvests'
                                     ? 'btn-ink-pill'
-                                    : 'text-ink-muted hover:text-ink hover:bg-white/50'
+                                    : 'text-ink-muted hover:text-ink hover:bg-white/50 dark:hover:bg-white/10'
                             }`}
                         >
                             Riwayat Panen TBS ({harvests.length})
@@ -448,7 +452,7 @@ export default function TransactionsPage() {
                                 {/* Desktop Table */}
                                 <div className="hidden md:block w-full overflow-x-auto">
                                     <table className="w-full text-left text-sm">
-                                        <thead className="border-b border-line bg-white/45 text-[11px] uppercase tracking-wider text-ink-muted">
+                                        <thead className="border-b border-line bg-white/45 dark:bg-white/5 text-[11px] uppercase tracking-wider text-ink-muted">
                                             <tr>
                                                 <th className="px-5 py-3.5 font-bold whitespace-nowrap">Tanggal</th>
                                                 <th className="px-5 py-3.5 font-bold">Kategori</th>
@@ -462,7 +466,7 @@ export default function TransactionsPage() {
                                             {transactions.map((tx) => {
                                                 const cat = categoryMap.get(tx.categorySlug);
                                                 return (
-                                                    <tr key={tx.clientUuid} className="hover:bg-white/45 transition-colors">
+                                                    <tr key={tx.clientUuid} className="hover:bg-white/45 dark:hover:bg-white/5 transition-colors">
                                                         <td className="px-5 py-3.5 whitespace-nowrap text-ink-muted font-num text-xs font-semibold">
                                                             {formatDateId(tx.transactionDate)}
                                                         </td>
@@ -490,7 +494,7 @@ export default function TransactionsPage() {
                                                             </div>
                                                         </td>
                                                         <td className="px-5 py-3.5 text-ink-muted whitespace-nowrap">
-                                                            <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-xs font-semibold text-ink">
+                                                            <span className="glass-chip rounded-full px-2.5 py-0.5 text-xs font-semibold text-ink">
                                                                 {tx.estateUuid ? estateMap.get(tx.estateUuid) ?? 'Umum' : 'Umum'}
                                                             </span>
                                                         </td>
@@ -535,7 +539,7 @@ export default function TransactionsPage() {
                         ) : (
                             <div className="divide-y divide-line">
                                 {harvests.map((h) => (
-                                    <div key={h.clientUuid} className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 hover:bg-white/35 transition-colors">
+                                    <div key={h.clientUuid} className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 hover:bg-white/35 dark:hover:bg-white/5 transition-colors">
                                         <div className="min-w-0 space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="font-bold text-sm text-ink">{formatDateId(h.harvestDate)}</span>

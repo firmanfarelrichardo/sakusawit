@@ -3,6 +3,7 @@ import { ArrowLeft, LogIn } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SakuLogo } from '@/components/SakuLogo';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError, apiRequest } from '@/lib/apiClient';
 
@@ -35,17 +36,20 @@ export default function LoginPage() {
     return (
         <div className="min-h-[100dvh] flex flex-col justify-center px-4 py-10">
             <div className="animate-page-enter w-full max-w-md mx-auto space-y-5">
-                <Link
-                    to="/calculator"
-                    className="btn-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold text-ink-muted hover:text-ink"
-                >
-                    <ArrowLeft className="h-4 w-4" strokeWidth={1.85} />
-                    Kembali ke Kalkulator
-                </Link>
+                <div className="flex items-center justify-between gap-2">
+                    <Link
+                        to="/calculator"
+                        className="btn-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold text-ink-muted hover:text-ink"
+                    >
+                        <ArrowLeft className="h-4 w-4" strokeWidth={1.85} />
+                        Kembali ke Kalkulator
+                    </Link>
+                    <ThemeToggle />
+                </div>
 
                 <div className="glass-card-strong rounded-[32px] p-6 sm:p-8 space-y-6">
                     <div className="flex items-center gap-3.5">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/90 border border-white shadow-sm shrink-0 p-1.5">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F2FAF5]/95 border border-white/90 shadow-sm shrink-0 p-1.5">
                             <SakuLogo className="h-9 w-9" />
                         </div>
                         <div className="min-w-0">

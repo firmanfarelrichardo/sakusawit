@@ -11,7 +11,7 @@ import {
     deletePriceReferenceLocal,
 } from '@/db/localRepo';
 
-const EXPENSE_BAR_COLORS = ['bg-[#1b5e3a]', 'bg-[#d97742]', 'bg-[#4f86d4]', 'bg-[#7dc998]', 'bg-[#c59b27]'];
+const EXPENSE_BAR_COLORS = ['bg-[#4bb87d]', 'bg-[#e69262]', 'bg-[#6ea0e8]', 'bg-[#86d6a4]', 'bg-[#d9b64c]'];
 
 export default function ReportsPage() {
     const { showFlash } = useAuth();
@@ -179,7 +179,7 @@ export default function ReportsPage() {
 
                 {/* KPI Grid (Liquid Glass Metric Cards) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="animate-card-in stagger-1 glass-card-interactive glass-card rounded-[26px] p-5 bg-gradient-to-br from-palm-soft/45 via-white/25 to-lime-soft/40 min-w-0">
+                    <div className="animate-card-in stagger-1 glass-card-interactive glass-card rounded-[26px] p-5 bg-gradient-to-br from-palm-soft/45 via-white/25 to-lime-soft/40 dark:from-palm-soft/70 dark:via-transparent dark:to-lime-soft/40 min-w-0">
                         <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted">Laba / Rugi Bersih</p>
                         <p
                             className={`mt-2 text-2xl font-extrabold font-num break-words ${
@@ -193,7 +193,7 @@ export default function ReportsPage() {
                         </p>
                     </div>
 
-                    <div className="animate-card-in stagger-2 glass-card-interactive glass-card rounded-[26px] p-5 bg-gradient-to-br from-amber-soft/40 via-white/30 to-white/20 min-w-0">
+                    <div className="animate-card-in stagger-2 glass-card-interactive glass-card rounded-[26px] p-5 bg-gradient-to-br from-amber-soft/40 via-white/30 to-white/20 dark:from-amber-soft/55 dark:via-transparent dark:to-transparent min-w-0">
                         <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
                             HPP Sawit (Titik Impas)
                         </p>
@@ -203,7 +203,7 @@ export default function ReportsPage() {
                         <p className="mt-1.5 text-xs text-ink-muted">Harga minimum TBS agar biaya tertutupi</p>
                     </div>
 
-                    <div className="animate-card-in stagger-3 glass-card-interactive glass-card rounded-[26px] p-5 bg-gradient-to-br from-sky-soft/40 via-white/30 to-white/20 min-w-0">
+                    <div className="animate-card-in stagger-3 glass-card-interactive glass-card rounded-[26px] p-5 bg-gradient-to-br from-sky-soft/40 via-white/30 to-white/20 dark:from-sky-soft/55 dark:via-transparent dark:to-transparent min-w-0">
                         <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
                             Harga Rata-rata & Margin
                         </p>
@@ -267,17 +267,17 @@ export default function ReportsPage() {
                                             </span>
                                         </div>
                                         <div className="space-y-1.5">
-                                            <div className="h-2.5 w-full rounded-full bg-white/75 overflow-hidden">
+                                            <div className="h-2.5 w-full rounded-full bg-white/75 dark:bg-white/10 overflow-hidden">
                                                 <div
-                                                    className="animate-bar-grow h-full rounded-full bg-gradient-to-r from-[#22804e] to-[#74d69c] transition-all duration-500 ease-out"
+                                                    className="animate-bar-grow h-full rounded-full bg-gradient-to-r from-[#2e9960] to-[#7ee2a8] transition-all duration-500 ease-out"
                                                     style={{
                                                         width: `${Math.max(Math.round((m.incomeIdr / maxMonthlyAmount) * 100), m.incomeIdr > 0 ? 4 : 0)}%`,
                                                     }}
                                                 />
                                             </div>
-                                            <div className="h-2.5 w-full rounded-full bg-white/75 overflow-hidden">
+                                            <div className="h-2.5 w-full rounded-full bg-white/75 dark:bg-white/10 overflow-hidden">
                                                 <div
-                                                    className="animate-bar-grow h-full rounded-full bg-gradient-to-r from-[#cf5c4c] to-[#f4b4a2] transition-all duration-500 ease-out"
+                                                    className="animate-bar-grow h-full rounded-full bg-gradient-to-r from-[#dc6e5e] to-[#f4b4a2] transition-all duration-500 ease-out"
                                                     style={{
                                                         width: `${Math.max(Math.round((m.expenseIdr / maxMonthlyAmount) * 100), m.expenseIdr > 0 ? 4 : 0)}%`,
                                                     }}
@@ -308,7 +308,7 @@ export default function ReportsPage() {
                                                 {formatIdr(cat.amountIdr)} ({cat.sharePercent}%)
                                             </span>
                                         </div>
-                                        <div className="h-2.5 w-full rounded-full bg-white/75 overflow-hidden">
+                                        <div className="h-2.5 w-full rounded-full bg-white/75 dark:bg-white/10 overflow-hidden">
                                             <div
                                                 className={`animate-bar-grow h-full rounded-full transition-all duration-500 ease-out ${EXPENSE_BAR_COLORS[idx % EXPENSE_BAR_COLORS.length]}`}
                                                 style={{ width: `${Math.min(100, Math.max(cat.sharePercent, 3))}%` }}
@@ -329,7 +329,7 @@ export default function ReportsPage() {
                         </div>
                         <div className="w-full overflow-x-auto">
                             <table className="w-full text-left text-sm">
-                                <thead className="border-b border-line bg-white/45 text-[11px] uppercase tracking-wider text-ink-muted">
+                                <thead className="border-b border-line bg-white/45 dark:bg-white/5 text-[11px] uppercase tracking-wider text-ink-muted">
                                     <tr>
                                         <th className="px-5 py-3.5 font-bold">Kebun</th>
                                         <th className="px-5 py-3.5 font-bold text-right whitespace-nowrap">Luas</th>
@@ -340,7 +340,7 @@ export default function ReportsPage() {
                                 </thead>
                                 <tbody className="divide-y divide-line">
                                     {report.estateBreakdown.map((row) => (
-                                        <tr key={row.clientUuid} className="hover:bg-white/45 transition-colors">
+                                        <tr key={row.clientUuid} className="hover:bg-white/45 dark:hover:bg-white/5 transition-colors">
                                             <td className="px-5 py-3.5 font-bold text-ink">{row.name}</td>
                                             <td className="px-5 py-3.5 text-right font-num whitespace-nowrap">
                                                 {formatNumberId(row.areaHectares)} Ha
@@ -370,7 +370,7 @@ export default function ReportsPage() {
                 <section className="glass-card rounded-[28px] p-5 sm:p-6 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5">
-                            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-lime-accent text-ink shrink-0">
+                            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-lime-accent text-[#13241b] shrink-0">
                                 <TrendingUp className="h-4 w-4" strokeWidth={2} />
                             </span>
                             <div>

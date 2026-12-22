@@ -7,10 +7,25 @@ import {
     type WorkspaceMemberDto,
 } from '@sawit/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Cloud, CreditCard, Download, LogIn, LogOut, RefreshCw, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import {
+    Cloud,
+    CreditCard,
+    Download,
+    LogIn,
+    LogOut,
+    Monitor,
+    Moon,
+    RefreshCw,
+    ShieldCheck,
+    Sun,
+    Trash2,
+    UserPlus,
+    Users,
+} from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { type ThemePreference, useTheme } from '@/context/ThemeContext';
 import { localDb } from '@/db/localDb';
 import { ApiError, apiRequest } from '@/lib/apiClient';
 
@@ -27,6 +42,7 @@ export default function SettingsPage() {
         logout,
         triggerSync,
     } = useAuth();
+    const { preference, setPreference } = useTheme();
     const navigate = useNavigate();
 
     const stats = useLiveQuery(async () => {
@@ -228,7 +244,7 @@ export default function SettingsPage() {
                 </div>
 
                 {/* Sync & Account Card */}
-                <section className="animate-card-in stagger-1 glass-card rounded-[28px] p-5 sm:p-6 bg-gradient-to-br from-palm-soft/65 via-white/65 to-lime-soft/55 flex flex-wrap items-center justify-between gap-4">
+                <section className="animate-card-in stagger-1 glass-card rounded-[28px] p-5 sm:p-6 bg-gradient-to-br from-palm-soft/65 via-white/65 to-lime-soft/55 dark:from-palm-soft/75 dark:via-transparent dark:to-lime-soft/45 flex flex-wrap items-center justify-between gap-4">
                     <div className="space-y-1.5 min-w-0">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                             Status Penyimpanan
@@ -283,6 +299,43 @@ export default function SettingsPage() {
                                 </Link>
                             </>
                         )}
+                    </div>
+                </section>
+
+                {/* Theme Appearance Selector */}
+                <section className="animate-card-in stagger-2 glass-card rounded-[28px] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-1 min-w-0">
+                        <h2 className="text-base font-bold text-ink">Tampilan Tema</h2>
+                        <p className="text-xs text-ink-muted">
+                            Pilih mode terang, mode gelap, atau sesuaikan otomatis dengan pengaturan perangkat.
+                        </p>
+                    </div>
+                    <div className="glass-inset inline-flex rounded-full p-1 gap-1">
+                        {(
+                            [
+                                { value: 'light', label: 'Terang', icon: Sun },
+                                { value: 'dark', label: 'Gelap', icon: Moon },
+                                { value: 'system', label: 'Sistem', icon: Monitor },
+                            ] as { value: ThemePreference; label: string; icon: typeof Sun }[]
+                        ).map((opt) => {
+                            const Icon = opt.icon;
+                            const active = preference === opt.value;
+                            return (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    onClick={() => setPreference(opt.value)}
+                                    className={`inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition-all cursor-pointer ${
+                                        active
+                                            ? 'btn-ink-pill'
+                                            : 'text-ink-muted hover:text-ink hover:bg-white/50 dark:hover:bg-white/10'
+                                    }`}
+                                >
+                                    <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
+                                    <span>{opt.label}</span>
+                                </button>
+                            );
+                        })}
                     </div>
                 </section>
 
@@ -413,7 +466,7 @@ export default function SettingsPage() {
                                             <p className="text-xs text-ink-muted truncate">{m.email}</p>
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
-                                            <span className="rounded-full bg-white/80 border border-white px-3 py-1 text-xs font-bold text-ink">
+                                            <span className="glass-chip rounded-full px-3 py-1 text-xs font-bold text-ink">
                                                 {m.role === 'owner' ? 'Pemilik' : m.role === 'manager' ? 'Manajer' : 'Mandor'}
                                             </span>
                                             {m.role !== 'owner' && (
@@ -437,7 +490,7 @@ export default function SettingsPage() {
                 {user && isOwner && (
                     <section className="animate-card-in stagger-4 glass-card rounded-[28px] p-5 sm:p-6 space-y-4">
                         <div className="flex items-start gap-3">
-                            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-lime-accent text-ink shrink-0">
+                            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-lime-accent text-[#13241b] shrink-0">
                                 <CreditCard className="h-5 w-5" strokeWidth={1.85} />
                             </span>
                             <div className="space-y-1 min-w-0">
@@ -458,7 +511,7 @@ export default function SettingsPage() {
                                         key={plan.tier}
                                         className={`rounded-3xl p-4 flex flex-col justify-between gap-3 ${
                                             isCurrent
-                                                ? 'bg-gradient-to-br from-palm-soft/85 via-white/75 to-lime-soft/75 border border-palm/30 shadow-xs'
+                                                ? 'bg-gradient-to-br from-palm-soft/85 via-white/75 to-lime-soft/75 dark:from-palm-soft/80 dark:via-transparent dark:to-lime-soft/45 border border-palm/30 shadow-xs'
                                                 : 'glass-inset'
                                         }`}
                                     >
@@ -474,7 +527,7 @@ export default function SettingsPage() {
                                             </p>
                                         </div>
                                         {isCurrent ? (
-                                            <span className="inline-flex h-10 items-center justify-center rounded-full bg-ink px-3 text-xs font-bold text-white">
+                                            <span className="btn-ink-pill inline-flex h-10 items-center justify-center rounded-full px-3 text-xs font-bold">
                                                 Paket Aktif
                                             </span>
                                         ) : plan.tier !== 'free' ? (
