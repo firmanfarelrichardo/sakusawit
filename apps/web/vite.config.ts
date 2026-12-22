@@ -8,10 +8,11 @@ export default defineConfig({
     resolve: {
         alias: {
             '@': path.resolve(__dirname, 'src'),
+            '@sawit/shared': path.resolve(__dirname, '../../packages/shared/src/index.ts'),
         },
     },
     optimizeDeps: {
-        include: ['@sawit/shared', 'decimal.js', 'zod'],
+        include: ['decimal.js', 'zod'],
     },
     build: {
         commonjsOptions: {
