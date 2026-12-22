@@ -18,6 +18,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LiquidNavBar, type LiquidNavItem } from '@/components/LiquidNavBar';
 import { SakuLogo } from '@/components/SakuLogo';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAuth } from '@/context/AuthContext';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -108,17 +109,17 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                     {/* Brand Capsule */}
                     <Link
                         to="/"
-                        className="glass-pill inline-flex items-center gap-3 rounded-full pl-2 pr-5 py-1.5 min-w-0 hover:bg-white/75 transition-colors"
+                        className="glass-pill inline-flex items-center gap-3 rounded-full pl-2 pr-5 py-1.5 min-w-0 hover:bg-white/75 dark:hover:bg-white/10 transition-colors"
                     >
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/85 border border-white shadow-sm shrink-0 p-1">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/85 dark:bg-white/10 border border-white dark:border-white/15 shadow-sm shrink-0 p-1">
                             <SakuLogo className="h-7 w-7" />
                         </div>
                         <div className="min-w-0">
                             <p className="font-display font-extrabold text-base tracking-tight text-ink leading-tight truncate">
                                 SAKU
                             </p>
-                            <p className="text-[11px] font-medium text-ink-muted leading-tight truncate max-w-[160px]">
-                                {workspace ? workspace.name : 'Sawit · Kas · Untung'}
+                            <p className="text-[11px] font-medium text-ink-muted leading-tight truncate max-w-[210px]">
+                                {workspace ? workspace.name : 'Sawit · Analisis · Kas · Untung'}
                             </p>
                         </div>
                     </Link>
@@ -133,6 +134,8 @@ export default function AppShell({ children }: { children?: ReactNode }) {
 
                     {/* Right Utility & Auth Capsules */}
                     <div className="flex items-center gap-2 shrink-0">
+                        <ThemeToggle />
+
                         <button
                             type="button"
                             onClick={() => (user ? void triggerSync() : navigate('/register'))}
@@ -190,14 +193,14 @@ export default function AppShell({ children }: { children?: ReactNode }) {
             </header>
 
             {/* Mobile & Tablet Top Header */}
-            <header className="no-print sticky top-0 z-30 px-4 pt-3 pb-2 lg:hidden">
-                <div className="glass-pill rounded-full px-2.5 py-1.5 flex items-center justify-between gap-2">
-                    <Link to="/" className="flex items-center gap-2.5 min-w-0 pl-0.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 border border-white shadow-sm shrink-0 p-1">
+            <header className="no-print sticky top-0 z-30 px-3 pt-3 pb-2 lg:hidden">
+                <div className="glass-pill rounded-full px-2 py-1.5 flex items-center justify-between gap-2">
+                    <Link to="/" className="flex items-center gap-2 min-w-0 pl-0.5">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 dark:bg-white/10 border border-white dark:border-white/15 shadow-sm shrink-0 p-1">
                             <SakuLogo className="h-7 w-7" />
                         </div>
                         <div className="min-w-0">
-                            <p className="font-display font-extrabold text-[15px] tracking-tight text-ink leading-tight truncate">
+                            <p className="font-display font-extrabold text-sm tracking-tight text-ink leading-tight truncate">
                                 {user ? user.name.split(' ')[0] : 'SAKU'}
                             </p>
                             <p className="text-[11px] font-medium text-ink-muted leading-tight truncate">
@@ -206,12 +209,14 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                         </div>
                     </Link>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
+                        <ThemeToggle className="!h-9 !w-9" />
+
                         <button
                             type="button"
                             onClick={() => (user ? void triggerSync() : navigate('/register'))}
                             aria-label={syncPillLabel}
-                            className={`btn-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[11px] font-bold cursor-pointer ${
+                            className={`btn-glass-pill inline-flex h-9 w-9 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-full text-[11px] font-bold cursor-pointer ${
                                 !isOnline
                                     ? 'text-amber-earth'
                                     : user && pendingCount === 0
@@ -226,7 +231,7 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                             ) : (
                                 <Cloud className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
                             )}
-                            <span className="hidden xs:inline">{syncPillLabel}</span>
+                            <span className="hidden sm:inline">{syncPillLabel}</span>
                         </button>
 
                         {installPrompt && (
@@ -234,7 +239,7 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                                 type="button"
                                 onClick={handleInstallPwa}
                                 aria-label="Pasang Aplikasi PWA"
-                                className="btn-lime-accent inline-flex h-10 w-10 items-center justify-center rounded-full cursor-pointer"
+                                className="btn-lime-accent inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
                             >
                                 <Download className="h-4 w-4" strokeWidth={2} />
                             </button>
@@ -243,7 +248,7 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                         {!user && (
                             <Link
                                 to="/login"
-                                className="btn-primary-pill inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold"
+                                className="btn-primary-pill inline-flex h-9 items-center gap-1 rounded-full px-3 text-xs font-bold"
                             >
                                 <LogIn className="h-3.5 w-3.5" strokeWidth={2} />
                                 <span>Masuk</span>
@@ -283,7 +288,7 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                         <button
                             type="button"
                             onClick={clearFlash}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/50 cursor-pointer shrink-0"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/50 dark:hover:bg-white/10 cursor-pointer shrink-0"
                             aria-label="Tutup notifikasi"
                         >
                             <X className="h-4 w-4" />
