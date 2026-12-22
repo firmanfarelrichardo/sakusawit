@@ -111,7 +111,7 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                         to="/"
                         className="glass-pill inline-flex items-center gap-3 rounded-full pl-2 pr-5 py-1.5 min-w-0 hover:bg-white/75 dark:hover:bg-white/10 transition-colors"
                     >
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/85 dark:bg-white/10 border border-white dark:border-white/15 shadow-sm shrink-0 p-1">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F2FAF5]/95 border border-white/90 shadow-sm shrink-0 p-1">
                             <SakuLogo className="h-7 w-7" />
                         </div>
                         <div className="min-w-0">
@@ -196,7 +196,7 @@ export default function AppShell({ children }: { children?: ReactNode }) {
             <header className="no-print sticky top-0 z-30 px-3 pt-3 pb-2 lg:hidden">
                 <div className="glass-pill rounded-full px-2 py-1.5 flex items-center justify-between gap-2">
                     <Link to="/" className="flex items-center gap-2 min-w-0 pl-0.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 dark:bg-white/10 border border-white dark:border-white/15 shadow-sm shrink-0 p-1">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F2FAF5]/95 border border-white/90 shadow-sm shrink-0 p-1">
                             <SakuLogo className="h-7 w-7" />
                         </div>
                         <div className="min-w-0">
