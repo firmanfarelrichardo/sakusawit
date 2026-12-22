@@ -1,5 +1,7 @@
 import { Share } from '@capacitor/share';
 import {
+    buildEscPosReceiptBytes,
+    buildEscPosReceiptLines,
     buildWhatsAppReceiptText,
     calculateTbsHarvest,
     formatDateId,
@@ -14,17 +16,20 @@ import {
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
     AlertTriangle,
+    Camera,
     Check,
     ChevronDown,
     ChevronUp,
     Copy,
     MessageCircle,
+    Printer,
     RotateCcw,
     Save,
     Sparkles,
     Trash2,
+    X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { type ChangeEvent, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { localDb } from '@/db/localDb';
@@ -34,6 +39,9 @@ import {
     recordHarvestLocal,
     setLastUsedPrice,
 } from '@/db/localRepo';
+import { ApiError, apiRequest } from '@/lib/apiClient';
+import { isBluetoothPrintingSupported, printEscPosViaBluetooth } from '@/lib/bluetoothPrinter';
+import { compressReceiptPhoto } from '@/lib/imageCompress';
 import AppShell from '@/layouts/AppShell';
 
 interface DraftState {
@@ -87,7 +95,7 @@ function emptyDraft(defaultPrice: number, defaultEstateUuid: string): DraftState
 }
 
 export default function CalculatorPage() {
-    const { user, showFlash } = useAuth();
+    const { user, accessToken, isOnline, showFlash } = useAuth();
 
     const estates =
         useLiveQuery(() => localDb.estates.filter((e) => !e.deletedAt && e.isActive).sortBy('name'), []) ?? [];
@@ -117,6 +125,10 @@ export default function CalculatorPage() {
     const [saving, setSaving] = useState(false);
     const [notice, setNotice] = useState<string | null>(null);
     const [idempotencyKey, setIdempotencyKey] = useState(() => generateUuid());
+    const [showThermalModal, setShowThermalModal] = useState(false);
+    const [printingBt, setPrintingBt] = useState(false);
+    const [uploadingPhoto, setUploadingPhoto] = useState(false);
+    const [uploadedPhotoKey, setUploadedPhotoKey] = useState<string | null>(null);
 
     useEffect(() => {
         void getLastUsedPrice().then((p) => {
@@ -151,17 +163,67 @@ export default function CalculatorPage() {
         [draft],
     );
 
-    const receiptText = useMemo(
-        () =>
-            buildWhatsAppReceiptText({
-                harvestDate: draft.harvestDate,
-                estateName: draft.estateUuid ? estateMap.get(draft.estateUuid) : null,
-                buyerRamName: draft.buyerRamName,
-                notes: draft.notes,
-                result: preview,
-            }),
+    const receiptParams = useMemo(
+        () => ({
+            harvestDate: draft.harvestDate,
+            estateName: draft.estateUuid ? estateMap.get(draft.estateUuid) : null,
+            buyerRamName: draft.buyerRamName,
+            notes: draft.notes,
+            result: preview,
+        }),
         [draft, estateMap, preview],
     );
+
+    const receiptText = useMemo(() => buildWhatsAppReceiptText(receiptParams), [receiptParams]);
+    const thermalLines = useMemo(() => buildEscPosReceiptLines(receiptParams, 32), [receiptParams]);
+
+    const handleBluetoothPrint = async () => {
+        setPrintingBt(true);
+        try {
+            const bytes = buildEscPosReceiptBytes(receiptParams, 32);
+            await printEscPosViaBluetooth(bytes);
+            showFlash('success', 'Struk 58mm berhasil dikirim ke printer Bluetooth.');
+        } catch (err) {
+            showFlash('error', err instanceof Error ? err.message : 'Gagal mencetak via Bluetooth.');
+        } finally {
+            setPrintingBt(false);
+        }
+    };
+
+    const handleReceiptPhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        setUploadingPhoto(true);
+        try {
+            const compressed = await compressReceiptPhoto(file);
+            if (accessToken && isOnline) {
+                const res = await apiRequest<{ data: { storageKey: string } }>('/attachments', {
+                    method: 'POST',
+                    token: accessToken,
+                    body: {
+                        mimeType: compressed.mimeType,
+                        base64Data: compressed.base64Data,
+                    },
+                });
+                setUploadedPhotoKey(res.data.storageKey);
+                showFlash(
+                    'success',
+                    `Foto nota RAM terkompresi (${Math.round(compressed.sizeBytes / 1024)} KB) berhasil diunggah.`,
+                );
+            } else {
+                setUploadedPhotoKey(`lokal-${Math.round(compressed.sizeBytes / 1024)}kb.jpg`);
+                showFlash(
+                    'success',
+                    `Foto nota siap (${Math.round(compressed.sizeBytes / 1024)} KB). Masuk & online untuk unggah cloud.`,
+                );
+            }
+        } catch (err) {
+            showFlash('error', err instanceof ApiError || err instanceof Error ? err.message : 'Gagal memproses foto.');
+        } finally {
+            setUploadingPhoto(false);
+        }
+    };
 
     const quickChips = useMemo(() => {
         const seen = new Set<string>();
@@ -725,6 +787,34 @@ export default function CalculatorPage() {
                                             <span>{copied ? 'Tersalin' : 'Salin Nota'}</span>
                                         </button>
                                     </div>
+
+                                    <div className="grid grid-cols-2 gap-2.5">
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowThermalModal(true)}
+                                            className="h-11 inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs sm:text-sm font-bold text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+                                        >
+                                            <Printer className="h-4 w-4 shrink-0 text-palm" />
+                                            <span>Struk 58mm</span>
+                                        </button>
+
+                                        <label className="h-11 inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs sm:text-sm font-bold text-ink hover:bg-surface-muted transition-colors cursor-pointer">
+                                            <Camera className="h-4 w-4 shrink-0 text-palm" />
+                                            <span className="truncate">{uploadingPhoto ? 'Proses...' : 'Foto Nota'}</span>
+                                            <input
+                                                type="file"
+                                                accept="image/jpeg,image/webp,image/png"
+                                                capture="environment"
+                                                onChange={(e) => void handleReceiptPhotoUpload(e)}
+                                                className="sr-only"
+                                            />
+                                        </label>
+                                    </div>
+                                    {uploadedPhotoKey && (
+                                        <p className="text-[11px] font-medium text-palm truncate">
+                                            Lampiran nota tersimpan: {uploadedPhotoKey}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -808,6 +898,50 @@ export default function CalculatorPage() {
                             ))}
                         </div>
                     </section>
+                )}
+                {showThermalModal && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                        <div className="w-[calc(100vw-2rem)] max-w-sm max-h-[90dvh] flex flex-col rounded-2xl border border-line bg-surface shadow-xl">
+                            <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+                                <h2 className="text-sm font-bold text-ink">Preview Struk Thermal 58mm</h2>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowThermalModal(false)}
+                                    className="p-1.5 rounded-lg text-ink-muted hover:bg-surface-muted cursor-pointer"
+                                    aria-label="Tutup preview struk"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            </div>
+                            <div className="overflow-y-auto p-4">
+                                <pre className="rounded-xl border border-line bg-canvas p-3 text-[11px] leading-relaxed font-mono text-ink overflow-x-auto whitespace-pre">
+                                    {thermalLines.join('\n')}
+                                </pre>
+                            </div>
+                            <div className="flex flex-wrap gap-2 border-t border-line p-4">
+                                <button
+                                    type="button"
+                                    disabled={printingBt}
+                                    onClick={() => void handleBluetoothPrint()}
+                                    className="flex-1 h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-palm px-3 text-xs sm:text-sm font-bold text-white hover:bg-palm-hover disabled:opacity-60 cursor-pointer"
+                                >
+                                    <Printer className="h-4 w-4 shrink-0" />
+                                    {printingBt
+                                        ? 'Mencetak...'
+                                        : isBluetoothPrintingSupported()
+                                          ? 'Cetak Bluetooth'
+                                          : 'Bluetooth (Android)'}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => window.print()}
+                                    className="h-11 inline-flex items-center justify-center rounded-xl border border-line px-4 text-xs sm:text-sm font-bold text-ink hover:bg-surface-muted cursor-pointer"
+                                >
+                                    Cetak Browser
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 )}
             </div>
         </AppShell>

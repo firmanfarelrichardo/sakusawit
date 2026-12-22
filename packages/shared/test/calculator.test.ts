@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+    buildEscPosReceiptBytes,
+    buildEscPosReceiptLines,
     buildWhatsAppReceiptText,
     calculateHppPerKg,
     calculateTbsHarvest,
@@ -157,5 +159,36 @@ describe('@sawit/shared TBS Calculator (decimal.js exact math)', () => {
         expect(text).toContain('Kebun Utama');
         expect(text).toContain('RAM Berkah');
         expect(text).toContain('Rp 3.855.750');
+    });
+
+    it('formats 58mm ESC/POS thermal receipt within 32 columns with init and cut commands', () => {
+        const calc = calculateTbsHarvest({
+            grossWeightKg: 1200,
+            sortationPercent: 2,
+            pricePerKg: 2900,
+            laborMode: 'per_kg',
+            laborRate: 200,
+        });
+        const params = {
+            harvestDate: '2026-12-22',
+            estateName: 'Kebun Utama',
+            buyerRamName: 'RAM Makmur',
+            result: calc,
+        };
+        const lines = buildEscPosReceiptLines(params, 32);
+        expect(lines.length).toBeGreaterThan(8);
+        for (const line of lines) {
+            expect(line.length).toBeLessThanOrEqual(32);
+        }
+        expect(lines.join('\n')).toContain('HASIL BERSIH');
+
+        const bytes = buildEscPosReceiptBytes(params, 32);
+        // Starts with ESC @ (0x1B 0x40) and ends with GS V 66 0 (0x1D 0x56 0x42 0x00)
+        expect(bytes[0]).toBe(0x1b);
+        expect(bytes[1]).toBe(0x40);
+        expect(bytes[bytes.length - 4]).toBe(0x1d);
+        expect(bytes[bytes.length - 3]).toBe(0x56);
+        expect(bytes[bytes.length - 2]).toBe(0x42);
+        expect(bytes[bytes.length - 1]).toBe(0x00);
     });
 });

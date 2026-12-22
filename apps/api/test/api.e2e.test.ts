@@ -653,4 +653,63 @@ describe('SawitKalkulator NestJS API E2E (Security, Multi-Tenant, Atomic Ledger,
             .set('Authorization', `Bearer ${owner.accessToken}`)
             .expect(200);
     });
+
+    it('validates RAM receipt photo uploads with magic-byte checks, 300 KB cap, randomized storage key, and tenant scoping', async () => {
+        const userA = await registerUser('photo-a@sawit.test', 'Petani Foto A');
+        const userB = await registerUser('photo-b@sawit.test', 'Petani Foto B');
+
+        // Valid minimal JPEG magic bytes (FF D8 FF E0 ...)
+        const validJpeg = Buffer.from([
+            0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9,
+        ]).toString('base64');
+
+        const uploadOk = await request(app.getHttpServer())
+            .post('/api/v1/attachments')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({ mimeType: 'image/jpeg', base64Data: validJpeg })
+            .expect(201);
+        expect(uploadOk.body.data.storageKey).toMatch(/^receipts\/.+\.jpg$/);
+        expect(uploadOk.body.data.mimeType).toBe('image/jpeg');
+
+        // Valid minimal WebP magic bytes (RIFF....WEBP)
+        const validWebp = Buffer.from([
+            0x52, 0x49, 0x46, 0x46, 0x04, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+        ]).toString('base64');
+        await request(app.getHttpServer())
+            .post('/api/v1/attachments')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({ mimeType: 'image/webp', base64Data: validWebp })
+            .expect(201);
+
+        // Spoofed HTML script claiming to be image/jpeg MUST be rejected (400)
+        const spoofedHtml = Buffer.from('<script>alert(1)</script>').toString('base64');
+        await request(app.getHttpServer())
+            .post('/api/v1/attachments')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({ mimeType: 'image/jpeg', base64Data: spoofedHtml })
+            .expect(400);
+
+        // Oversized > 300 KB JPEG MUST be rejected (400)
+        const oversized = Buffer.alloc(310 * 1024, 0x00);
+        oversized[0] = 0xff;
+        oversized[1] = 0xd8;
+        oversized[2] = 0xff;
+        await request(app.getHttpServer())
+            .post('/api/v1/attachments')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({ mimeType: 'image/jpeg', base64Data: oversized.toString('base64') })
+            .expect(400);
+
+        // User B cannot see or delete User A's attachment
+        const listB = await request(app.getHttpServer())
+            .get('/api/v1/attachments')
+            .set('Authorization', `Bearer ${userB.accessToken}`)
+            .expect(200);
+        expect(listB.body.data).toHaveLength(0);
+
+        await request(app.getHttpServer())
+            .delete(`/api/v1/attachments/${uploadOk.body.data.clientUuid}`)
+            .set('Authorization', `Bearer ${userB.accessToken}`)
+            .expect(404);
+    });
 });

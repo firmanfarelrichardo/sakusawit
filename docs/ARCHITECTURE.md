@@ -32,7 +32,7 @@ flowchart TB
 
     subgraph PaaSInfra["Infrastruktur Hosting (Lapisan PaaS Gratis Tanpa Kartu)"]
         NodeHost["Vercel Serverless Functions & Static Edge (Node.js 22)"]
-        CloudDB["Supabase PostgreSQL 17 (eu-west-3, RLS Deny-All) / SQLite (Dev & Test)"]
+        CloudDB["Neon PostgreSQL 17 (ap-southeast-1 Singapore, Auto-Wake) / SQLite (Dev & Test)"]
     end
 
     SharedPkg --> Clients

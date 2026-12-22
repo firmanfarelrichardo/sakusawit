@@ -11,12 +11,13 @@ const EXPECTED_TABLES = [
     'transactions',
     'audit_logs',
     'refresh_tokens',
+    'receipt_attachments',
 ];
 
 async function main() {
     const dbUrl = process.env.DIRECT_URL || process.env.DATABASE_URL;
     if (!dbUrl || !dbUrl.startsWith('postgres')) {
-        console.error('ERROR: Setel DIRECT_URL atau DATABASE_URL PostgreSQL Supabase di apps/api/.env terlebih dahulu.');
+        console.error('ERROR: Setel DIRECT_URL atau DATABASE_URL PostgreSQL produksi (Neon/Supabase) di apps/api/.env terlebih dahulu.');
         process.exit(1);
     }
 

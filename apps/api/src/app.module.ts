@@ -2,6 +2,7 @@ import { Controller, Get, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AttachmentsController } from './attachments/attachments.controller';
 import { AuthModule } from './auth/auth.module';
 import { RolesGuard } from './auth/roles.guard';
 import { EstatesController } from './estates/estates.controller';
@@ -49,6 +50,7 @@ class HealthController {
         SyncController,
         PrivacyController,
         MembersController,
+        AttachmentsController,
     ],
     providers: [
         HarvestRecorderService,

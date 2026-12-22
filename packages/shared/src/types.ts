@@ -26,6 +26,15 @@ export interface WorkspaceMemberDto {
     createdAt: string;
 }
 
+export interface ReceiptAttachmentDto {
+    clientUuid: string;
+    harvestUuid: string | null;
+    storageKey: string;
+    mimeType: 'image/jpeg' | 'image/webp';
+    sizeBytes: number;
+    createdAt: string;
+}
+
 export interface AuthSessionDto {
     accessToken: string;
     refreshToken?: string;

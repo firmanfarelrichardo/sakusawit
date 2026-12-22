@@ -1,8 +1,10 @@
 import { INestApplication } from '@nestjs/common';
+import { json } from 'express';
 import helmet from 'helmet';
 import type { NextFunction, Request, Response } from 'express';
 
 export function configureApp(app: INestApplication): void {
+    app.use(json({ limit: '512kb' }));
     app.setGlobalPrefix('api/v1', { exclude: ['health'] });
 
     const isProd = process.env.NODE_ENV === 'production';
