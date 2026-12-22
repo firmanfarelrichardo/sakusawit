@@ -89,9 +89,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
                         <Sprout className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
-                        <p className="font-bold text-base tracking-tight text-ink truncate">SawitKalkulator</p>
+                        <p className="font-bold text-base tracking-tight text-ink truncate">SAKU</p>
                         <p className="text-xs text-ink-muted truncate">
-                            {workspace ? workspace.name : 'Offline-First Buku Kas'}
+                            {workspace ? workspace.name : 'Sawit · Analisis · Kas · Untung'}
                         </p>
                     </div>
                 </div>
@@ -198,6 +198,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
                             </Link>
                         </div>
                     )}
+
+                    <div className="flex items-center justify-center gap-2 pt-1 text-[11px] text-ink-muted">
+                        <Link to="/privacy-policy" className="hover:text-ink hover:underline">Privasi</Link>
+                        <span>·</span>
+                        <Link to="/terms" className="hover:text-ink hover:underline">Ketentuan</Link>
+                    </div>
                 </div>
             </aside>
 
@@ -210,7 +216,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                             <Sprout className="h-5 w-5" />
                         </div>
                         <div className="min-w-0">
-                            <p className="font-bold text-sm tracking-tight text-ink truncate">SawitKalkulator</p>
+                            <p className="font-bold text-sm tracking-tight text-ink truncate">SAKU</p>
                             <p className="text-[11px] text-ink-muted truncate">{syncPillLabel}</p>
                         </div>
                     </Link>

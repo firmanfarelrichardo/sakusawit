@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import {
     BadRequestException,
     Body,
@@ -15,6 +16,8 @@ import {
     type AuthSessionDto,
     type LoginInput,
     loginSchema,
+    type RefreshTokenInput,
+    refreshTokenSchema,
     type RegisterInput,
     registerSchema,
 } from '@sawit/shared';
@@ -88,9 +91,11 @@ export class AuthController {
             sub: user.id,
             email: user.email,
         });
+        const refreshToken = await this.issueRefreshToken(user.id, workspace.id);
 
         return {
             accessToken,
+            refreshToken,
             user: serializeUser(user),
             workspace: serializeWorkspace(workspace),
         };
@@ -128,10 +133,95 @@ export class AuthController {
             sub: user.id,
             email: user.email,
         });
+        const refreshToken = await this.issueRefreshToken(user.id, workspace.id);
 
         return {
             accessToken,
+            refreshToken,
             user: serializeUser(user),
+            workspace: serializeWorkspace(workspace),
+        };
+    }
+
+    @Post('refresh')
+    @HttpCode(200)
+    @Throttle({ default: { limit: 30, ttl: 60000 } })
+    async refresh(
+        @Body(new ZodValidationPipe(refreshTokenSchema)) body: RefreshTokenInput,
+        @Req() req: Request,
+    ): Promise<AuthSessionDto> {
+        const tokenHash = this.hashRefreshToken(body.refreshToken);
+        const existing = await this.prisma.refreshToken.findUnique({
+            where: { tokenHash },
+            include: { user: true },
+        });
+
+        if (!existing) {
+            throw new UnauthorizedException('Refresh token tidak valid.');
+        }
+
+        if (existing.revokedAt) {
+            // Reuse detection: revoke all active sessions for this user
+            await this.prisma.refreshToken.updateMany({
+                where: { userId: existing.userId, revokedAt: null },
+                data: { revokedAt: new Date() },
+            });
+            await this.auditLogger.log({
+                action: 'auth.refresh_token_reuse_detected',
+                actorUserId: existing.userId,
+                workspaceId: existing.workspaceId,
+                resourceType: 'user',
+                resourceId: existing.userId,
+                ipAddress: req.ip ?? null,
+            });
+            throw new UnauthorizedException('Sesi telah dicabut karena terdeteksi penggunaan ulang token.');
+        }
+
+        if (existing.expiresAt.getTime() <= Date.now()) {
+            throw new UnauthorizedException('Sesi telah kedaluwarsa. Silakan masuk kembali.');
+        }
+
+        const workspace = await this.provisioning.provisionForUser(existing.user);
+        const nextRawToken = randomBytes(32).toString('hex');
+        const nextTokenHash = this.hashRefreshToken(nextRawToken);
+        const nextExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+        await this.prisma.$transaction([
+            this.prisma.refreshToken.update({
+                where: { id: existing.id },
+                data: {
+                    revokedAt: new Date(),
+                    replacedByTokenHash: nextTokenHash,
+                },
+            }),
+            this.prisma.refreshToken.create({
+                data: {
+                    userId: existing.userId,
+                    workspaceId: workspace.id,
+                    tokenHash: nextTokenHash,
+                    expiresAt: nextExpiresAt,
+                },
+            }),
+        ]);
+
+        await this.auditLogger.log({
+            action: 'auth.token_refreshed',
+            actorUserId: existing.userId,
+            workspaceId: workspace.id,
+            resourceType: 'user',
+            resourceId: existing.userId,
+            ipAddress: req.ip ?? null,
+        });
+
+        const accessToken = await this.jwtService.signAsync({
+            sub: existing.user.id,
+            email: existing.user.email,
+        });
+
+        return {
+            accessToken,
+            refreshToken: nextRawToken,
+            user: serializeUser(existing.user),
             workspace: serializeWorkspace(workspace),
         };
     }
@@ -149,6 +239,10 @@ export class AuthController {
     @HttpCode(200)
     @UseGuards(JwtAuthGuard)
     async logout(@CurrentAuth() auth: AuthContextPayload, @Req() req: Request) {
+        await this.prisma.refreshToken.updateMany({
+            where: { userId: auth.user.id, revokedAt: null },
+            data: { revokedAt: new Date() },
+        });
         await this.auditLogger.log({
             action: 'auth.logout',
             actorUserId: auth.user.id,
@@ -158,5 +252,19 @@ export class AuthController {
             ipAddress: req.ip ?? null,
         });
         return { ok: true };
+    }
+
+    private hashRefreshToken(rawToken: string): string {
+        return createHash('sha256').update(rawToken).digest('hex');
+    }
+
+    private async issueRefreshToken(userId: number, workspaceId: number): Promise<string> {
+        const rawToken = randomBytes(32).toString('hex');
+        const tokenHash = this.hashRefreshToken(rawToken);
+        const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+        await this.prisma.refreshToken.create({
+            data: { userId, workspaceId, tokenHash, expiresAt },
+        });
+        return rawToken;
     }
 }

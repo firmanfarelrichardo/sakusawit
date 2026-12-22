@@ -9,6 +9,7 @@ import {
     getCachedSession,
     getStoredToken,
     setCachedSession,
+    setStoredRefreshToken,
     setStoredToken,
 } from '@/lib/apiClient';
 import { refreshPublicPricesFromCloud, runDeltaSync } from '@/sync/syncEngine';
@@ -163,6 +164,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const applySession = useCallback(
         async (session: AuthSessionDto, flashMessage?: string) => {
             await setStoredToken(session.accessToken);
+            if (session.refreshToken) {
+                await setStoredRefreshToken(session.refreshToken);
+            }
             await setCachedSession({ user: session.user, workspace: session.workspace });
             // Clear cursor so first sync after login pulls full account state + pushes local guest data
             await localDb.syncMeta.delete('last_synced_at');
@@ -190,6 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
         }
         await setStoredToken(null);
+        await setStoredRefreshToken(null);
         await setCachedSession(null);
         await localDb.syncMeta.delete('last_synced_at');
         setAccessToken(null);

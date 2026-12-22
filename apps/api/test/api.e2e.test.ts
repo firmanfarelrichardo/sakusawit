@@ -503,4 +503,45 @@ describe('SawitKalkulator NestJS API E2E (Security, Multi-Tenant, Atomic Ledger,
         expect(deletedUser).toBeNull();
         expect(deletedWs).toBeNull();
     });
+
+    it('rotates refresh tokens, revokes all sessions on revoked-token reuse, and revokes on logout', async () => {
+        const reg = await registerUser('refresh@sawit.test', 'Petani Refresh', 'PasswordKuat123!');
+        expect(typeof reg.refreshToken).toBe('string');
+
+        // Rotate refresh token once
+        const rotated = await request(app.getHttpServer())
+            .post('/api/v1/auth/refresh')
+            .send({ refreshToken: reg.refreshToken })
+            .expect(200);
+        expect(rotated.body.accessToken).toBeTruthy();
+        expect(rotated.body.refreshToken).toBeTruthy();
+        expect(rotated.body.refreshToken).not.toBe(reg.refreshToken);
+
+        // Reusing the old revoked refresh token must fail AND revoke the rotated token too
+        await request(app.getHttpServer())
+            .post('/api/v1/auth/refresh')
+            .send({ refreshToken: reg.refreshToken })
+            .expect(401);
+
+        await request(app.getHttpServer())
+            .post('/api/v1/auth/refresh')
+            .send({ refreshToken: rotated.body.refreshToken })
+            .expect(401);
+
+        // Fresh login then logout revokes the new refresh token
+        const relogin = await request(app.getHttpServer())
+            .post('/api/v1/auth/login')
+            .send({ email: 'refresh@sawit.test', password: 'PasswordKuat123!' })
+            .expect(200);
+
+        await request(app.getHttpServer())
+            .post('/api/v1/auth/logout')
+            .set('Authorization', `Bearer ${relogin.body.accessToken}`)
+            .expect(200);
+
+        await request(app.getHttpServer())
+            .post('/api/v1/auth/refresh')
+            .send({ refreshToken: relogin.body.refreshToken })
+            .expect(401);
+    });
 });

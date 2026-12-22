@@ -198,6 +198,12 @@ export default function RegisterPage() {
                             Masuk di sini
                         </Link>
                     </p>
+                    <p className="text-center text-xs text-ink-muted">
+                        Dengan mendaftar, Anda menyetujui{' '}
+                        <Link to="/privacy-policy" className="font-semibold text-palm hover:underline">Kebijakan Privasi</Link>
+                        {' & '}
+                        <Link to="/terms" className="font-semibold text-palm hover:underline">Ketentuan Layanan</Link>.
+                    </p>
                 </div>
             </div>
         </div>

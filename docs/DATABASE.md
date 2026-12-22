@@ -1,4 +1,4 @@
-# Desain Database — SawitKalkulator (Prisma Cloud DB + Dexie IndexedDB Local DB)
+# Desain Database — SAKU (Sawit, Analisis, Kas, Untung) (Prisma Cloud DB + Dexie IndexedDB Local DB)
 
 > **Stack Resmi (ADR-002 — Locked):** Cloud Database dikelola melalui **Prisma 6 ORM** di **NestJS 11** (SQLite untuk dev/test lokal tanpa konfigurasi, **PostgreSQL 17** direkomendasikan untuk produksi PaaS) dan Local Offline Database menggunakan **Dexie.js 4 (IndexedDB)** di Web/PWA & Android `.apk` Capacitor.
 
