@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, NotFoundException, Param, Post, Req, Use
 import { type HarvestInput, harvestInputSchema } from '@sawit/shared';
 import type { Request } from 'express';
 import { type AuthContextPayload, CurrentAuth, JwtAuthGuard } from '../auth/jwt.strategy';
+import { Roles, RolesGuard } from '../auth/roles.guard';
 import { AuditLoggerService } from '../common/audit-logger.service';
 import { serializeHarvest } from '../common/serializers';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -9,7 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { HarvestRecorderService } from './harvest-recorder.service';
 
 @Controller('harvests')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class HarvestsController {
     constructor(
         private readonly prisma: PrismaService,
@@ -38,6 +39,7 @@ export class HarvestsController {
     }
 
     @Delete(':clientUuid')
+    @Roles('owner', 'manager')
     async remove(
         @CurrentAuth() auth: AuthContextPayload,
         @Param('clientUuid') clientUuid: string,

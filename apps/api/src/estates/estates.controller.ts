@@ -2,13 +2,14 @@ import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, 
 import { type EstateInput, estateInputSchema, generateUuid } from '@sawit/shared';
 import type { Request } from 'express';
 import { type AuthContextPayload, CurrentAuth, JwtAuthGuard } from '../auth/jwt.strategy';
+import { Roles, RolesGuard } from '../auth/roles.guard';
 import { AuditLoggerService } from '../common/audit-logger.service';
 import { serializeEstate } from '../common/serializers';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('estates')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class EstatesController {
     constructor(
         private readonly prisma: PrismaService,
@@ -25,6 +26,7 @@ export class EstatesController {
     }
 
     @Post()
+    @Roles('owner', 'manager')
     async create(
         @CurrentAuth() auth: AuthContextPayload,
         @Body(new ZodValidationPipe(estateInputSchema)) body: EstateInput,
@@ -61,6 +63,7 @@ export class EstatesController {
     }
 
     @Put(':clientUuid')
+    @Roles('owner', 'manager')
     async update(
         @CurrentAuth() auth: AuthContextPayload,
         @Param('clientUuid') clientUuid: string,
@@ -88,6 +91,7 @@ export class EstatesController {
     }
 
     @Delete(':clientUuid')
+    @Roles('owner')
     async remove(
         @CurrentAuth() auth: AuthContextPayload,
         @Param('clientUuid') clientUuid: string,

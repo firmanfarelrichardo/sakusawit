@@ -6,6 +6,7 @@ import {
 } from '@sawit/shared';
 import type { Request, Response } from 'express';
 import { type AuthContextPayload, CurrentAuth, JwtAuthGuard } from '../auth/jwt.strategy';
+import { Roles, RolesGuard } from '../auth/roles.guard';
 import { AuditLoggerService } from '../common/audit-logger.service';
 import { verifyPassword } from '../common/password.util';
 import {
@@ -20,7 +21,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('settings')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class PrivacyController {
     constructor(
         private readonly prisma: PrismaService,
@@ -28,6 +29,7 @@ export class PrivacyController {
     ) {}
 
     @Put('profile')
+    @Roles('owner')
     async updateProfile(
         @CurrentAuth() auth: AuthContextPayload,
         @Body(new ZodValidationPipe(updateProfileSchema)) body: UpdateProfileInput,
@@ -119,6 +121,7 @@ export class PrivacyController {
     }
 
     @Delete('account')
+    @Roles('owner')
     async deleteAccount(
         @CurrentAuth() auth: AuthContextPayload,
         @Body(new ZodValidationPipe(deleteAccountSchema)) body: { password: string },

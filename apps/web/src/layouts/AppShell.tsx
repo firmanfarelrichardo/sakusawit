@@ -61,11 +61,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
         navigate('/');
     };
 
+    const isForeman = workspace?.role === 'foreman';
     const navItems = [
         { to: '/', label: 'Kalkulator', icon: Calculator },
         { to: '/transactions', label: 'Buku Kas', icon: Wallet },
         { to: '/estates', label: 'Kebun', icon: MapPin },
-        { to: '/reports', label: 'Laporan', icon: BarChart3 },
+        ...(isForeman ? [] : [{ to: '/reports', label: 'Laporan', icon: BarChart3 }]),
     ];
 
     const isActive = (path: string) => (path === '/' ? location.pathname === '/' : location.pathname.startsWith(path));

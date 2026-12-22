@@ -5,12 +5,25 @@ export interface AuthUserDto {
     phone: string | null;
 }
 
+export type WorkspaceRole = 'owner' | 'manager' | 'foreman';
+
 export interface WorkspaceDto {
     id: number;
     clientUuid: string;
     name: string;
     planTier: string;
     defaultRegion: string | null;
+    role?: WorkspaceRole;
+}
+
+export interface WorkspaceMemberDto {
+    id: number;
+    userId: number;
+    name: string;
+    email: string;
+    phone: string | null;
+    role: WorkspaceRole;
+    createdAt: string;
 }
 
 export interface AuthSessionDto {

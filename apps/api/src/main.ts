@@ -12,8 +12,9 @@ async function bootstrap() {
     configureApp(app);
 
     const port = Number(process.env.PORT || 3001);
-    await app.listen(port, '127.0.0.1');
-    console.log(`SAKU NestJS API listening on http://127.0.0.1:${port}/api/v1`);
+    const host = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
+    await app.listen(port, host);
+    console.log(`SAKU NestJS API listening on http://${host}:${port}/api/v1`);
 }
 
 bootstrap().catch((err) => {

@@ -15,6 +15,7 @@ import type {
     TransactionCategoryDto,
     TransactionDto,
     WorkspaceDto,
+    WorkspaceRole,
 } from '@sawit/shared';
 
 export function serializeUser(user: User): AuthUserDto {
@@ -26,13 +27,14 @@ export function serializeUser(user: User): AuthUserDto {
     };
 }
 
-export function serializeWorkspace(ws: Workspace): WorkspaceDto {
+export function serializeWorkspace(ws: Workspace, role?: WorkspaceRole): WorkspaceDto {
     return {
         id: ws.id,
         clientUuid: ws.clientUuid,
         name: ws.name,
         planTier: ws.planTier,
         defaultRegion: ws.defaultRegion,
+        ...(role ? { role } : {}),
     };
 }
 

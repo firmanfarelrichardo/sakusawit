@@ -3,9 +3,11 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
+import { RolesGuard } from './auth/roles.guard';
 import { EstatesController } from './estates/estates.controller';
 import { HarvestRecorderService } from './harvests/harvest-recorder.service';
 import { HarvestsController } from './harvests/harvests.controller';
+import { MembersController } from './members/members.controller';
 import { PriceReferencesController, PublicPricesController } from './prices/prices.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { PrivacyController } from './privacy/privacy.controller';
@@ -46,9 +48,11 @@ class HealthController {
         PriceReferencesController,
         SyncController,
         PrivacyController,
+        MembersController,
     ],
     providers: [
         HarvestRecorderService,
+        RolesGuard,
         {
             provide: APP_GUARD,
             useClass: ThrottlerGuard,

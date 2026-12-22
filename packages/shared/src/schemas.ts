@@ -30,6 +30,18 @@ export const deleteAccountSchema = z.object({
     password: z.string().min(1, 'Kata sandi wajib diisi'),
 });
 
+export const inviteMemberSchema = z.object({
+    email: z.string().trim().toLowerCase().email('Email tidak valid').max(150),
+    name: z.string().trim().min(2, 'Nama minimal 2 karakter').max(100).optional(),
+    phone: z.string().trim().max(30).optional().nullable().or(z.literal('')),
+    password: z.string().min(8, 'Kata sandi minimal 8 karakter').max(128).optional(),
+    role: z.enum(['manager', 'foreman']),
+});
+
+export const updateMemberRoleSchema = z.object({
+    role: z.enum(['manager', 'foreman']),
+});
+
 export const estateInputSchema = z.object({
     clientUuid: z.string().uuid().optional(),
     name: z.string().trim().min(1, 'Nama kebun wajib diisi').max(120),
@@ -120,6 +132,8 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type InviteMemberInput = z.infer<typeof inviteMemberSchema>;
+export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>;
 export type EstateInput = z.infer<typeof estateInputSchema>;
 export type HarvestInput = z.infer<typeof harvestInputSchema>;
 export type TransactionInput = z.infer<typeof transactionInputSchema>;

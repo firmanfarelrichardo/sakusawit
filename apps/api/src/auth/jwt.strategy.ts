@@ -1,13 +1,22 @@
-import { createParamDecorator, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+    createParamDecorator,
+    ExecutionContext,
+    ForbiddenException,
+    Injectable,
+    UnauthorizedException,
+} from '@nestjs/common';
 import { AuthGuard, PassportStrategy } from '@nestjs/passport';
 import { User, Workspace } from '@prisma/client';
+import type { WorkspaceRole } from '@sawit/shared';
+import type { Request } from 'express';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { PrismaService } from '../prisma/prisma.service';
 import { WorkspaceProvisioningService } from '../common/workspace-provisioning.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 export interface AuthContextPayload {
     user: User;
     workspace: Workspace;
+    role: WorkspaceRole;
 }
 
 interface JwtPayload {
@@ -34,10 +43,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
             ignoreExpiration: false,
             secretOrKey: requireJwtSecret(),
             algorithms: ['HS256'],
+            passReqToCallback: true,
         });
     }
 
-    async validate(payload: JwtPayload): Promise<AuthContextPayload> {
+    async validate(req: Request, payload: JwtPayload): Promise<AuthContextPayload> {
         if (!payload?.sub) {
             throw new UnauthorizedException('Token autentikasi tidak valid.');
         }
@@ -47,8 +57,41 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
             throw new UnauthorizedException('Pengguna tidak ditemukan.');
         }
 
+        const requestedWorkspaceUuid = req.header('x-workspace-id')?.trim();
+        if (requestedWorkspaceUuid) {
+            const membership = await this.prisma.workspaceMember.findFirst({
+                where: {
+                    userId: user.id,
+                    workspace: { clientUuid: requestedWorkspaceUuid },
+                },
+                include: { workspace: true },
+            });
+            if (!membership) {
+                throw new ForbiddenException('Anda bukan anggota workspace yang diminta.');
+            }
+            return {
+                user,
+                workspace: membership.workspace,
+                role: (membership.workspace.ownerUserId === user.id
+                    ? 'owner'
+                    : membership.role) as WorkspaceRole,
+            };
+        }
+
         const workspace = await this.provisioning.provisionForUser(user);
-        return { user, workspace };
+        const membership = await this.prisma.workspaceMember.findUnique({
+            where: {
+                workspaceId_userId: {
+                    workspaceId: workspace.id,
+                    userId: user.id,
+                },
+            },
+        });
+        const role = (
+            workspace.ownerUserId === user.id ? 'owner' : (membership?.role ?? 'foreman')
+        ) as WorkspaceRole;
+
+        return { user, workspace, role };
     }
 }
 

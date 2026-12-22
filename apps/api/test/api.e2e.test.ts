@@ -544,4 +544,113 @@ describe('SawitKalkulator NestJS API E2E (Security, Multi-Tenant, Atomic Ledger,
             .send({ refreshToken: relogin.body.refreshToken })
             .expect(401);
     });
+
+    it('enforces multi-role RBAC: Owner invites Foreman, Foreman records harvest/expense but gets 403 on profit reports, income, estate delete, and account delete', async () => {
+        const owner = await registerUser('owner-rbac@sawit.test', 'Pemilik Kebun', 'OwnerPass123!');
+
+        // Owner invites new Foreman account into workspace
+        const inviteRes = await request(app.getHttpServer())
+            .post('/api/v1/members')
+            .set('Authorization', `Bearer ${owner.accessToken}`)
+            .send({
+                email: 'mandor-rbac@sawit.test',
+                name: 'Pak Mandor',
+                password: 'MandorPass123!',
+                role: 'foreman',
+            })
+            .expect(201);
+        expect(inviteRes.body.data.role).toBe('foreman');
+
+        // Foreman logs in and gets workspace with role=foreman
+        const foremanLogin = await request(app.getHttpServer())
+            .post('/api/v1/auth/login')
+            .send({ email: 'mandor-rbac@sawit.test', password: 'MandorPass123!' })
+            .expect(200);
+        expect(foremanLogin.body.workspace.id).toBe(owner.workspace.id);
+        expect(foremanLogin.body.workspace.role).toBe('foreman');
+        const foremanToken = foremanLogin.body.accessToken as string;
+
+        // Foreman CAN list estates, record harvest, and record field expense
+        const estatesRes = await request(app.getHttpServer())
+            .get('/api/v1/estates')
+            .set('Authorization', `Bearer ${foremanToken}`)
+            .expect(200);
+        const estateUuid = estatesRes.body.data[0].clientUuid as string;
+
+        await request(app.getHttpServer())
+            .post('/api/v1/harvests')
+            .set('Authorization', `Bearer ${foremanToken}`)
+            .send({
+                estateUuid,
+                harvestDate: '2026-12-22',
+                grossWeightKg: 800,
+                pricePerKg: 2700,
+                idempotencyKey: `mandor-harvest-${Date.now()}`,
+            })
+            .expect(201);
+
+        await request(app.getHttpServer())
+            .post('/api/v1/transactions')
+            .set('Authorization', `Bearer ${foremanToken}`)
+            .send({
+                estateUuid,
+                categorySlug: 'pupuk',
+                type: 'expense',
+                amountIdr: 250000,
+                transactionDate: '2026-12-22',
+                description: 'Beli pupuk lapangan',
+            })
+            .expect(201);
+
+        // Foreman MUST get 403 on profit reports, CSV export, manual income, estate delete, member invite, and account delete
+        await request(app.getHttpServer())
+            .get('/api/v1/reports/summary')
+            .set('Authorization', `Bearer ${foremanToken}`)
+            .expect(403);
+
+        await request(app.getHttpServer())
+            .get('/api/v1/reports/export.csv')
+            .set('Authorization', `Bearer ${foremanToken}`)
+            .expect(403);
+
+        await request(app.getHttpServer())
+            .post('/api/v1/transactions')
+            .set('Authorization', `Bearer ${foremanToken}`)
+            .send({
+                estateUuid,
+                categorySlug: 'penjualan-tbs',
+                type: 'income',
+                amountIdr: 1000000,
+                transactionDate: '2026-12-22',
+            })
+            .expect(403);
+
+        await request(app.getHttpServer())
+            .delete(`/api/v1/estates/${estateUuid}`)
+            .set('Authorization', `Bearer ${foremanToken}`)
+            .expect(403);
+
+        await request(app.getHttpServer())
+            .post('/api/v1/members')
+            .set('Authorization', `Bearer ${foremanToken}`)
+            .send({ email: 'lain@sawit.test', name: 'Lain', password: 'Password123!', role: 'foreman' })
+            .expect(403);
+
+        await request(app.getHttpServer())
+            .delete('/api/v1/settings/account')
+            .set('Authorization', `Bearer ${foremanToken}`)
+            .send({ password: 'MandorPass123!' })
+            .expect(403);
+
+        // Owner CAN still view reports & remove Foreman
+        await request(app.getHttpServer())
+            .get('/api/v1/reports/summary')
+            .set('Authorization', `Bearer ${owner.accessToken}`)
+            .expect(200);
+
+        await request(app.getHttpServer())
+            .delete(`/api/v1/members/${inviteRes.body.data.id}`)
+            .set('Authorization', `Bearer ${owner.accessToken}`)
+            .expect(200);
+    });
 });

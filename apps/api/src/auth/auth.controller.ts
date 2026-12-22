@@ -20,6 +20,7 @@ import {
     refreshTokenSchema,
     type RegisterInput,
     registerSchema,
+    type WorkspaceRole,
 } from '@sawit/shared';
 import type { Request } from 'express';
 import { AuditLoggerService } from '../common/audit-logger.service';
@@ -97,7 +98,7 @@ export class AuthController {
             accessToken,
             refreshToken,
             user: serializeUser(user),
-            workspace: serializeWorkspace(workspace),
+            workspace: serializeWorkspace(workspace, 'owner'),
         };
     }
 
@@ -119,6 +120,7 @@ export class AuthController {
         }
 
         const workspace = await this.provisioning.provisionForUser(user);
+        const role = await this.resolveRole(workspace.id, workspace.ownerUserId, user.id);
 
         await this.auditLogger.log({
             action: 'auth.login',
@@ -139,7 +141,7 @@ export class AuthController {
             accessToken,
             refreshToken,
             user: serializeUser(user),
-            workspace: serializeWorkspace(workspace),
+            workspace: serializeWorkspace(workspace, role),
         };
     }
 
@@ -218,11 +220,12 @@ export class AuthController {
             email: existing.user.email,
         });
 
+        const role = await this.resolveRole(workspace.id, workspace.ownerUserId, existing.user.id);
         return {
             accessToken,
             refreshToken: nextRawToken,
             user: serializeUser(existing.user),
-            workspace: serializeWorkspace(workspace),
+            workspace: serializeWorkspace(workspace, role),
         };
     }
 
@@ -231,7 +234,7 @@ export class AuthController {
     me(@CurrentAuth() auth: AuthContextPayload) {
         return {
             user: serializeUser(auth.user),
-            workspace: serializeWorkspace(auth.workspace),
+            workspace: serializeWorkspace(auth.workspace, auth.role),
         };
     }
 
@@ -252,6 +255,18 @@ export class AuthController {
             ipAddress: req.ip ?? null,
         });
         return { ok: true };
+    }
+
+    private async resolveRole(
+        workspaceId: number,
+        ownerUserId: number,
+        userId: number,
+    ): Promise<WorkspaceRole> {
+        if (ownerUserId === userId) return 'owner';
+        const m = await this.prisma.workspaceMember.findUnique({
+            where: { workspaceId_userId: { workspaceId, userId } },
+        });
+        return (m?.role ?? 'foreman') as WorkspaceRole;
     }
 
     private hashRefreshToken(rawToken: string): string {

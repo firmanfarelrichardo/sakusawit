@@ -1,6 +1,6 @@
-import type { AuthUserDto, WorkspaceDto } from '@sawit/shared';
+import type { AuthUserDto, WorkspaceDto, WorkspaceMemberDto } from '@sawit/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Cloud, Download, LogIn, LogOut, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
+import { Cloud, Download, LogIn, LogOut, RefreshCw, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
@@ -42,6 +42,68 @@ export default function SettingsPage() {
     const [deletePassword, setDeletePassword] = useState('');
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const [deleting, setDeleting] = useState(false);
+
+    const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
+    const [inviteName, setInviteName] = useState('');
+    const [inviteEmail, setInviteEmail] = useState('');
+    const [invitePassword, setInvitePassword] = useState('');
+    const [inviteRole, setInviteRole] = useState<'foreman' | 'manager'>('foreman');
+    const [inviting, setInviting] = useState(false);
+
+    const isOwner = !workspace?.role || workspace.role === 'owner';
+
+    const loadMembers = async (token: string) => {
+        try {
+            const res = await apiRequest<{ data: WorkspaceMemberDto[] }>('/members', { token });
+            setMembers(res.data);
+        } catch {
+            // Non-owner or offline
+        }
+    };
+
+    useEffect(() => {
+        if (accessToken && isOnline && isOwner) {
+            void loadMembers(accessToken);
+        }
+    }, [accessToken, isOnline, isOwner]);
+
+    const handleInviteMember = async (e: FormEvent) => {
+        e.preventDefault();
+        if (!accessToken) return;
+        setInviting(true);
+        try {
+            await apiRequest('/members', {
+                method: 'POST',
+                token: accessToken,
+                body: {
+                    email: inviteEmail,
+                    name: inviteName || undefined,
+                    password: invitePassword || undefined,
+                    role: inviteRole,
+                },
+            });
+            setInviteName('');
+            setInviteEmail('');
+            setInvitePassword('');
+            showFlash('success', 'Anggota tim berhasil ditambahkan ke workspace.');
+            await loadMembers(accessToken);
+        } catch (err) {
+            showFlash('error', err instanceof ApiError ? err.message : 'Gagal mengundang anggota.');
+        } finally {
+            setInviting(false);
+        }
+    };
+
+    const handleRemoveMember = async (memberId: number) => {
+        if (!accessToken) return;
+        try {
+            await apiRequest(`/members/${memberId}`, { method: 'DELETE', token: accessToken });
+            showFlash('success', 'Anggota tim dihapus dari workspace.');
+            await loadMembers(accessToken);
+        } catch (err) {
+            showFlash('error', err instanceof ApiError ? err.message : 'Gagal menghapus anggota.');
+        }
+    };
 
     useEffect(() => {
         if (user) {
@@ -246,6 +308,92 @@ export default function SettingsPage() {
                             </button>
                         </div>
                     </form>
+                )}
+
+                {/* Team & Multi-Role Foreman Management (Owner only) */}
+                {user && isOwner && (
+                    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6 space-y-5">
+                        <div className="flex items-start gap-3">
+                            <Users className="h-5 w-5 text-palm mt-0.5 shrink-0" />
+                            <div className="space-y-1 min-w-0">
+                                <h2 className="text-base font-bold text-ink">Tim Kebun & Peran (Pemilik / Manajer / Mandor)</h2>
+                                <p className="text-xs text-ink-muted leading-relaxed">
+                                    Tambahkan Mandor untuk mencatat panen dan pengeluaran lapangan tanpa dapat melihat laporan laba/rugi atau menghapus kebun.
+                                </p>
+                            </div>
+                        </div>
+
+                        <form onSubmit={(e) => void handleInviteMember(e)} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input
+                                type="email"
+                                required
+                                value={inviteEmail}
+                                onChange={(e) => setInviteEmail(e.target.value)}
+                                placeholder="Email anggota / mandor"
+                                className="h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm"
+                            />
+                            <select
+                                value={inviteRole}
+                                onChange={(e) => setInviteRole(e.target.value as 'foreman' | 'manager')}
+                                className="h-11 rounded-xl border border-line bg-canvas px-3 text-sm"
+                            >
+                                <option value="foreman">Mandor (Input Panen & Pengeluaran)</option>
+                                <option value="manager">Manajer (Kelola Kebun & Laporan)</option>
+                            </select>
+                            <input
+                                type="text"
+                                value={inviteName}
+                                onChange={(e) => setInviteName(e.target.value)}
+                                placeholder="Nama (wajib jika akun baru)"
+                                className="h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm"
+                            />
+                            <input
+                                type="password"
+                                minLength={8}
+                                value={invitePassword}
+                                onChange={(e) => setInvitePassword(e.target.value)}
+                                placeholder="Kata sandi awal (akun baru)"
+                                className="h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm"
+                            />
+                            <div className="sm:col-span-2 flex justify-end">
+                                <button
+                                    type="submit"
+                                    disabled={inviting || !isOnline}
+                                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-palm px-5 text-sm font-bold text-white hover:bg-palm-hover disabled:opacity-50 cursor-pointer"
+                                >
+                                    <UserPlus className="h-4 w-4" />
+                                    {inviting ? 'Menambahkan...' : 'Undang Anggota'}
+                                </button>
+                            </div>
+                        </form>
+
+                        {members.length > 0 && (
+                            <div className="divide-y divide-line border-t border-line pt-2">
+                                {members.map((m) => (
+                                    <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                                        <div className="min-w-0">
+                                            <p className="font-semibold text-ink truncate">{m.name}</p>
+                                            <p className="text-xs text-ink-muted truncate">{m.email}</p>
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <span className="rounded-full bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink capitalize">
+                                                {m.role === 'owner' ? 'Pemilik' : m.role === 'manager' ? 'Manajer' : 'Mandor'}
+                                            </span>
+                                            {m.role !== 'owner' && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => void handleRemoveMember(m.id)}
+                                                    className="inline-flex h-9 items-center rounded-lg border border-danger/30 px-2.5 text-xs font-semibold text-danger hover:bg-danger-soft cursor-pointer"
+                                                >
+                                                    Hapus
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </section>
                 )}
 
                 {/* UU PDP Data Controls */}
