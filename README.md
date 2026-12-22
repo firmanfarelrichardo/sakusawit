@@ -25,6 +25,7 @@ Seluruh kode menggunakan **1 bahasa tunggal (TypeScript)** melalui `npm workspac
 | [docs/DATABASE.md](docs/DATABASE.md) | ERD Multi-Tenant Cloud (Prisma PostgreSQL/SQLite), aturan presisi `BigInt`/`Decimal`, dan skema lokal Dexie.js (IndexedDB) |
 | [docs/TASKS.md](docs/TASKS.md) | Breakdown pekerjaan lengkap dalam format Git branch standar developer beserta status, deskripsi, & Definition of Done |
 | [docs/AGENTS.md](docs/AGENTS.md) | Kontrak & pedoman wajib bagi developer / AI coding agent pada repositori ini |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Panduan deployment produksi dari 0 hingga selesai (Vercel + Neon PostgreSQL + Android `.apk`) |
 
 ---
 

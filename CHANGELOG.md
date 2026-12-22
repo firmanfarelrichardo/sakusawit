@@ -1,6 +1,6 @@
-# Changelog — SawitKalkulator
+# Changelog — SAKU (Sawit, Analisis, Kas, Untung)
 
-Seluruh perubahan penting proyek **SawitKalkulator** dicatat pada berkas ini.
+Seluruh perubahan penting proyek **SAKU (Sawit, Analisis, Kas, Untung)** dicatat pada berkas ini.
 
 ## [1.0.0] — 2026-12-22
 

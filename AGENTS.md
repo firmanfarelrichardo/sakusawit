@@ -1,8 +1,8 @@
 ---
-description: ADR-002 NestJS TypeScript Monorepo invariants, Prisma/Decimal.js rules, multi-tenant security, and verification commands for SawitKalkulator.
+description: ADR-002 NestJS TypeScript Monorepo invariants, Prisma/Decimal.js rules, multi-tenant security, and verification commands for SAKU (Sawit, Analisis, Kas, Untung).
 ---
 
-# SawitKalkulator Workspace Rules (ADR-002)
+# SAKU (Sawit, Analisis, Kas, Untung) Workspace Rules (ADR-002)
 
 ## 1. Official Architecture & Source of Truth
 - **Stack:** Full-Stack TypeScript Monorepo (`npm workspaces`): `@sawit/shared` (Decimal.js + Zod) + `@sawit/api` (NestJS 11 + Prisma 6 + JWT HS256 + scrypt) + `@sawit/web` (React 19 + Vite 7 + Dexie.js IndexedDB + Capacitor 7 Android `.apk` & PWA).
@@ -17,7 +17,7 @@ description: ADR-002 NestJS TypeScript Monorepo invariants, Prisma/Decimal.js ru
 - **Single Source of Truth:** All TBS & HPP math (`decimal.js` `ROUND_HALF_UP`) and Zod schemas live exclusively in `packages/shared`. Never use raw JS float math for Rupiah; store IDR as `BigInt` and weights as `Decimal`.
 - **Server Authority & Immutable Snapshot:** Recalculate harvest totals server-side via `@sawit/shared`, persist immutable `pricePerKgSnapshot`, wrap harvest + linked ledger writes in `prisma.$transaction`, and enforce unique `(workspaceId, clientUuid)` + `(workspaceId, idempotencyKey)` + `SoftDeletes` (`deletedAt`).
 - **Zero Hardcoded Secrets & Anti-IDOR:** Validate `JWT_SECRET` (`>=32 chars`, fail-closed), pin JWT to `HS256`, verify passwords with `scrypt` + `timingSafeEqual`, and scope every query/export/sync strictly to `workspaceId`.
-- **Isolasi Akun Supabase MCP:** Proyek Supabase SawitKalkulator (`sawitkalkulator`, ref `oadfundrqshszlrayqvf`, akun `firmanfarelrichardo@gmail.com`) dikelola lewat **Prisma CLI** (`db:pg:deploy`, `db:seed`, `db:pg:verify-rls`) dengan `DATABASE_URL`/`DIRECT_URL` di `apps/api/.env`. Jangan menggunakan `supabase_mcp` untuk proyek ini karena MCP terhubung ke akun Supabase lain.
+- **Isolasi Akun Supabase MCP:** Proyek Supabase SAKU (`sawitkalkulator`, ref `oadfundrqshszlrayqvf`, akun `firmanfarelrichardo@gmail.com`) dikelola lewat **Prisma CLI** (`db:pg:deploy`, `db:seed`, `db:pg:verify-rls`) dengan `DATABASE_URL`/`DIRECT_URL` di `apps/api/.env`. Jangan menggunakan `supabase_mcp` untuk proyek ini karena MCP terhubung ke akun Supabase lain.
 
 ## 4. Aturan Git Commit & Pull Request (Wajib Bahasa Indonesia)
 - **Bahasa Wajib:** Seluruh teks pesan **Git commit** (subjek dan body) serta **Pull Request** (judul, deskripsi, ringkasan perubahan, dan hasil verifikasi) **WAJIB ditulis dalam Bahasa Indonesia**.
