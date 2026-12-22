@@ -48,6 +48,7 @@ model Workspace {
   auditLogs          AuditLog[]
   refreshTokens      RefreshToken[]
   receiptAttachments ReceiptAttachment[]
+  paymentEvents      PaymentEvent[]
 
   @@index([ownerUserId], map: "workspaces_owner_user_id_idx")
   @@map("workspaces")
@@ -282,4 +283,21 @@ model ReceiptAttachment {
   @@index([workspaceId], map: "receipt_attachments_workspace_id_idx")
   @@index([harvestRecordId], map: "receipt_attachments_harvest_record_id_idx")
   @@map("receipt_attachments")
+}
+
+model PaymentEvent {
+  id              Int       @id @default(autoincrement())
+  workspaceId     Int       @map("workspace_id")
+  externalEventId String    @unique @map("external_event_id")
+  provider        String
+  targetPlan      String    @map("target_plan")
+  amountIdr       BigInt    @map("amount_idr") @db.BigInt
+  status          String
+  processedAt     DateTime? @map("processed_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId], map: "payment_events_workspace_id_idx")
+  @@map("payment_events")
 }

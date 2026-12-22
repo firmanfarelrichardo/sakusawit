@@ -1,5 +1,5 @@
-import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
-import { type EstateInput, estateInputSchema, generateUuid } from '@sawit/shared';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { type EstateInput, estateInputSchema, generateUuid, getPlanQuota } from '@sawit/shared';
 import type { Request } from 'express';
 import { type AuthContextPayload, CurrentAuth, JwtAuthGuard } from '../auth/jwt.strategy';
 import { Roles, RolesGuard } from '../auth/roles.guard';
@@ -32,6 +32,25 @@ export class EstatesController {
         @Body(new ZodValidationPipe(estateInputSchema)) body: EstateInput,
     ) {
         const clientUuid = body.clientUuid || generateUuid();
+        const existingByUuid = await this.prisma.estate.findUnique({
+            where: {
+                workspaceId_clientUuid: {
+                    workspaceId: auth.workspace.id,
+                    clientUuid,
+                },
+            },
+        });
+        if (!existingByUuid || existingByUuid.deletedAt) {
+            const quota = getPlanQuota(auth.workspace.planTier);
+            const activeCount = await this.prisma.estate.count({
+                where: { workspaceId: auth.workspace.id, deletedAt: null },
+            });
+            if (activeCount >= quota.maxEstates) {
+                throw new ForbiddenException(
+                    `Kuota kebun paket ${quota.label} maksimal ${quota.maxEstates} kebun. Upgrade paket untuk menambah kebun.`,
+                );
+            }
+        }
         const estate = await this.prisma.estate.upsert({
             where: {
                 workspaceId_clientUuid: {

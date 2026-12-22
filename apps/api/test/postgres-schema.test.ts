@@ -27,6 +27,7 @@ const EXPECTED_TABLES = [
     'audit_logs',
     'refresh_tokens',
     'receipt_attachments',
+    'payment_events',
 ];
 
 function readAllMigrationSql(): string {
