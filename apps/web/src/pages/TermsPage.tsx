@@ -1,25 +1,35 @@
 import { ArrowLeft, FileText } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { SakuLogo } from '@/components/SakuLogo';
 
 export default function TermsPage() {
     return (
-        <div className="min-h-[100dvh] bg-canvas text-ink px-4 py-8 sm:py-12">
-            <div className="w-full max-w-3xl mx-auto space-y-6 min-w-0">
-                <Link
-                    to="/"
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink"
-                >
-                    <ArrowLeft className="h-4 w-4" />
-                    Kembali ke SAKU
-                </Link>
+        <div className="min-h-[100dvh] text-ink px-4 py-8 sm:py-12">
+            <div className="animate-page-enter w-full max-w-3xl mx-auto space-y-5 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <Link
+                        to="/"
+                        className="glass-pill inline-flex h-10 items-center gap-2 rounded-full pl-2 pr-4 text-sm font-bold text-ink hover:bg-white/80"
+                    >
+                        <SakuLogo className="h-6 w-6" />
+                        <span className="font-display font-extrabold tracking-tight">SAKU</span>
+                    </Link>
+                    <Link
+                        to="/calculator"
+                        className="btn-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold text-ink-muted hover:text-ink"
+                    >
+                        <ArrowLeft className="h-4 w-4" strokeWidth={1.85} />
+                        Kembali ke Kalkulator
+                    </Link>
+                </div>
 
-                <article className="rounded-2xl border border-line bg-surface p-6 sm:p-8 space-y-6">
-                    <header className="flex items-start gap-3 border-b border-line pb-5">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-palm-soft text-palm shrink-0">
-                            <FileText className="h-6 w-6" />
+                <article className="glass-card-strong rounded-[32px] p-6 sm:p-8 space-y-6">
+                    <header className="flex items-start gap-3.5 border-b border-line pb-5">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-palm-soft text-palm shrink-0">
+                            <FileText className="h-6 w-6" strokeWidth={1.85} />
                         </div>
                         <div className="min-w-0">
-                            <h1 className="text-xl sm:text-2xl font-extrabold text-ink">
+                            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-ink">
                                 Ketentuan Layanan SAKU
                             </h1>
                             <p className="text-xs sm:text-sm text-ink-muted mt-1">
@@ -65,7 +75,7 @@ export default function TermsPage() {
 
                     <footer className="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted">
                         <span>Bantuan: dukungan@sawitkalkulator.id</span>
-                        <Link to="/privacy-policy" className="font-semibold text-palm hover:underline">
+                        <Link to="/privacy-policy" className="font-bold text-palm hover:underline">
                             Baca Kebijakan Privasi
                         </Link>
                     </footer>

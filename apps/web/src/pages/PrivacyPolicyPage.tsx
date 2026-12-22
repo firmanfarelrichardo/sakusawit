@@ -1,25 +1,35 @@
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { SakuLogo } from '@/components/SakuLogo';
 
 export default function PrivacyPolicyPage() {
     return (
-        <div className="min-h-[100dvh] bg-canvas text-ink px-4 py-8 sm:py-12">
-            <div className="w-full max-w-3xl mx-auto space-y-6 min-w-0">
-                <Link
-                    to="/"
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink"
-                >
-                    <ArrowLeft className="h-4 w-4" />
-                    Kembali ke SAKU
-                </Link>
+        <div className="min-h-[100dvh] text-ink px-4 py-8 sm:py-12">
+            <div className="animate-page-enter w-full max-w-3xl mx-auto space-y-5 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <Link
+                        to="/"
+                        className="glass-pill inline-flex h-10 items-center gap-2 rounded-full pl-2 pr-4 text-sm font-bold text-ink hover:bg-white/80"
+                    >
+                        <SakuLogo className="h-6 w-6" />
+                        <span className="font-display font-extrabold tracking-tight">SAKU</span>
+                    </Link>
+                    <Link
+                        to="/calculator"
+                        className="btn-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold text-ink-muted hover:text-ink"
+                    >
+                        <ArrowLeft className="h-4 w-4" strokeWidth={1.85} />
+                        Kembali ke Kalkulator
+                    </Link>
+                </div>
 
-                <article className="rounded-2xl border border-line bg-surface p-6 sm:p-8 space-y-6">
-                    <header className="flex items-start gap-3 border-b border-line pb-5">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-palm-soft text-palm shrink-0">
-                            <ShieldCheck className="h-6 w-6" />
+                <article className="glass-card-strong rounded-[32px] p-6 sm:p-8 space-y-6">
+                    <header className="flex items-start gap-3.5 border-b border-line pb-5">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-palm-soft text-palm shrink-0">
+                            <ShieldCheck className="h-6 w-6" strokeWidth={1.85} />
                         </div>
                         <div className="min-w-0">
-                            <h1 className="text-xl sm:text-2xl font-extrabold text-ink">
+                            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-ink">
                                 Kebijakan Privasi SAKU
                             </h1>
                             <p className="text-xs sm:text-sm text-ink-muted mt-1">
@@ -31,7 +41,7 @@ export default function PrivacyPolicyPage() {
                     <section className="space-y-2 text-sm leading-relaxed text-ink-muted">
                         <h2 className="text-base font-bold text-ink">1. Prinsip Minimisasi & Kendali Data</h2>
                         <p>
-                            SAKU (Sawit, Analisis, Kas, Untung) dirancang dengan pendekatan <strong>Offline-First</strong>. Tanpa masuk akun,
+                            SAKU (Sawit, Analisis, Kas, Untung) dirancang dengan pendekatan <strong className="text-ink">Offline-First</strong>. Tanpa masuk akun,
                             seluruh perhitungan TBS, catatan kebun, dan buku kas Anda disimpan hanya di perangkat Anda
                             sendiri (IndexedDB lokal) dan tidak dikirim ke server mana pun.
                         </p>
@@ -49,8 +59,8 @@ export default function PrivacyPolicyPage() {
                     <section className="space-y-2 text-sm leading-relaxed text-ink-muted">
                         <h2 className="text-base font-bold text-ink">3. Keamanan & Isolasi Multi-Tenant</h2>
                         <p>
-                            Kata sandi di-hash menggunakan <code className="text-xs">scrypt</code> dengan verifikasi
-                            konstan waktu. Seluruh data cloud dipisahkan ketat berdasarkan <code className="text-xs">workspace_id</code>,
+                            Kata sandi di-hash menggunakan <code className="text-xs font-mono text-ink">scrypt</code> dengan verifikasi
+                            konstan waktu. Seluruh data cloud dipisahkan ketat berdasarkan <code className="text-xs font-mono text-ink">workspace_id</code>,
                             dilindungi Row Level Security (RLS) default deny-all di database produksi, dan dikirim melalui
                             enkripsi HTTPS/TLS. Kami tidak pernah menjual data kebun atau data pribadi Anda kepada pihak ketiga.
                         </p>
@@ -59,16 +69,16 @@ export default function PrivacyPolicyPage() {
                     <section className="space-y-2 text-sm leading-relaxed text-ink-muted">
                         <h2 className="text-base font-bold text-ink">4. Hak Subjek Data (UU PDP)</h2>
                         <ul className="list-disc pl-5 space-y-1">
-                            <li><strong>Hak Akses & Portabilitas:</strong> Anda dapat mengunduh seluruh data Anda dalam format JSON kapan saja melalui menu <em>Akun &amp; Sync</em>.</li>
-                            <li><strong>Hak Perbaikan:</strong> Anda dapat memperbarui profil, nama kebun, dan catatan transaksi secara langsung.</li>
-                            <li><strong>Hak Penghapusan:</strong> Anda dapat menghapus akun dan seluruh workspace milik Anda secara permanen dari menu <em>Akun &amp; Sync</em>.</li>
-                            <li><strong>Pemberitahuan Insiden:</strong> Apabila terjadi kegagalan pelindungan data pribadi, kami berkomitmen menyampaikan pemberitahuan tertulis paling lambat 3x24 jam sesuai Pasal 46 UU PDP.</li>
+                            <li><strong className="text-ink">Hak Akses & Portabilitas:</strong> Anda dapat mengunduh seluruh data Anda dalam format JSON kapan saja melalui menu <em>Akun &amp; Sync</em>.</li>
+                            <li><strong className="text-ink">Hak Perbaikan:</strong> Anda dapat memperbarui profil, nama kebun, dan catatan transaksi secara langsung.</li>
+                            <li><strong className="text-ink">Hak Penghapusan:</strong> Anda dapat menghapus akun dan seluruh workspace milik Anda secara permanen dari menu <em>Akun &amp; Sync</em>.</li>
+                            <li><strong className="text-ink">Pemberitahuan Insiden:</strong> Apabila terjadi kegagalan pelindungan data pribadi, kami berkomitmen menyampaikan pemberitahuan tertulis paling lambat 3x24 jam sesuai Pasal 46 UU PDP.</li>
                         </ul>
                     </section>
 
                     <footer className="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted">
                         <span>Kontak Privasi: privasi@sawitkalkulator.id</span>
-                        <Link to="/terms" className="font-semibold text-palm hover:underline">
+                        <Link to="/terms" className="font-bold text-palm hover:underline">
                             Baca Ketentuan Layanan
                         </Link>
                     </footer>
