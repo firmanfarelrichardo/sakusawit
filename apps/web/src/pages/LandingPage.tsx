@@ -72,11 +72,20 @@ export default function LandingPage() {
                         </Link>
                     </div>
 
-                    {/* Full-bleed 3D Hero Artwork (fades naturally to #FFFFFF on the right edge) */}
+                    {/* Full-bleed 3D Hero Artwork with smooth GPU-only floating loop */}
                     <img
                         src="/images/landing-hero-3d.jpg"
                         alt="Tampilan 3D aplikasi SAKU SawitKalkulator untuk perhitungan panen TBS dan buku kas petani sawit"
-                        className="w-full h-full object-cover object-center lg:absolute lg:inset-0 select-none"
+                        className="animate-hero-float w-full h-full object-cover object-center lg:absolute lg:inset-0 select-none"
+                    />
+                    {/* Ambient studio light pulse & diagonal sheen sweep */}
+                    <div
+                        aria-hidden="true"
+                        className="animate-hero-glow pointer-events-none absolute -top-12 right-8 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(220,246,130,0.45)_0%,rgba(16,185,129,0.18)_48%,transparent_72%)] blur-2xl z-10"
+                    />
+                    <div
+                        aria-hidden="true"
+                        className="animate-hero-sheen pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/30 to-transparent z-10"
                     />
                     {/* Soft right-edge white feather on desktop for invisible seam */}
                     <div
