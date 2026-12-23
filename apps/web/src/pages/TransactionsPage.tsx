@@ -2,6 +2,7 @@ import { formatDateId, formatIdr, formatKg, todayIsoDate } from '@sawit/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowDownLeft, ArrowUpRight, Plus, Trash2, Wallet, X } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
+import { CategoryPicker } from '@/components/CategoryPicker';
 import { useAuth } from '@/context/AuthContext';
 import { localDb } from '@/db/localDb';
 import {
@@ -24,9 +25,6 @@ export default function TransactionsPage() {
 
     const [txType, setTxType] = useState<'income' | 'expense'>('expense');
     const [categorySlug, setCategorySlug] = useState('pupuk');
-    const [showNewCategory, setShowNewCategory] = useState(false);
-    const [newCategoryName, setNewCategoryName] = useState('');
-    const [newCategoryGroup, setNewCategoryGroup] = useState('Kategori Pribadi');
     const [estateUuid, setEstateUuid] = useState('');
     const [amountStr, setAmountStr] = useState('');
     const [txDate, setTxDate] = useState(today);
@@ -45,10 +43,6 @@ export default function TransactionsPage() {
                 .filter((c) => c.type === txType)
                 .sort((a, b) => Number(a.isSystemDefault) - Number(b.isSystemDefault) || a.groupName.localeCompare(b.groupName)),
         [categories, txType],
-    );
-    const customCategories = useMemo(
-        () => selectableCategories.filter((c) => !c.isSystemDefault),
-        [selectableCategories],
     );
 
     const transactions = useMemo(
@@ -87,13 +81,12 @@ export default function TransactionsPage() {
 
     const handleTypeSwitch = (next: 'income' | 'expense') => {
         setTxType(next);
-        setShowNewCategory(false);
         const first = categories.find((c) => c.type === next);
         if (first) setCategorySlug(first.slug);
     };
 
-    const handleCreateCategory = async () => {
-        const trimmed = newCategoryName.trim();
+    const handleCreateCategory = async (input: { name: string; groupName: string }) => {
+        const trimmed = input.name.trim();
         if (trimmed.length < 2) {
             showFlash('error', 'Nama kategori minimal 2 karakter.');
             return;
@@ -101,11 +94,9 @@ export default function TransactionsPage() {
         const created = await createCategoryLocal({
             type: txType,
             name: trimmed,
-            groupName: newCategoryGroup.trim() || 'Kategori Pribadi',
+            groupName: input.groupName.trim() || 'Kategori Pribadi',
         });
         setCategorySlug(created.slug);
-        setNewCategoryName('');
-        setShowNewCategory(false);
         showFlash('success', `Kategori "${created.name}" ditambahkan & siap dipakai.`);
     };
 
@@ -254,39 +245,17 @@ export default function TransactionsPage() {
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div className="space-y-1.5 min-w-0">
-                                <div className="flex items-center justify-between gap-2">
-                                    <label htmlFor="tx_category" className="block text-xs font-semibold text-ink-muted">
-                                        Kategori
-                                    </label>
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowNewCategory((v) => !v)}
-                                        className="text-[11px] font-bold text-palm hover:underline cursor-pointer"
-                                    >
-                                        {showNewCategory ? 'Batal' : '+ Kategori Baru'}
-                                    </button>
-                                </div>
-                                <select
-                                    id="tx_category"
-                                    value={showNewCategory ? '__custom__' : categorySlug}
-                                    onChange={(e) => {
-                                        if (e.target.value === '__custom__') {
-                                            setShowNewCategory(true);
-                                            return;
-                                        }
-                                        setShowNewCategory(false);
-                                        setCategorySlug(e.target.value);
-                                    }}
-                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm font-medium"
-                                >
-                                    {selectableCategories.map((c) => (
-                                        <option key={c.slug} value={c.slug}>
-                                            {c.groupName} — {c.name}
-                                            {!c.isSystemDefault ? ' (Pribadi)' : ''}
-                                        </option>
-                                    ))}
-                                    <option value="__custom__">+ Tambah kategori sendiri...</option>
-                                </select>
+                                <label htmlFor="tx_category" className="block text-xs font-semibold text-ink-muted">
+                                    Kategori
+                                </label>
+                                <CategoryPicker
+                                    categories={selectableCategories}
+                                    valueSlug={categorySlug}
+                                    txType={txType}
+                                    onSelect={setCategorySlug}
+                                    onCreate={handleCreateCategory}
+                                    onDelete={handleDeleteCustomCategory}
+                                />
                             </div>
 
                             <div className="space-y-1.5 min-w-0">
@@ -338,82 +307,6 @@ export default function TransactionsPage() {
                                 </select>
                             </div>
                         </div>
-
-                        {showNewCategory && (
-                            <div className="animate-pop-in glass-inset rounded-2xl p-4 space-y-3">
-                                <div className="flex items-center justify-between gap-2">
-                                    <p className="text-xs font-bold text-ink">
-                                        Buat Kategori {txType === 'expense' ? 'Pengeluaran' : 'Pemasukan'} Baru
-                                    </p>
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowNewCategory(false)}
-                                        className="text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
-                                    >
-                                        Tutup
-                                    </button>
-                                </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                    <input
-                                        type="text"
-                                        value={newCategoryName}
-                                        onChange={(e) => setNewCategoryName(e.target.value)}
-                                        placeholder="Nama kategori (mis. Bibit Sisipan, Sewa Alat)"
-                                        className="glass-input sm:col-span-2 h-11 rounded-xl px-3.5 text-sm"
-                                    />
-                                    <input
-                                        type="text"
-                                        value={newCategoryGroup}
-                                        onChange={(e) => setNewCategoryGroup(e.target.value)}
-                                        placeholder="Kelompok (mis. Kategori Pribadi)"
-                                        className="glass-input h-11 rounded-xl px-3.5 text-sm"
-                                    />
-                                </div>
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <p className="text-[11px] text-ink-muted">
-                                        Kategori baru tersimpan lokal (offline) dan otomatis sinkron ke cloud.
-                                    </p>
-                                    <button
-                                        type="button"
-                                        onClick={() => void handleCreateCategory()}
-                                        className="btn-primary-pill h-10 rounded-full px-4 text-xs font-bold cursor-pointer"
-                                    >
-                                        Simpan Kategori Baru
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-
-                        {customCategories.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-[11px] font-semibold text-ink-muted">Kategori pribadi Anda:</span>
-                                {customCategories.map((c) => (
-                                    <span
-                                        key={c.clientUuid}
-                                        className="glass-chip inline-flex items-center gap-1.5 rounded-full pl-3 pr-1.5 py-1 text-xs font-semibold text-ink"
-                                    >
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setShowNewCategory(false);
-                                                setCategorySlug(c.slug);
-                                            }}
-                                            className="cursor-pointer hover:text-palm"
-                                        >
-                                            {c.name}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => void handleDeleteCustomCategory(c.clientUuid, c.slug)}
-                                            aria-label={`Hapus kategori ${c.name}`}
-                                            className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-muted hover:text-danger hover:bg-danger-soft cursor-pointer"
-                                        >
-                                            <X className="h-3 w-3" />
-                                        </button>
-                                    </span>
-                                ))}
-                            </div>
-                        )}
 
                         <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
                             <div className="flex-1 space-y-1.5 min-w-0">
