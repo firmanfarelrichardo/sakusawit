@@ -1,5 +1,6 @@
 import { Check, ChevronDown, Plus, Search, Tag, Trash2, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { LocalCategory } from '@/db/localDb';
 
 interface CategoryPickerProps {
@@ -24,13 +25,34 @@ export function CategoryPicker({
     onCreate,
     onDelete,
 }: CategoryPickerProps) {
-    const containerRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
     const [open, setOpen] = useState(false);
+    const [coords, setCoords] = useState<{ top: number; left: number; width: number }>({
+        top: 0,
+        left: 0,
+        width: 320,
+    });
     const [query, setQuery] = useState('');
     const [creating, setCreating] = useState(false);
     const [newName, setNewName] = useState('');
     const [newGroup, setNewGroup] = useState('Kategori Pribadi');
     const [saving, setSaving] = useState(false);
+
+    const updatePosition = useCallback(() => {
+        const el = triggerRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const panelWidth = Math.min(Math.max(rect.width, 320), window.innerWidth - 24);
+        const left = Math.min(Math.max(12, rect.left), window.innerWidth - panelWidth - 12);
+        const spaceBelow = window.innerHeight - rect.bottom - 16;
+        const estimatedHeight = 360;
+        const top =
+            spaceBelow < 240 && rect.top > estimatedHeight
+                ? Math.max(12, rect.top - estimatedHeight - 8)
+                : rect.bottom + 8;
+        setCoords({ top, left, width: panelWidth });
+    }, []);
 
     const selected = useMemo(
         () => categories.find((c) => c.slug === valueSlug) ?? categories[0] ?? null,
@@ -64,8 +86,15 @@ export function CategoryPicker({
 
     useEffect(() => {
         if (!open) return;
+        updatePosition();
         const onPointerDown = (event: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+            const target = event.target as Node;
+            if (
+                triggerRef.current &&
+                !triggerRef.current.contains(target) &&
+                panelRef.current &&
+                !panelRef.current.contains(target)
+            ) {
                 setOpen(false);
                 setCreating(false);
             }
@@ -76,13 +105,17 @@ export function CategoryPicker({
                 setCreating(false);
             }
         };
+        window.addEventListener('resize', updatePosition);
+        window.addEventListener('scroll', updatePosition, true);
         document.addEventListener('mousedown', onPointerDown);
         document.addEventListener('keydown', onKeyDown);
         return () => {
+            window.removeEventListener('resize', updatePosition);
+            window.removeEventListener('scroll', updatePosition, true);
             document.removeEventListener('mousedown', onPointerDown);
             document.removeEventListener('keydown', onKeyDown);
         };
-    }, [open]);
+    }, [open, updatePosition]);
 
     const handleSaveNew = async () => {
         const trimmed = newName.trim();
@@ -102,14 +135,18 @@ export function CategoryPicker({
     };
 
     return (
-        <div ref={containerRef} className="relative min-w-0">
+        <div className="relative min-w-0">
             {/* Trigger Button */}
             <button
+                ref={triggerRef}
                 type="button"
                 id="tx_category"
                 aria-haspopup="listbox"
                 aria-expanded={open}
-                onClick={() => setOpen((v) => !v)}
+                onClick={() => {
+                    updatePosition();
+                    setOpen((v) => !v);
+                }}
                 className="glass-input w-full min-h-[44px] rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-left cursor-pointer"
             >
                 <div className="min-w-0 flex-1">
@@ -134,12 +171,20 @@ export function CategoryPicker({
                 />
             </button>
 
-            {/* Floating Glass Dropdown Panel */}
-            {open && (
-                <div
-                    role="listbox"
-                    className="animate-pop-in absolute left-0 right-0 sm:min-w-[320px] top-[calc(100%+8px)] z-50 rounded-2xl border border-line bg-white/95 dark:bg-[#101c16]/95 backdrop-blur-2xl shadow-[0_20px_50px_-12px_rgba(12,32,22,0.28)] overflow-hidden"
-                >
+            {/* Floating Glass Dropdown Panel rendered in document.body to escape backdrop-filter stacking contexts */}
+            {open &&
+                createPortal(
+                    <div
+                        ref={panelRef}
+                        role="listbox"
+                        style={{
+                            position: 'fixed',
+                            top: `${coords.top}px`,
+                            left: `${coords.left}px`,
+                            width: `${coords.width}px`,
+                        }}
+                        className="animate-pop-in z-[80] rounded-2xl border border-line bg-white/98 dark:bg-[#101c16]/98 backdrop-blur-2xl shadow-[0_24px_56px_-12px_rgba(12,32,22,0.34)] overflow-hidden"
+                    >
                     {/* Search Bar */}
                     <div className="p-2.5 border-b border-line">
                         <div className="relative flex items-center">
@@ -316,8 +361,9 @@ export function CategoryPicker({
                             </div>
                         )}
                     </div>
-                </div>
-            )}
+                </div>,
+                    document.body,
+                )}
         </div>
     );
 }
