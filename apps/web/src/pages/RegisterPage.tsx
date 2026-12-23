@@ -3,6 +3,7 @@ import { ArrowLeft, UserPlus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { GlassSelect } from '@/components/GlassSelect';
+import { PasswordInput } from '@/components/PasswordInput';
 import { SakuLogo } from '@/components/SakuLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAuth } from '@/context/AuthContext';
@@ -160,11 +161,11 @@ export default function RegisterPage() {
                             <label htmlFor="password" className="block text-sm font-semibold text-ink">
                                 Kata Sandi (minimal 8 karakter)
                             </label>
-                            <input
+                            <PasswordInput
                                 id="password"
-                                type="password"
                                 required
                                 minLength={8}
+                                autoComplete="new-password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 className="glass-input w-full h-12 rounded-2xl px-4 text-sm"
@@ -175,11 +176,11 @@ export default function RegisterPage() {
                             <label htmlFor="password_confirmation" className="block text-sm font-semibold text-ink">
                                 Ulangi Kata Sandi
                             </label>
-                            <input
+                            <PasswordInput
                                 id="password_confirmation"
-                                type="password"
                                 required
                                 minLength={8}
+                                autoComplete="new-password"
                                 value={passwordConfirm}
                                 onChange={(e) => setPasswordConfirm(e.target.value)}
                                 className="glass-input w-full h-12 rounded-2xl px-4 text-sm"

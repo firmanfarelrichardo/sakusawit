@@ -26,6 +26,7 @@ import {
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { GlassSelect } from '@/components/GlassSelect';
+import { PasswordInput } from '@/components/PasswordInput';
 import { useAuth } from '@/context/AuthContext';
 import { type ThemePreference, useTheme } from '@/context/ThemeContext';
 import { localDb } from '@/db/localDb';
@@ -432,8 +433,7 @@ export default function SettingsPage() {
 
                         <form onSubmit={(e) => void handleChangePassword(e)} className="space-y-3">
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <input
-                                    type="password"
+                                <PasswordInput
                                     required
                                     autoComplete="current-password"
                                     value={currentPassword}
@@ -441,8 +441,7 @@ export default function SettingsPage() {
                                     placeholder="Kata sandi lama"
                                     className="glass-input w-full min-w-0 h-11 rounded-2xl px-3.5 text-sm"
                                 />
-                                <input
-                                    type="password"
+                                <PasswordInput
                                     required
                                     minLength={8}
                                     autoComplete="new-password"
@@ -451,8 +450,7 @@ export default function SettingsPage() {
                                     placeholder="Kata sandi baru (min. 8)"
                                     className="glass-input w-full min-w-0 h-11 rounded-2xl px-3.5 text-sm"
                                 />
-                                <input
-                                    type="password"
+                                <PasswordInput
                                     required
                                     minLength={8}
                                     autoComplete="new-password"
@@ -494,13 +492,14 @@ export default function SettingsPage() {
                                             Tindakan ini tidak dapat dibatalkan. Seluruh data cloud & lokal akun Anda akan dihapus permanen.
                                         </p>
                                         <div className="flex flex-col sm:flex-row gap-2.5">
-                                            <input
-                                                type="password"
+                                            <PasswordInput
                                                 required
+                                                autoComplete="current-password"
                                                 value={deletePassword}
                                                 onChange={(e) => setDeletePassword(e.target.value)}
                                                 placeholder="Masukkan kata sandi Anda untuk konfirmasi"
-                                                className="glass-input flex-1 min-w-0 h-11 rounded-2xl px-3.5 text-sm"
+                                                wrapperClassName="flex-1 min-w-0"
+                                                className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
                                             />
                                             <button
                                                 type="submit"
@@ -565,13 +564,13 @@ export default function SettingsPage() {
                                 placeholder="Nama (wajib jika akun baru)"
                                 className="glass-input h-11 rounded-2xl px-3.5 text-sm"
                             />
-                            <input
-                                type="password"
+                            <PasswordInput
                                 minLength={8}
+                                autoComplete="new-password"
                                 value={invitePassword}
                                 onChange={(e) => setInvitePassword(e.target.value)}
                                 placeholder="Kata sandi awal (akun baru)"
-                                className="glass-input h-11 rounded-2xl px-3.5 text-sm"
+                                className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
                             />
                             <div className="sm:col-span-2 flex justify-end">
                                 <button

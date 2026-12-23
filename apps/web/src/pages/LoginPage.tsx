@@ -2,6 +2,7 @@ import type { AuthSessionDto } from '@sawit/shared';
 import { ArrowLeft, LogIn } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { PasswordInput } from '@/components/PasswordInput';
 import { SakuLogo } from '@/components/SakuLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAuth } from '@/context/AuthContext';
@@ -91,9 +92,8 @@ export default function LoginPage() {
                             <label htmlFor="password" className="block text-sm font-semibold text-ink">
                                 Kata Sandi
                             </label>
-                            <input
+                            <PasswordInput
                                 id="password"
-                                type="password"
                                 required
                                 autoComplete="current-password"
                                 value={password}
