@@ -119,7 +119,7 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                                 SAKU
                             </p>
                             <p className="text-[11px] font-medium text-ink-muted leading-tight truncate max-w-[210px]">
-                                {workspace ? workspace.name : 'Sawit · Analisis · Kas · Untung'}
+                                Sawit, Analisis, Kas, Untung
                             </p>
                         </div>
                     </Link>
@@ -201,10 +201,10 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                         </div>
                         <div className="min-w-0">
                             <p className="font-display font-extrabold text-sm tracking-tight text-ink leading-tight truncate">
-                                {user ? user.name.split(' ')[0] : 'SAKU'}
+                                SAKU
                             </p>
                             <p className="text-[11px] font-medium text-ink-muted leading-tight truncate">
-                                {workspace ? workspace.name : syncPillLabel}
+                                Sawit, Analisis, Kas, Untung
                             </p>
                         </div>
                     </Link>
