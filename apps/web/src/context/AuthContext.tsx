@@ -64,6 +64,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const clearFlash = useCallback(() => setFlash(null), []);
 
+    useEffect(() => {
+        if (!flash) return;
+        const ms = flash.type === 'success' ? 4200 : 6500;
+        const timer = window.setTimeout(() => setFlash(null), ms);
+        return () => window.clearTimeout(timer);
+    }, [flash]);
+
     const triggerSyncWithToken = useCallback(async (token: string | null, onlineNow: boolean) => {
         if (!token) return;
         if (!onlineNow) {
