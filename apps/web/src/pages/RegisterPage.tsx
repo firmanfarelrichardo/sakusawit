@@ -2,6 +2,7 @@ import type { AuthSessionDto } from '@sawit/shared';
 import { ArrowLeft, UserPlus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { GlassSelect } from '@/components/GlassSelect';
 import { SakuLogo } from '@/components/SakuLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAuth } from '@/context/AuthContext';
@@ -145,18 +146,13 @@ export default function RegisterPage() {
                                 <label htmlFor="region" className="block text-sm font-semibold text-ink">
                                     Provinsi
                                 </label>
-                                <select
+                                <GlassSelect
                                     id="region"
                                     value={region}
-                                    onChange={(e) => setRegion(e.target.value)}
-                                    className="glass-input w-full h-12 rounded-2xl px-3 text-sm"
-                                >
-                                    {PROVINCES.map((prov) => (
-                                        <option key={prov} value={prov}>
-                                            {prov}
-                                        </option>
-                                    ))}
-                                </select>
+                                    onChange={setRegion}
+                                    className="h-12 rounded-2xl"
+                                    options={PROVINCES.map((prov) => ({ value: prov, label: prov }))}
+                                />
                             </div>
                         </div>
 

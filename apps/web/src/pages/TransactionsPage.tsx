@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowDownLeft, ArrowUpRight, Plus, Trash2, Wallet, X } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
 import { CategoryPicker } from '@/components/CategoryPicker';
+import { GlassSelect } from '@/components/GlassSelect';
 import { useAuth } from '@/context/AuthContext';
 import { localDb } from '@/db/localDb';
 import {
@@ -298,19 +299,15 @@ export default function TransactionsPage() {
                                 <label htmlFor="tx_estate" className="block text-xs font-semibold text-ink-muted">
                                     Kebun / Blok
                                 </label>
-                                <select
+                                <GlassSelect
                                     id="tx_estate"
                                     value={estateUuid}
-                                    onChange={(e) => setEstateUuid(e.target.value)}
-                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
-                                >
-                                    <option value="">Umum (Semua Kebun)</option>
-                                    {estates.map((est) => (
-                                        <option key={est.clientUuid} value={est.clientUuid}>
-                                            {est.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                    onChange={setEstateUuid}
+                                    options={[
+                                        { value: '', label: 'Umum (Semua Kebun)' },
+                                        ...estates.map((est) => ({ value: est.clientUuid, label: est.name })),
+                                    ]}
+                                />
                             </div>
                         </div>
 
@@ -360,30 +357,26 @@ export default function TransactionsPage() {
                     </div>
                     <div className="space-y-1 min-w-[130px] flex-1">
                         <label className="block text-xs font-semibold text-ink-muted">Kebun</label>
-                        <select
+                        <GlassSelect
                             value={filterEstate}
-                            onChange={(e) => setFilterEstate(e.target.value)}
-                            className="glass-input w-full h-11 rounded-2xl px-3 text-sm"
-                        >
-                            <option value="">Semua Kebun</option>
-                            {estates.map((est) => (
-                                <option key={est.clientUuid} value={est.clientUuid}>
-                                    {est.name}
-                                </option>
-                            ))}
-                        </select>
+                            onChange={setFilterEstate}
+                            options={[
+                                { value: '', label: 'Semua Kebun' },
+                                ...estates.map((est) => ({ value: est.clientUuid, label: est.name })),
+                            ]}
+                        />
                     </div>
                     <div className="space-y-1 min-w-[120px] flex-1">
                         <label className="block text-xs font-semibold text-ink-muted">Tipe Kas</label>
-                        <select
+                        <GlassSelect<'all' | 'income' | 'expense'>
                             value={filterType}
-                            onChange={(e) => setFilterType(e.target.value as 'all' | 'income' | 'expense')}
-                            className="glass-input w-full h-11 rounded-2xl px-3 text-sm"
-                        >
-                            <option value="all">Semua</option>
-                            <option value="income">Pemasukan</option>
-                            <option value="expense">Pengeluaran</option>
-                        </select>
+                            onChange={setFilterType}
+                            options={[
+                                { value: 'all', label: 'Semua' },
+                                { value: 'income', label: 'Pemasukan' },
+                                { value: 'expense', label: 'Pengeluaran' },
+                            ]}
+                        />
                     </div>
                 </div>
 
