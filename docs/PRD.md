@@ -23,7 +23,7 @@ Petani kelapa sawit di Indonesia (khususnya petani swadaya dan plasma) menghadap
 
 - **Visi:** Menjadi buku kas dan kalkulator panen standar bagi petani sawit Indonesia yang bisa langsung dipakai secara publik, bekerja **100% offline** (baik di Web/PWA maupun aplikasi Android `.apk`), dan tersinkronisasi aman ke cloud saat terhubung internet.
 - **Level Produk:** **SaaS (Software as a Service)** — aplikasi siap pakai untuk pengguna akhir (petani, pemilik kebun, mandor, pengepul/RAM, koperasi/KUD).
-- **Peran PaaS:** PaaS gratis tanpa kartu kredit (**Vercel** Hobby + **Supabase** Free PostgreSQL) dipakai sebagai **infrastruktur hosting/platform** tempat frontend SPA/PWA dan backend NestJS Serverless dijalankan, bukan produk yang dijual ke petani.
+- **Peran PaaS:** PaaS gratis tanpa kartu kredit (**Vercel** Hobby + **Neon** Free PostgreSQL) dipakai sebagai **infrastruktur hosting/platform** tempat frontend SPA/PWA dan backend NestJS Serverless dijalankan, bukan produk yang dijual ke petani.
 
 ---
 

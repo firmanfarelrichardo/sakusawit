@@ -70,7 +70,7 @@ Jalankan langkah berikut dari root repository (`c:\laragon\www\sawitkalkulator`)
    npm run db:pg:verify-rls
    ```
    Pastikan output terakhir menampilkan:
-   - `VERIFIKASI SUPABASE POSTGRESQL + RLS DENY-ALL: LULUS 100%.` (menandakan seluruh 10 tabel aktif + RLS `ENABLE ROW LEVEL SECURITY` terpasang).
+   - `VERIFIKASI POSTGRESQL + RLS DENY-ALL (NEON): LULUS 100%.` (menandakan seluruh 10 tabel aktif + RLS `ENABLE ROW LEVEL SECURITY` terpasang).
 4. *(Penting untuk dev lokal)* Jika setelah ini Anda ingin kembali menjalankan test lokal berbasis SQLite (`npm run test`), kembalikan `DATABASE_URL="file:./dev.db"` di `apps/api/.env` dan jalankan:
    ```powershell
    npm run db:generate

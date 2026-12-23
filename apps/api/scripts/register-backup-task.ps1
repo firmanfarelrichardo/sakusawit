@@ -10,5 +10,5 @@ $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfil
 $trigger = New-ScheduledTaskTrigger -Daily -At $RunAt
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopIfGoingOnBatteries
 
-Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Description "Backup harian database produksi Supabase PostgreSQL SawitKalkulator (pg_dump terkompresi)." -Force | Out-Null
+Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Description "Backup harian database produksi Neon PostgreSQL SawitKalkulator (pg_dump terkompresi)." -Force | Out-Null
 Write-Host "Tugas terjadwal '$TaskName' berhasil didaftarkan untuk berjalan setiap hari pukul $RunAt."

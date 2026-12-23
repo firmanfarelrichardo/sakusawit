@@ -81,7 +81,7 @@ async function main() {
         if (hasFailure) {
             process.exit(1);
         }
-        console.log('VERIFIKASI SUPABASE POSTGRESQL + RLS DENY-ALL: LULUS 100%.');
+        console.log('VERIFIKASI POSTGRESQL + RLS DENY-ALL (NEON): LULUS 100%.');
     } finally {
         await prisma.$disconnect();
     }
