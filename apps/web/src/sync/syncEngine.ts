@@ -165,6 +165,19 @@ export function runDeltaSync(token: string): Promise<void> {
                     );
                 }
                 if (pullRes.categories.length > 0) {
+                    const existingCats = await localDb.categories.toArray();
+                    const pulledKeys = new Map(
+                        pullRes.categories.map((c) => [`${c.type}:${c.slug}`, c.clientUuid]),
+                    );
+                    const obsoleteGuestIds = existingCats
+                        .filter((c) => {
+                            const serverUuid = pulledKeys.get(`${c.type}:${c.slug}`);
+                            return serverUuid !== undefined && serverUuid !== c.clientUuid;
+                        })
+                        .map((c) => c.clientUuid);
+                    if (obsoleteGuestIds.length > 0) {
+                        await localDb.categories.bulkDelete(obsoleteGuestIds);
+                    }
                     await localDb.categories.bulkPut(
                         pullRes.categories.map((c) => ({ ...c, syncStatus: 'synced' as const })),
                     );

@@ -83,6 +83,29 @@ export function ensureLocalBootstrap(): Promise<void> {
                         syncStatus: 'synced',
                     })),
                 );
+            } else {
+                // Deduplicate any categories that share the same (type, slug) from guest-to-cloud sync
+                const allCats = await localDb.categories.filter((c) => !c.deletedAt).toArray();
+                const seenByKey = new Map<string, LocalCategory>();
+                const duplicateIds: string[] = [];
+                for (const cat of allCats) {
+                    const key = `${cat.type}:${cat.slug}`;
+                    const prev = seenByKey.get(key);
+                    if (!prev) {
+                        seenByKey.set(key, cat);
+                        continue;
+                    }
+                    // Prefer the newer updatedAt (server-pulled record)
+                    if (cat.updatedAt >= prev.updatedAt) {
+                        duplicateIds.push(prev.clientUuid);
+                        seenByKey.set(key, cat);
+                    } else {
+                        duplicateIds.push(cat.clientUuid);
+                    }
+                }
+                if (duplicateIds.length > 0) {
+                    await localDb.categories.bulkDelete(duplicateIds);
+                }
             }
 
             const estateCount = await localDb.estates.count();

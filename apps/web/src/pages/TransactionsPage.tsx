@@ -37,13 +37,19 @@ export default function TransactionsPage() {
 
     const estateMap = useMemo(() => new Map(estates.map((e) => [e.clientUuid, e.name])), [estates]);
     const categoryMap = useMemo(() => new Map(categories.map((c) => [c.slug, c])), [categories]);
-    const selectableCategories = useMemo(
-        () =>
-            categories
-                .filter((c) => c.type === txType)
-                .sort((a, b) => Number(a.isSystemDefault) - Number(b.isSystemDefault) || a.groupName.localeCompare(b.groupName)),
-        [categories, txType],
-    );
+    const selectableCategories = useMemo(() => {
+        const deduped = new Map<string, (typeof categories)[number]>();
+        for (const c of categories) {
+            if (c.type !== txType) continue;
+            const existing = deduped.get(c.slug);
+            if (!existing || c.updatedAt >= existing.updatedAt) {
+                deduped.set(c.slug, c);
+            }
+        }
+        return Array.from(deduped.values()).sort(
+            (a, b) => Number(a.isSystemDefault) - Number(b.isSystemDefault) || a.groupName.localeCompare(b.groupName),
+        );
+    }, [categories, txType]);
 
     const transactions = useMemo(
         () =>
