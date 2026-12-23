@@ -23,3 +23,8 @@ description: ADR-002 NestJS TypeScript Monorepo invariants, Prisma/Decimal.js ru
 - **Bahasa Wajib:** Seluruh teks pesan **Git commit** (subjek dan body) serta **Pull Request** (judul, deskripsi, ringkasan perubahan, dan hasil verifikasi) **WAJIB ditulis dalam Bahasa Indonesia**.
 - **Format Conventional Commits:** Tetap gunakan prefix tipe standar (`feat`, `fix`, `docs`, `refactor`, `test`, `ci`, `chore`, `perf`, `build`), diikuti deskripsi berbahasa Indonesia. Contoh: `feat(sync): tambahkan sinkronisasi delta untuk data panen offline`, `fix(kalkulator): perbaiki pembulatan sortasi desimal`.
 - **Istilah Teknis:** Nama file, endpoint (`/api/v1/...`), perintah shell, dan istilah kode/library baku (`Prisma`, `Dexie`, `JWT`, `BigInt`) tetap ditulis apa adanya.
+
+## 5. Aturan Branch `production` (Bebas Dokumentasi, `.md`, & File Sampah)
+- Branch `production` **dilarang** berisi folder `docs/`, file `*.md` (`README.md`, `AGENTS.md`, `DESIGN.md`, `CHANGELOG.md`, `progres.md`, `.github/pull_request_template.md`), serta file sampah (`*.log`, `*.bak`, `*.tmp`, `*.dump`, `*.db`, `*.sqlite`, `.DS_Store`, `Thumbs.db`).
+- **PR/Merge ke `production`:** Workflow `.github/workflows/production-guard.yml` otomatis menolak PR ke `production` yang membawa file terlarang di atas.
+- **Cara Rilis ke `production`:** Jangan merge `main` langsung lewat `git merge` biasa jika `main` masih menyimpan `docs/` atau `*.md`. Gunakan GitHub Actions **Release ke Production (Tanpa Docs & Sampah)** (`.github/workflows/release-production.yml`) agar kode dari `main` disinkronkan ke `production` dalam keadaan bersih.

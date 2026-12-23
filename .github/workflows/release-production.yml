@@ -1,0 +1,65 @@
+name: Release ke Production (Tanpa Docs & Sampah)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_branch:
+        description: 'Branch sumber yang akan dirilis ke production'
+        required: true
+        default: 'main'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-production:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.source_branch }}
+
+      - name: Sinkronkan kode ke branch production tanpa docs, .md, dan file sampah
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          SOURCE_SHA=$(git rev-parse --short HEAD)
+
+          if git ls-remote --exit-code --heads origin production >/dev/null 2>&1; then
+            git fetch origin production
+            git checkout -B production origin/production
+          else
+            git checkout --orphan production
+          fi
+
+          # Bersihkan seluruh working tree kecuali .git, lalu salin isi dari source_branch
+          git rm -rf --ignore-unmatch . >/dev/null 2>&1 || true
+          git checkout "${{ inputs.source_branch }}" -- .
+
+          # Hapus folder dokumentasi, seluruh file .md, dan file sampah
+          rm -rf docs
+          find . -path './.git' -prune -o -type f \( \
+            -iname '*.md' -o \
+            -iname '*.log' -o \
+            -iname '*.bak' -o \
+            -iname '*.tmp' -o \
+            -iname '*.dump' -o \
+            -iname '*.db' -o \
+            -iname '*.sqlite' -o \
+            -name '.DS_Store' -o \
+            -name 'Thumbs.db' \
+          \) -delete
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan untuk dirilis ke branch production."
+            exit 0
+          fi
+
+          git commit -m "chore(release): sinkronkan dari ${{ inputs.source_branch }} (${SOURCE_SHA}) tanpa docs dan .md"
+          git push origin production

@@ -1,0 +1,30 @@
+name: Guard Branch Production (Tolak Docs, .md & Sampah)
+
+on:
+  pull_request:
+    branches: [production]
+
+jobs:
+  block-docs-and-junk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Periksa file terlarang pada PR ke production
+        run: |
+          git fetch origin production
+          CHANGED_FILES=$(git diff --name-only --diff-filter=ACMRT "origin/production...HEAD")
+          FORBIDDEN=$(echo "$CHANGED_FILES" | grep -iE '(^docs/|.*\.md$|.*\.log$|.*\.bak$|.*\.tmp$|.*\.dump$|.*\.db$|.*\.sqlite$|(^|/)\.DS_Store$|(^|/)Thumbs\.db$)' || true)
+
+          if [ -n "$FORBIDDEN" ]; then
+            echo "::error::PR ke branch 'production' ditolak karena mengandung folder docs/, file .md, atau file sampah:"
+            echo "$FORBIDDEN"
+            echo ""
+            echo "Gunakan workflow 'Release ke Production (Tanpa Docs & Sampah)' atau hapus file tersebut sebelum merge ke 'production'."
+            exit 1
+          fi
+
+          echo "Bersih: tidak ada file docs/, .md, atau file sampah pada PR ke production."
