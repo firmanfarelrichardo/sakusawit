@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { type ChangeEvent, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { GlassSelect } from '@/components/GlassSelect';
 import { useAuth } from '@/context/AuthContext';
 import { localDb } from '@/db/localDb';
 import {
@@ -560,18 +561,17 @@ export default function CalculatorPage() {
                                 <label htmlFor="estate_uuid" className="block text-sm font-semibold text-ink">
                                     Lokasi Kebun / Blok
                                 </label>
-                                <select
+                                <GlassSelect
                                     id="estate_uuid"
                                     value={draft.estateUuid}
-                                    onChange={(e) => updateField('estateUuid', e.target.value)}
-                                    className="glass-input w-full h-12 rounded-2xl px-3.5 text-sm font-semibold"
-                                >
-                                    {estates.map((e) => (
-                                        <option key={e.clientUuid} value={e.clientUuid}>
-                                            {e.name} ({formatNumberId(e.areaHectares)} Ha)
-                                        </option>
-                                    ))}
-                                </select>
+                                    onChange={(val) => updateField('estateUuid', val)}
+                                    className="h-12 rounded-2xl font-semibold"
+                                    options={estates.map((e) => ({
+                                        value: e.clientUuid,
+                                        label: e.name,
+                                        description: `${formatNumberId(e.areaHectares)} Ha`,
+                                    }))}
+                                />
                             </div>
                         </div>
 
@@ -704,15 +704,16 @@ export default function CalculatorPage() {
                                         </div>
                                         <div className="sm:col-span-4 space-y-1">
                                             <label className="block text-xs font-semibold text-ink-muted">Skema</label>
-                                            <select
+                                            <GlassSelect<LaborMode>
                                                 value={draft.laborMode}
-                                                onChange={(e) => updateField('laborMode', e.target.value as LaborMode)}
-                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm"
-                                            >
-                                                <option value="per_kg">Rp / kg Netto</option>
-                                                <option value="per_bunch">Rp / Janjang</option>
-                                                <option value="flat">Borongan (Rp)</option>
-                                            </select>
+                                                onChange={(val) => updateField('laborMode', val)}
+                                                className="h-11 rounded-xl"
+                                                options={[
+                                                    { value: 'per_kg', label: 'Rp / kg Netto' },
+                                                    { value: 'per_bunch', label: 'Rp / Janjang' },
+                                                    { value: 'flat', label: 'Borongan (Rp)' },
+                                                ]}
+                                            />
                                         </div>
                                         <div className="sm:col-span-3 text-right pb-2.5 text-xs font-bold font-num text-danger">
                                             -{formatIdr(preview.harvestLaborIdr)}
@@ -735,14 +736,15 @@ export default function CalculatorPage() {
                                         </div>
                                         <div className="sm:col-span-4 space-y-1">
                                             <label className="block text-xs font-semibold text-ink-muted">Satuan</label>
-                                            <select
+                                            <GlassSelect<SimpleCostMode>
                                                 value={draft.langsirMode}
-                                                onChange={(e) => updateField('langsirMode', e.target.value as SimpleCostMode)}
-                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm"
-                                            >
-                                                <option value="per_kg">Rp / kg Netto</option>
-                                                <option value="flat">Borongan (Rp)</option>
-                                            </select>
+                                                onChange={(val) => updateField('langsirMode', val)}
+                                                className="h-11 rounded-xl"
+                                                options={[
+                                                    { value: 'per_kg', label: 'Rp / kg Netto' },
+                                                    { value: 'flat', label: 'Borongan (Rp)' },
+                                                ]}
+                                            />
                                         </div>
                                         <div className="sm:col-span-3 text-right pb-2.5 text-xs font-bold font-num text-danger">
                                             -{formatIdr(preview.langsirIdr)}
@@ -765,14 +767,15 @@ export default function CalculatorPage() {
                                         </div>
                                         <div className="sm:col-span-4 space-y-1">
                                             <label className="block text-xs font-semibold text-ink-muted">Satuan</label>
-                                            <select
+                                            <GlassSelect<SimpleCostMode>
                                                 value={draft.transportMode}
-                                                onChange={(e) => updateField('transportMode', e.target.value as SimpleCostMode)}
-                                                className="glass-input w-full h-11 rounded-xl px-3 text-sm"
-                                            >
-                                                <option value="per_kg">Rp / kg Netto</option>
-                                                <option value="flat">Borongan (Rp)</option>
-                                            </select>
+                                                onChange={(val) => updateField('transportMode', val)}
+                                                className="h-11 rounded-xl"
+                                                options={[
+                                                    { value: 'per_kg', label: 'Rp / kg Netto' },
+                                                    { value: 'flat', label: 'Borongan (Rp)' },
+                                                ]}
+                                            />
                                         </div>
                                         <div className="sm:col-span-3 text-right pb-2.5 text-xs font-bold font-num text-danger">
                                             -{formatIdr(preview.transportIdr)}

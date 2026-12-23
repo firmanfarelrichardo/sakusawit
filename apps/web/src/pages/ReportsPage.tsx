@@ -2,6 +2,7 @@ import { formatDateId, formatIdr, formatKg, formatNumberId, todayIsoDate } from 
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Download, Plus, Printer, Trash2, TrendingUp } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
+import { GlassSelect } from '@/components/GlassSelect';
 import { useAuth } from '@/context/AuthContext';
 import { localDb } from '@/db/localDb';
 import {
@@ -162,18 +163,14 @@ export default function ReportsPage() {
                     </div>
                     <div className="space-y-1 min-w-[150px] flex-1">
                         <label className="block text-xs font-semibold text-ink-muted">Kebun</label>
-                        <select
+                        <GlassSelect
                             value={estateUuid}
-                            onChange={(e) => setEstateUuid(e.target.value)}
-                            className="glass-input w-full h-11 rounded-2xl px-3 text-sm"
-                        >
-                            <option value="">Semua Kebun</option>
-                            {estates.map((est) => (
-                                <option key={est.clientUuid} value={est.clientUuid}>
-                                    {est.name}
-                                </option>
-                            ))}
-                        </select>
+                            onChange={setEstateUuid}
+                            options={[
+                                { value: '', label: 'Semua Kebun' },
+                                ...estates.map((est) => ({ value: est.clientUuid, label: est.name })),
+                            ]}
+                        />
                     </div>
                 </div>
 

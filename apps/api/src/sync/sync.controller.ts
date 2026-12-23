@@ -33,6 +33,7 @@ export class SyncController {
     ): Promise<SyncPushResponseDto> {
         const accepted: SyncPushResponseDto['accepted'] = {
             estates: [],
+            categories: [],
             harvests: [],
             transactions: [],
             priceReferences: [],
@@ -111,6 +112,45 @@ export class SyncController {
                     },
                 });
                 accepted.estates.push(est.clientUuid);
+            }
+
+            // 1.5 Custom Categories (must run before transactions so custom category slugs resolve)
+            for (const cat of payload.categories) {
+                const deletedAt = cat.deletedAt ? new Date(cat.deletedAt) : null;
+                const existingCat = await tx.transactionCategory.findFirst({
+                    where: {
+                        workspaceId: auth.workspace.id,
+                        OR: [{ clientUuid: cat.clientUuid }, { type: cat.type, slug: cat.slug }],
+                    },
+                });
+                if (existingCat) {
+                    if (!existingCat.isSystemDefault) {
+                        await tx.transactionCategory.update({
+                            where: { id: existingCat.id },
+                            data: {
+                                name: cat.name,
+                                groupName: cat.groupName || 'Kategori Pribadi',
+                                deletedAt,
+                            },
+                        });
+                    }
+                    accepted.categories?.push(cat.clientUuid);
+                    continue;
+                }
+                if (!deletedAt) {
+                    await tx.transactionCategory.create({
+                        data: {
+                            workspaceId: auth.workspace.id,
+                            clientUuid: cat.clientUuid,
+                            type: cat.type,
+                            groupName: cat.groupName || 'Kategori Pribadi',
+                            name: cat.name,
+                            slug: cat.slug,
+                            isSystemDefault: false,
+                        },
+                    });
+                }
+                accepted.categories?.push(cat.clientUuid);
             }
 
             // 2. Harvests (recalculated authoritatively on server via @sawit/shared)

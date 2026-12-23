@@ -2,9 +2,17 @@ import { formatDateId, formatIdr, formatKg, todayIsoDate } from '@sawit/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowDownLeft, ArrowUpRight, Plus, Trash2, Wallet, X } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
+import { CategoryPicker } from '@/components/CategoryPicker';
+import { GlassSelect } from '@/components/GlassSelect';
 import { useAuth } from '@/context/AuthContext';
 import { localDb } from '@/db/localDb';
-import { createTransactionLocal, deleteHarvestLocal, deleteTransactionLocal } from '@/db/localRepo';
+import {
+    createCategoryLocal,
+    createTransactionLocal,
+    deleteCategoryLocal,
+    deleteHarvestLocal,
+    deleteTransactionLocal,
+} from '@/db/localRepo';
 
 export default function TransactionsPage() {
     const { showFlash } = useAuth();
@@ -30,10 +38,19 @@ export default function TransactionsPage() {
 
     const estateMap = useMemo(() => new Map(estates.map((e) => [e.clientUuid, e.name])), [estates]);
     const categoryMap = useMemo(() => new Map(categories.map((c) => [c.slug, c])), [categories]);
-    const selectableCategories = useMemo(
-        () => categories.filter((c) => c.type === txType).sort((a, b) => a.groupName.localeCompare(b.groupName)),
-        [categories, txType],
-    );
+    const selectableCategories = useMemo(() => {
+        const deduped = new Map<string, (typeof categories)[number]>();
+        for (const c of categories) {
+            if (c.type !== txType) continue;
+            const existing = deduped.get(c.slug);
+            if (!existing || c.updatedAt >= existing.updatedAt) {
+                deduped.set(c.slug, c);
+            }
+        }
+        return Array.from(deduped.values()).sort(
+            (a, b) => Number(a.isSystemDefault) - Number(b.isSystemDefault) || a.groupName.localeCompare(b.groupName),
+        );
+    }, [categories, txType]);
 
     const transactions = useMemo(
         () =>
@@ -73,6 +90,30 @@ export default function TransactionsPage() {
         setTxType(next);
         const first = categories.find((c) => c.type === next);
         if (first) setCategorySlug(first.slug);
+    };
+
+    const handleCreateCategory = async (input: { name: string; groupName: string }) => {
+        const trimmed = input.name.trim();
+        if (trimmed.length < 2) {
+            showFlash('error', 'Nama kategori minimal 2 karakter.');
+            return;
+        }
+        const created = await createCategoryLocal({
+            type: txType,
+            name: trimmed,
+            groupName: input.groupName.trim() || 'Kategori Pribadi',
+        });
+        setCategorySlug(created.slug);
+        showFlash('success', `Kategori "${created.name}" ditambahkan & siap dipakai.`);
+    };
+
+    const handleDeleteCustomCategory = async (clientUuid: string, slug: string) => {
+        await deleteCategoryLocal(clientUuid);
+        if (categorySlug === slug) {
+            const fallback = selectableCategories.find((c) => c.slug !== slug);
+            if (fallback) setCategorySlug(fallback.slug);
+        }
+        showFlash('success', 'Kategori pribadi dihapus.');
     };
 
     const handleSubmit = async (e: FormEvent) => {
@@ -214,18 +255,14 @@ export default function TransactionsPage() {
                                 <label htmlFor="tx_category" className="block text-xs font-semibold text-ink-muted">
                                     Kategori
                                 </label>
-                                <select
-                                    id="tx_category"
-                                    value={categorySlug}
-                                    onChange={(e) => setCategorySlug(e.target.value)}
-                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm font-medium"
-                                >
-                                    {selectableCategories.map((c) => (
-                                        <option key={c.slug} value={c.slug}>
-                                            {c.groupName} — {c.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                <CategoryPicker
+                                    categories={selectableCategories}
+                                    valueSlug={categorySlug}
+                                    txType={txType}
+                                    onSelect={setCategorySlug}
+                                    onCreate={handleCreateCategory}
+                                    onDelete={handleDeleteCustomCategory}
+                                />
                             </div>
 
                             <div className="space-y-1.5 min-w-0">
@@ -262,19 +299,15 @@ export default function TransactionsPage() {
                                 <label htmlFor="tx_estate" className="block text-xs font-semibold text-ink-muted">
                                     Kebun / Blok
                                 </label>
-                                <select
+                                <GlassSelect
                                     id="tx_estate"
                                     value={estateUuid}
-                                    onChange={(e) => setEstateUuid(e.target.value)}
-                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
-                                >
-                                    <option value="">Umum (Semua Kebun)</option>
-                                    {estates.map((est) => (
-                                        <option key={est.clientUuid} value={est.clientUuid}>
-                                            {est.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                    onChange={setEstateUuid}
+                                    options={[
+                                        { value: '', label: 'Umum (Semua Kebun)' },
+                                        ...estates.map((est) => ({ value: est.clientUuid, label: est.name })),
+                                    ]}
+                                />
                             </div>
                         </div>
 
@@ -324,30 +357,26 @@ export default function TransactionsPage() {
                     </div>
                     <div className="space-y-1 min-w-[130px] flex-1">
                         <label className="block text-xs font-semibold text-ink-muted">Kebun</label>
-                        <select
+                        <GlassSelect
                             value={filterEstate}
-                            onChange={(e) => setFilterEstate(e.target.value)}
-                            className="glass-input w-full h-11 rounded-2xl px-3 text-sm"
-                        >
-                            <option value="">Semua Kebun</option>
-                            {estates.map((est) => (
-                                <option key={est.clientUuid} value={est.clientUuid}>
-                                    {est.name}
-                                </option>
-                            ))}
-                        </select>
+                            onChange={setFilterEstate}
+                            options={[
+                                { value: '', label: 'Semua Kebun' },
+                                ...estates.map((est) => ({ value: est.clientUuid, label: est.name })),
+                            ]}
+                        />
                     </div>
                     <div className="space-y-1 min-w-[120px] flex-1">
                         <label className="block text-xs font-semibold text-ink-muted">Tipe Kas</label>
-                        <select
+                        <GlassSelect<'all' | 'income' | 'expense'>
                             value={filterType}
-                            onChange={(e) => setFilterType(e.target.value as 'all' | 'income' | 'expense')}
-                            className="glass-input w-full h-11 rounded-2xl px-3 text-sm"
-                        >
-                            <option value="all">Semua</option>
-                            <option value="income">Pemasukan</option>
-                            <option value="expense">Pengeluaran</option>
-                        </select>
+                            onChange={setFilterType}
+                            options={[
+                                { value: 'all', label: 'Semua' },
+                                { value: 'income', label: 'Pemasukan' },
+                                { value: 'expense', label: 'Pengeluaran' },
+                            ]}
+                        />
                     </div>
                 </div>
 

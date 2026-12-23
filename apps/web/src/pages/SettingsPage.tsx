@@ -11,6 +11,7 @@ import {
     Cloud,
     CreditCard,
     Download,
+    KeyRound,
     LogIn,
     LogOut,
     Monitor,
@@ -24,6 +25,8 @@ import {
 } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { GlassSelect } from '@/components/GlassSelect';
+import { PasswordInput } from '@/components/PasswordInput';
 import { useAuth } from '@/context/AuthContext';
 import { type ThemePreference, useTheme } from '@/context/ThemeContext';
 import { localDb } from '@/db/localDb';
@@ -56,9 +59,14 @@ export default function SettingsPage() {
 
     const [name, setName] = useState(user?.name ?? '');
     const [phone, setPhone] = useState(user?.phone ?? '');
-    const [workspaceName, setWorkspaceName] = useState(workspace?.name ?? '');
     const [defaultRegion, setDefaultRegion] = useState(workspace?.defaultRegion ?? '');
     const [savingProfile, setSavingProfile] = useState(false);
+
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
+    const [pwError, setPwError] = useState<string | null>(null);
+    const [changingPw, setChangingPw] = useState(false);
 
     const [showDelete, setShowDelete] = useState(false);
     const [deletePassword, setDeletePassword] = useState('');
@@ -158,7 +166,6 @@ export default function SettingsPage() {
             setPhone(user.phone ?? '');
         }
         if (workspace) {
-            setWorkspaceName(workspace.name);
             setDefaultRegion(workspace.defaultRegion ?? '');
         }
     }, [user, workspace]);
@@ -171,7 +178,7 @@ export default function SettingsPage() {
             const res = await apiRequest<{ user: AuthUserDto; workspace: WorkspaceDto }>('/settings/profile', {
                 method: 'PUT',
                 token: accessToken,
-                body: { name, phone: phone || null, workspaceName, defaultRegion: defaultRegion || null },
+                body: { name, phone: phone || null, defaultRegion: defaultRegion || null },
             });
             await updateLocalSession(res.user, res.workspace);
             showFlash('success', 'Profil dan informasi kebun diperbarui.');
@@ -208,6 +215,32 @@ export default function SettingsPage() {
         a.download = `saku-data-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
+    };
+
+    const handleChangePassword = async (e: FormEvent) => {
+        e.preventDefault();
+        if (!accessToken) return;
+        setPwError(null);
+        if (newPassword !== confirmPassword) {
+            setPwError('Konfirmasi kata sandi baru tidak sama.');
+            return;
+        }
+        setChangingPw(true);
+        try {
+            await apiRequest('/settings/password', {
+                method: 'PUT',
+                token: accessToken,
+                body: { currentPassword, newPassword },
+            });
+            setCurrentPassword('');
+            setNewPassword('');
+            setConfirmPassword('');
+            showFlash('success', 'Kata sandi berhasil diganti.');
+        } catch (err) {
+            setPwError(err instanceof ApiError ? err.message : 'Gagal mengganti kata sandi.');
+        } finally {
+            setChangingPw(false);
+        }
     };
 
     const handleAccountDelete = async (e: FormEvent) => {
@@ -345,7 +378,7 @@ export default function SettingsPage() {
                         onSubmit={(e) => void handleProfileSave(e)}
                         className="animate-card-in stagger-2 glass-card rounded-[28px] p-5 sm:p-6 space-y-4"
                     >
-                        <h2 className="text-base font-bold text-ink">Profil Pemilik & Ruang Kerja Kebun</h2>
+                        <h2 className="text-base font-bold text-ink">Profil Pemilik</h2>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-1.5">
                                 <label className="block text-xs font-semibold text-ink-muted">Nama Lengkap</label>
@@ -364,16 +397,6 @@ export default function SettingsPage() {
                                     value={phone}
                                     onChange={(e) => setPhone(e.target.value)}
                                     className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm font-num"
-                                />
-                            </div>
-                            <div className="space-y-1.5">
-                                <label className="block text-xs font-semibold text-ink-muted">Nama Buku Kas / Kebun</label>
-                                <input
-                                    type="text"
-                                    required
-                                    value={workspaceName}
-                                    onChange={(e) => setWorkspaceName(e.target.value)}
-                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
                                 />
                             </div>
                             <div className="space-y-1.5">
@@ -396,6 +419,102 @@ export default function SettingsPage() {
                             </button>
                         </div>
                     </form>
+                )}
+
+                {/* Keamanan Akun: ganti kata sandi & hapus akun */}
+                {user && (
+                    <section className="animate-card-in stagger-3 glass-card rounded-[28px] p-5 sm:p-6 space-y-5">
+                        <div className="flex items-center gap-3">
+                            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-palm-soft text-palm shrink-0">
+                                <KeyRound className="h-5 w-5" strokeWidth={1.85} />
+                            </span>
+                            <h2 className="text-base font-bold text-ink">Keamanan Akun</h2>
+                        </div>
+
+                        <form onSubmit={(e) => void handleChangePassword(e)} className="space-y-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <PasswordInput
+                                    required
+                                    autoComplete="current-password"
+                                    value={currentPassword}
+                                    onChange={(e) => setCurrentPassword(e.target.value)}
+                                    placeholder="Kata sandi lama"
+                                    className="glass-input w-full min-w-0 h-11 rounded-2xl px-3.5 text-sm"
+                                />
+                                <PasswordInput
+                                    required
+                                    minLength={8}
+                                    autoComplete="new-password"
+                                    value={newPassword}
+                                    onChange={(e) => setNewPassword(e.target.value)}
+                                    placeholder="Kata sandi baru (min. 8)"
+                                    className="glass-input w-full min-w-0 h-11 rounded-2xl px-3.5 text-sm"
+                                />
+                                <PasswordInput
+                                    required
+                                    minLength={8}
+                                    autoComplete="new-password"
+                                    value={confirmPassword}
+                                    onChange={(e) => setConfirmPassword(e.target.value)}
+                                    placeholder="Ulangi kata sandi baru"
+                                    className="glass-input w-full min-w-0 h-11 rounded-2xl px-3.5 text-sm"
+                                />
+                            </div>
+                            {pwError && <p className="text-xs font-semibold text-danger">{pwError}</p>}
+                            <div className="flex justify-end">
+                                <button
+                                    type="submit"
+                                    disabled={changingPw || !isOnline}
+                                    className="btn-primary-pill h-11 rounded-full px-6 text-sm font-bold disabled:opacity-50 cursor-pointer"
+                                >
+                                    {changingPw ? 'Menyimpan...' : 'Ganti Kata Sandi'}
+                                </button>
+                            </div>
+                        </form>
+
+                        {isOwner && (
+                            <div className="space-y-3 pt-4 border-t border-line">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDelete((v) => !v)}
+                                    className="inline-flex h-11 items-center gap-2 rounded-full bg-danger-soft px-5 text-sm font-bold text-danger hover:bg-danger hover:text-white transition-colors cursor-pointer"
+                                >
+                                    <Trash2 className="h-4 w-4" strokeWidth={1.85} />
+                                    Hapus Akun Permanen
+                                </button>
+
+                                {showDelete && (
+                                    <form
+                                        onSubmit={(e) => void handleAccountDelete(e)}
+                                        className="animate-pop-in rounded-3xl border border-danger/25 bg-danger-soft/65 p-4 space-y-3"
+                                    >
+                                        <p className="text-xs font-bold text-danger">
+                                            Tindakan ini tidak dapat dibatalkan. Seluruh data cloud & lokal akun Anda akan dihapus permanen.
+                                        </p>
+                                        <div className="flex flex-col sm:flex-row gap-2.5">
+                                            <PasswordInput
+                                                required
+                                                autoComplete="current-password"
+                                                value={deletePassword}
+                                                onChange={(e) => setDeletePassword(e.target.value)}
+                                                placeholder="Masukkan kata sandi Anda untuk konfirmasi"
+                                                wrapperClassName="flex-1 min-w-0"
+                                                className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
+                                            />
+                                            <button
+                                                type="submit"
+                                                disabled={deleting}
+                                                className="h-11 rounded-full bg-danger px-5 text-sm font-bold text-white hover:opacity-90 cursor-pointer"
+                                            >
+                                                {deleting ? 'Menghapus...' : 'Konfirmasi Hapus'}
+                                            </button>
+                                        </div>
+                                        {deleteError && <p className="text-xs font-semibold text-danger">{deleteError}</p>}
+                                    </form>
+                                )}
+                            </div>
+                        )}
+                    </section>
                 )}
 
                 {/* Team & Multi-Role Foreman Management (Owner only) */}
@@ -422,14 +541,22 @@ export default function SettingsPage() {
                                 placeholder="Email anggota / mandor"
                                 className="glass-input h-11 rounded-2xl px-3.5 text-sm"
                             />
-                            <select
+                            <GlassSelect<'foreman' | 'manager'>
                                 value={inviteRole}
-                                onChange={(e) => setInviteRole(e.target.value as 'foreman' | 'manager')}
-                                className="glass-input h-11 rounded-2xl px-3.5 text-sm"
-                            >
-                                <option value="foreman">Mandor (Input Panen & Pengeluaran)</option>
-                                <option value="manager">Manajer (Kelola Kebun & Laporan)</option>
-                            </select>
+                                onChange={setInviteRole}
+                                options={[
+                                    {
+                                        value: 'foreman',
+                                        label: 'Mandor',
+                                        description: 'Input panen & pengeluaran lapangan',
+                                    },
+                                    {
+                                        value: 'manager',
+                                        label: 'Manajer',
+                                        description: 'Kelola kebun & lihat laporan laba/rugi',
+                                    },
+                                ]}
+                            />
                             <input
                                 type="text"
                                 value={inviteName}
@@ -437,13 +564,13 @@ export default function SettingsPage() {
                                 placeholder="Nama (wajib jika akun baru)"
                                 className="glass-input h-11 rounded-2xl px-3.5 text-sm"
                             />
-                            <input
-                                type="password"
+                            <PasswordInput
                                 minLength={8}
+                                autoComplete="new-password"
                                 value={invitePassword}
                                 onChange={(e) => setInvitePassword(e.target.value)}
                                 placeholder="Kata sandi awal (akun baru)"
-                                className="glass-input h-11 rounded-2xl px-3.5 text-sm"
+                                className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
                             />
                             <div className="sm:col-span-2 flex justify-end">
                                 <button
@@ -558,7 +685,7 @@ export default function SettingsPage() {
                         <div className="space-y-1 min-w-0">
                             <h2 className="text-base font-bold text-ink">Privasi & Hak Subjek Data (UU PDP No. 27/2022)</h2>
                             <p className="text-xs text-ink-muted leading-relaxed">
-                                Seluruh data kebun dan buku kas Anda terisolasi penuh. Anda berhak mengunduh salinan lengkap (JSON) kapan saja (termasuk saat offline) atau menghapus akun permanen.
+                                Seluruh data kebun dan buku kas Anda terisolasi penuh. Anda berhak mengunduh salinan lengkap (JSON) kapan saja (termasuk saat offline).
                             </p>
                         </div>
                     </div>
@@ -573,46 +700,7 @@ export default function SettingsPage() {
                             Unduh Semua Data Saya (JSON)
                         </button>
 
-                        {user && (
-                            <button
-                                type="button"
-                                onClick={() => setShowDelete((v) => !v)}
-                                className="inline-flex h-11 items-center gap-2 rounded-full bg-danger-soft px-5 text-sm font-bold text-danger hover:bg-danger hover:text-white transition-colors cursor-pointer"
-                            >
-                                <Trash2 className="h-4 w-4" strokeWidth={1.85} />
-                                Hapus Akun Permanen
-                            </button>
-                        )}
                     </div>
-
-                    {showDelete && user && (
-                        <form
-                            onSubmit={(e) => void handleAccountDelete(e)}
-                            className="animate-pop-in rounded-3xl border border-danger/25 bg-danger-soft/65 p-4 space-y-3"
-                        >
-                            <p className="text-xs font-bold text-danger">
-                                Tindakan ini tidak dapat dibatalkan. Seluruh data cloud & lokal akun Anda akan dihapus permanen.
-                            </p>
-                            <div className="flex flex-col sm:flex-row gap-2.5">
-                                <input
-                                    type="password"
-                                    required
-                                    value={deletePassword}
-                                    onChange={(e) => setDeletePassword(e.target.value)}
-                                    placeholder="Masukkan kata sandi Anda untuk konfirmasi"
-                                    className="glass-input flex-1 h-11 rounded-2xl px-3.5 text-sm"
-                                />
-                                <button
-                                    type="submit"
-                                    disabled={deleting}
-                                    className="h-11 rounded-full bg-danger px-5 text-sm font-bold text-white hover:opacity-90 cursor-pointer"
-                                >
-                                    {deleting ? 'Menghapus...' : 'Konfirmasi Hapus'}
-                                </button>
-                            </div>
-                            {deleteError && <p className="text-xs font-semibold text-danger">{deleteError}</p>}
-                        </form>
-                    )}
 
                     <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-line text-xs text-ink-muted lg:hidden">
                         <Link to="/privacy-policy" className="font-semibold text-palm hover:underline">

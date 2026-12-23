@@ -1,4 +1,4 @@
-# Backup terenkripsi/terkompresi PostgreSQL / Supabase via DIRECT_URL (port 5432)
+# Backup terenkripsi/terkompresi Neon PostgreSQL via DIRECT_URL
 # Cara pakai: $env:DIRECT_URL="postgresql://..."; .\apps\api\scripts\backup-postgres.ps1
 
 param(

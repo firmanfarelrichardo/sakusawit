@@ -26,8 +26,9 @@ export function runDeltaSync(token: string): Promise<void> {
 
     syncInFlight = (async () => {
         // 1. Gather all local pending records
-        const [pendingEstates, pendingHarvests, pendingTxs, pendingPrices] = await Promise.all([
+        const [pendingEstates, pendingCategories, pendingHarvests, pendingTxs, pendingPrices] = await Promise.all([
             localDb.estates.where('syncStatus').equals('pending').toArray(),
+            localDb.categories.where('syncStatus').equals('pending').toArray(),
             localDb.harvests.where('syncStatus').equals('pending').toArray(),
             localDb.transactions.where('syncStatus').equals('pending').toArray(),
             localDb.priceReferences.where('syncStatus').equals('pending').toArray(),
@@ -35,6 +36,7 @@ export function runDeltaSync(token: string): Promise<void> {
 
         const hasPending =
             pendingEstates.length > 0 ||
+            pendingCategories.length > 0 ||
             pendingHarvests.length > 0 ||
             pendingTxs.length > 0 ||
             pendingPrices.length > 0;
@@ -54,6 +56,15 @@ export function runDeltaSync(token: string): Promise<void> {
                         isActive: e.isActive,
                         updatedAt: e.updatedAt,
                         deletedAt: e.deletedAt,
+                    })),
+                    categories: pendingCategories.map((c) => ({
+                        clientUuid: c.clientUuid,
+                        type: c.type,
+                        groupName: c.groupName,
+                        name: c.name,
+                        slug: c.slug,
+                        updatedAt: c.updatedAt,
+                        deletedAt: c.deletedAt,
                     })),
                     harvests: pendingHarvests.map((h) => ({
                         clientUuid: h.clientUuid,
@@ -109,10 +120,13 @@ export function runDeltaSync(token: string): Promise<void> {
 
             await localDb.transaction(
                 'rw',
-                [localDb.estates, localDb.harvests, localDb.transactions, localDb.priceReferences],
+                [localDb.estates, localDb.categories, localDb.harvests, localDb.transactions, localDb.priceReferences],
                 async () => {
                     for (const uuid of pushRes.accepted.estates) {
                         await localDb.estates.update(uuid, { syncStatus: 'synced' });
+                    }
+                    for (const uuid of pushRes.accepted.categories ?? []) {
+                        await localDb.categories.update(uuid, { syncStatus: 'synced' });
                     }
                     for (const uuid of pushRes.accepted.harvests) {
                         await localDb.harvests.update(uuid, { syncStatus: 'synced' });
@@ -151,6 +165,19 @@ export function runDeltaSync(token: string): Promise<void> {
                     );
                 }
                 if (pullRes.categories.length > 0) {
+                    const existingCats = await localDb.categories.toArray();
+                    const pulledKeys = new Map(
+                        pullRes.categories.map((c) => [`${c.type}:${c.slug}`, c.clientUuid]),
+                    );
+                    const obsoleteGuestIds = existingCats
+                        .filter((c) => {
+                            const serverUuid = pulledKeys.get(`${c.type}:${c.slug}`);
+                            return serverUuid !== undefined && serverUuid !== c.clientUuid;
+                        })
+                        .map((c) => c.clientUuid);
+                    if (obsoleteGuestIds.length > 0) {
+                        await localDb.categories.bulkDelete(obsoleteGuestIds);
+                    }
                     await localDb.categories.bulkPut(
                         pullRes.categories.map((c) => ({ ...c, syncStatus: 'synced' as const })),
                     );

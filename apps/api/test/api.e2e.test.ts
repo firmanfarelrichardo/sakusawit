@@ -794,4 +794,82 @@ describe('SAKU (Sawit, Analisis, Kas, Untung) NestJS API E2E (Security, Multi-Te
             .send({ name: 'Kebun 4 Pro', areaHectares: 5 })
             .expect(201);
     });
+
+    it('supports custom farmer transaction categories via API and offline Delta Sync while protecting system defaults', async () => {
+        const user = await registerUser('custom-cat@sawit.test', 'Petani Kategori');
+
+        // Create custom category via API
+        const createdCat = await request(app.getHttpServer())
+            .post('/api/v1/transactions/categories')
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .send({
+                type: 'expense',
+                groupName: 'Kategori Pribadi',
+                name: 'Sewa Alat Berat Parit',
+            })
+            .expect(201);
+        expect(createdCat.body.data.slug).toBe('sewa-alat-berat-parit');
+        expect(createdCat.body.data.isSystemDefault).toBe(false);
+
+        // Record transaction using the custom category
+        await request(app.getHttpServer())
+            .post('/api/v1/transactions')
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .send({
+                type: 'expense',
+                categorySlug: 'sewa-alat-berat-parit',
+                amountIdr: 1750000,
+                transactionDate: '2026-12-23',
+                description: 'Gali parit blok B',
+            })
+            .expect(201);
+
+        // Offline Delta Sync push of another custom category + transaction using it in the same batch
+        const offlineCatUuid = generateUuid();
+        const offlineTxUuid = generateUuid();
+        const pushRes = await request(app.getHttpServer())
+            .post('/api/v1/sync/push')
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .send({
+                categories: [
+                    {
+                        clientUuid: offlineCatUuid,
+                        type: 'income',
+                        groupName: 'Pendapatan Tambahan',
+                        name: 'Jual Pelepah Kering',
+                        slug: 'jual-pelepah-kering',
+                    },
+                ],
+                transactions: [
+                    {
+                        clientUuid: offlineTxUuid,
+                        type: 'income',
+                        categorySlug: 'jual-pelepah-kering',
+                        amountIdr: 350000,
+                        transactionDate: '2026-12-23',
+                    },
+                ],
+            })
+            .expect(200);
+        expect(pushRes.body.accepted.categories).toContain(offlineCatUuid);
+        expect(pushRes.body.accepted.transactions).toContain(offlineTxUuid);
+
+        // System default category cannot be deleted (400), custom category can be deleted (200)
+        const listRes = await request(app.getHttpServer())
+            .get('/api/v1/transactions')
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .expect(200);
+        const systemDefault = listRes.body.categories.find(
+            (c: { isSystemDefault: boolean }) => c.isSystemDefault,
+        );
+        await request(app.getHttpServer())
+            .delete(`/api/v1/transactions/categories/${systemDefault.clientUuid}`)
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .expect(400);
+
+        await request(app.getHttpServer())
+            .delete(`/api/v1/transactions/categories/${createdCat.body.data.clientUuid}`)
+            .set('Authorization', `Bearer ${user.accessToken}`)
+            .expect(200);
+    });
 });

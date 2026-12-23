@@ -45,15 +45,15 @@ function extractMappedTables(schemaContent: string): string[] {
     return Array.from(schemaContent.matchAll(/@@map\("([^"]+)"\)/g)).map((m) => m[1]).sort();
 }
 
-describe('Supabase PostgreSQL Schema, Pooling & RLS Deny-All Contract', () => {
+describe('Neon PostgreSQL Schema, Pooling & RLS Deny-All Contract', () => {
     it('validates schema.postgresql.prisma cleanly with Prisma CLI', () => {
         expect(fs.existsSync(pgSchemaPath)).toBe(true);
         const output = execSync('npx prisma validate --schema=prisma/schema.postgresql.prisma', {
             cwd: apiRoot,
             env: {
                 ...process.env,
-                DATABASE_URL: 'postgresql://postgres:secret@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true',
-                DIRECT_URL: 'postgresql://postgres:secret@db.example.supabase.co:5432/postgres',
+                DATABASE_URL: 'postgresql://neondb_owner:secret@ep-example-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&pgbouncer=true',
+                DIRECT_URL: 'postgresql://neondb_owner:secret@ep-example.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
             },
             encoding: 'utf-8',
         });

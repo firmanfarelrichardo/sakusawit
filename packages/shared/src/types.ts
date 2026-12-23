@@ -138,6 +138,7 @@ export interface SyncPushResponseDto {
     serverTimestamp: string;
     accepted: {
         estates: string[];
+        categories?: string[];
         harvests: string[];
         transactions: string[];
         priceReferences: string[];

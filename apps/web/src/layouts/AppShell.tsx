@@ -119,7 +119,7 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                                 SAKU
                             </p>
                             <p className="text-[11px] font-medium text-ink-muted leading-tight truncate max-w-[210px]">
-                                {workspace ? workspace.name : 'Sawit · Analisis · Kas · Untung'}
+                                Sawit, Analisis, Kas, Untung
                             </p>
                         </div>
                     </Link>
@@ -201,10 +201,10 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                         </div>
                         <div className="min-w-0">
                             <p className="font-display font-extrabold text-sm tracking-tight text-ink leading-tight truncate">
-                                {user ? user.name.split(' ')[0] : 'SAKU'}
+                                SAKU
                             </p>
                             <p className="text-[11px] font-medium text-ink-muted leading-tight truncate">
-                                {workspace ? workspace.name : syncPillLabel}
+                                Sawit, Analisis, Kas, Untung
                             </p>
                         </div>
                     </Link>
@@ -258,7 +258,50 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                 </div>
             </header>
 
-            {/* Status & Flash Banners */}
+            {/* Floating Top-Center Toast Notification */}
+            {flash && (
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className="no-print fixed left-1/2 -translate-x-1/2 z-[60] w-[calc(100vw-2rem)] max-w-md pointer-events-none"
+                    style={{ top: 'max(1rem, env(safe-area-inset-top))' }}
+                >
+                    <div
+                        className={`pointer-events-auto animate-pop-in rounded-2xl border backdrop-blur-2xl px-4 py-3 flex items-center justify-between gap-3 text-sm font-semibold shadow-[0_18px_42px_-12px_rgba(12,32,22,0.3)] ${
+                            flash.type === 'success'
+                                ? 'bg-white/95 dark:bg-[#102018]/95 text-palm border-palm/30'
+                                : 'bg-white/95 dark:bg-[#241215]/95 text-danger border-danger/30'
+                        }`}
+                    >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                                className={`inline-flex h-7 w-7 items-center justify-center rounded-full shrink-0 ${
+                                    flash.type === 'success' ? 'bg-palm-soft text-palm' : 'bg-danger-soft text-danger'
+                                }`}
+                            >
+                                {flash.type === 'success' ? (
+                                    <CheckCircle2 className="h-4 w-4" strokeWidth={2.2} />
+                                ) : (
+                                    <XCircle className="h-4 w-4" strokeWidth={2.2} />
+                                )}
+                            </span>
+                            <span className="break-words text-xs sm:text-sm leading-snug text-ink">
+                                {flash.text}
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={clearFlash}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:text-ink hover:bg-surface-muted dark:hover:bg-white/10 cursor-pointer shrink-0"
+                            aria-label="Tutup notifikasi"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Offline Status Banner */}
             <div className="no-print w-full max-w-[1360px] mx-auto px-4 sm:px-6 pt-3 space-y-2.5 empty:hidden">
                 {!isOnline && (
                     <div className="animate-pop-in glass-card rounded-2xl px-4 py-3 flex items-center gap-2.5 text-xs sm:text-sm font-medium text-amber-earth border-amber-earth/20 bg-amber-soft/75">
@@ -266,33 +309,6 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                         <span>
                             Mode Offline aktif — Kalkulator, Buku Kas, Kebun, dan Laporan tetap berjalan 100% lokal dan akan sinkron otomatis saat sinyal kembali.
                         </span>
-                    </div>
-                )}
-
-                {flash && (
-                    <div
-                        className={`animate-pop-in glass-card rounded-2xl px-4 py-3 flex items-center justify-between gap-2.5 text-sm font-semibold ${
-                            flash.type === 'success'
-                                ? 'bg-palm-soft/85 text-palm border-palm/20'
-                                : 'bg-danger-soft/85 text-danger border-danger/20'
-                        }`}
-                    >
-                        <div className="flex items-center gap-2 min-w-0">
-                            {flash.type === 'success' ? (
-                                <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} />
-                            ) : (
-                                <XCircle className="h-4 w-4 shrink-0" strokeWidth={2} />
-                            )}
-                            <span className="break-words">{flash.text}</span>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={clearFlash}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/50 dark:hover:bg-white/10 cursor-pointer shrink-0"
-                            aria-label="Tutup notifikasi"
-                        >
-                            <X className="h-4 w-4" />
-                        </button>
                     </div>
                 )}
             </div>
