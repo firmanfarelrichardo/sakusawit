@@ -105,6 +105,20 @@ export const transactionInputSchema = z.object({
     description: z.string().trim().max(1000).optional().nullable(),
 });
 
+export const categoryInputSchema = z.object({
+    clientUuid: z.string().uuid().optional(),
+    type: z.enum(['income', 'expense']),
+    groupName: z.string().trim().min(1, 'Kelompok kategori wajib diisi').max(60).optional().default('Kategori Pribadi'),
+    name: z.string().trim().min(2, 'Nama kategori minimal 2 karakter').max(80),
+    slug: z
+        .string()
+        .trim()
+        .min(1)
+        .max(100)
+        .regex(/^[a-z0-9-]+$/, 'Slug kategori hanya boleh huruf kecil, angka, dan tanda hubung')
+        .optional(),
+});
+
 export const priceReferenceInputSchema = z.object({
     clientUuid: z.string().uuid().optional(),
     province: z.string().trim().min(1).max(80),
@@ -142,8 +156,21 @@ export const syncPriceRefItemSchema = priceReferenceInputSchema.extend({
     deletedAt: z.string().datetime().nullable().optional(),
 });
 
+export const syncCategoryItemSchema = categoryInputSchema.extend({
+    clientUuid: z.string().uuid(),
+    slug: z
+        .string()
+        .trim()
+        .min(1)
+        .max(100)
+        .regex(/^[a-z0-9-]+$/),
+    updatedAt: z.string().datetime().optional(),
+    deletedAt: z.string().datetime().nullable().optional(),
+});
+
 export const syncPushSchema = z.object({
     estates: z.array(syncEstateItemSchema).max(200).optional().default([]),
+    categories: z.array(syncCategoryItemSchema).max(200).optional().default([]),
     harvests: z.array(syncHarvestItemSchema).max(200).optional().default([]),
     transactions: z.array(syncTransactionItemSchema).max(500).optional().default([]),
     priceReferences: z.array(syncPriceRefItemSchema).max(200).optional().default([]),
@@ -161,5 +188,6 @@ export type BillingWebhookInput = z.infer<typeof billingWebhookSchema>;
 export type EstateInput = z.infer<typeof estateInputSchema>;
 export type HarvestInput = z.infer<typeof harvestInputSchema>;
 export type TransactionInput = z.infer<typeof transactionInputSchema>;
+export type CategoryInput = z.infer<typeof categoryInputSchema>;
 export type PriceReferenceInput = z.infer<typeof priceReferenceInputSchema>;
 export type SyncPushPayload = z.infer<typeof syncPushSchema>;

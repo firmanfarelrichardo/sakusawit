@@ -15,6 +15,7 @@ import {
 import Decimal from 'decimal.js';
 import {
     localDb,
+    type LocalCategory,
     type LocalEstate,
     type LocalHarvest,
     type LocalPriceReference,
@@ -343,6 +344,59 @@ export async function createTransactionLocal(input: TransactionInput): Promise<L
     };
     await localDb.transactions.put(record);
     return record;
+}
+
+export async function createCategoryLocal(input: {
+    type: 'income' | 'expense';
+    name: string;
+    groupName?: string;
+}): Promise<LocalCategory> {
+    const trimmedName = input.name.trim();
+    const trimmedGroup = input.groupName?.trim() || 'Kategori Pribadi';
+    const baseSlug =
+        trimmedName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 72) || 'kategori-kustom';
+
+    const existing = await localDb.categories
+        .filter((c) => !c.deletedAt && c.type === input.type)
+        .toArray();
+    const sameName = existing.find((c) => c.name.toLowerCase() === trimmedName.toLowerCase());
+    if (sameName) return sameName;
+
+    let slug = baseSlug;
+    if (existing.some((c) => c.slug === slug)) {
+        slug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`;
+    }
+
+    const now = new Date().toISOString();
+    const record: LocalCategory = {
+        clientUuid: generateUuid(),
+        type: input.type,
+        groupName: trimmedGroup,
+        name: trimmedName,
+        slug,
+        isSystemDefault: false,
+        updatedAt: now,
+        deletedAt: null,
+        syncStatus: 'pending',
+    };
+    await localDb.categories.put(record);
+    return record;
+}
+
+export async function deleteCategoryLocal(clientUuid: string): Promise<void> {
+    const existing = await localDb.categories.get(clientUuid);
+    if (!existing || existing.isSystemDefault) return;
+    const now = new Date().toISOString();
+    await localDb.categories.put({
+        ...existing,
+        deletedAt: now,
+        updatedAt: now,
+        syncStatus: 'pending',
+    });
 }
 
 export async function deleteTransactionLocal(clientUuid: string): Promise<void> {

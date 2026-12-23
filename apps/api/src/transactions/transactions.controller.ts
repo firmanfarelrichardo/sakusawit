@@ -11,7 +11,13 @@ import {
     Query,
     UseGuards,
 } from '@nestjs/common';
-import { generateUuid, type TransactionInput, transactionInputSchema } from '@sawit/shared';
+import {
+    type CategoryInput,
+    categoryInputSchema,
+    generateUuid,
+    type TransactionInput,
+    transactionInputSchema,
+} from '@sawit/shared';
 import { type AuthContextPayload, CurrentAuth, JwtAuthGuard } from '../auth/jwt.strategy';
 import { Roles, RolesGuard } from '../auth/roles.guard';
 import { serializeCategory, serializeTransaction } from '../common/serializers';
@@ -167,6 +173,86 @@ export class TransactionsController {
         }
 
         await this.prisma.transaction.update({
+            where: { id: existing.id },
+            data: { deletedAt: new Date() },
+        });
+
+        return { ok: true };
+    }
+
+    @Post('categories')
+    async createCategory(
+        @CurrentAuth() auth: AuthContextPayload,
+        @Body(new ZodValidationPipe(categoryInputSchema)) body: CategoryInput,
+    ) {
+        if (auth.role === 'foreman' && body.type === 'income') {
+            throw new ForbiddenException('Mandor hanya diperbolehkan membuat kategori pengeluaran lapangan.');
+        }
+
+        const baseSlug =
+            body.slug ||
+            body.name
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '')
+                .slice(0, 72) ||
+            'kategori-kustom';
+
+        let slug = baseSlug;
+        const existingBySlug = await this.prisma.transactionCategory.findUnique({
+            where: {
+                workspaceId_type_slug: {
+                    workspaceId: auth.workspace.id,
+                    type: body.type,
+                    slug,
+                },
+            },
+        });
+        if (existingBySlug && !existingBySlug.deletedAt && existingBySlug.clientUuid !== body.clientUuid) {
+            slug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`;
+        }
+
+        const clientUuid = body.clientUuid || generateUuid();
+        const created = await this.prisma.transactionCategory.upsert({
+            where: {
+                workspaceId_clientUuid: {
+                    workspaceId: auth.workspace.id,
+                    clientUuid,
+                },
+            },
+            update: {
+                name: body.name,
+                groupName: body.groupName || 'Kategori Pribadi',
+                deletedAt: null,
+            },
+            create: {
+                workspaceId: auth.workspace.id,
+                clientUuid,
+                type: body.type,
+                groupName: body.groupName || 'Kategori Pribadi',
+                name: body.name,
+                slug,
+                isSystemDefault: false,
+            },
+        });
+
+        return { data: serializeCategory(created) };
+    }
+
+    @Delete('categories/:clientUuid')
+    @Roles('owner', 'manager')
+    async removeCategory(@CurrentAuth() auth: AuthContextPayload, @Param('clientUuid') clientUuid: string) {
+        const existing = await this.prisma.transactionCategory.findFirst({
+            where: { workspaceId: auth.workspace.id, clientUuid, deletedAt: null },
+        });
+        if (!existing) {
+            throw new NotFoundException('Kategori tidak ditemukan.');
+        }
+        if (existing.isSystemDefault) {
+            throw new BadRequestException('Kategori bawaan sistem tidak dapat dihapus.');
+        }
+
+        await this.prisma.transactionCategory.update({
             where: { id: existing.id },
             data: { deletedAt: new Date() },
         });

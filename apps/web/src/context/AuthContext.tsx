@@ -48,13 +48,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const pendingCount =
         useLiveQuery(async () => {
-            const [e, h, t, p] = await Promise.all([
+            const [e, c, h, t, p] = await Promise.all([
                 localDb.estates.where('syncStatus').equals('pending').count(),
+                localDb.categories.where('syncStatus').equals('pending').count(),
                 localDb.harvests.where('syncStatus').equals('pending').count(),
                 localDb.transactions.where('syncStatus').equals('pending').count(),
                 localDb.priceReferences.where('syncStatus').equals('pending').count(),
             ]);
-            return e + h + t + p;
+            return e + c + h + t + p;
         }, []) ?? 0;
 
     const showFlash = useCallback((type: 'success' | 'error', text: string) => {
