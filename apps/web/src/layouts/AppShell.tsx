@@ -67,7 +67,7 @@ export default function AppShell({ children }: { children?: ReactNode }) {
     const isForeman = workspace?.role === 'foreman';
     const navItems = useMemo<LiquidNavItem[]>(
         () => [
-            { to: '/calculator', label: 'Kalkulator', mobileLabel: 'Hitung', icon: Calculator },
+            { to: '/calculator', label: 'Hitung', mobileLabel: 'Hitung', icon: Calculator },
             { to: '/transactions', label: 'Buku Kas', mobileLabel: 'Kas', icon: Wallet },
             { to: '/estates', label: 'Kebun', mobileLabel: 'Kebun', icon: MapPin },
             ...(isForeman ? [] : [{ to: '/reports', label: 'Laporan', mobileLabel: 'Laporan', icon: BarChart3 }]),
