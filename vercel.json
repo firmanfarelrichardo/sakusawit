@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm ci",
+  "installCommand": "npm ci --include=dev",
   "buildCommand": "npm run build -w @sawit/shared && npm run db:pg:generate -w @sawit/api && npm run build -w @sawit/api && npm run build -w @sawit/web",
   "outputDirectory": "apps/web/dist",
   "functions": {

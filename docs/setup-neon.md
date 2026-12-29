@@ -204,13 +204,163 @@ Bila pengujian sudah selesai dan Anda ingin membersihkan seluruh data demo tanpa
 
 ---
 
-## Langkah 6 — Kembalikan `apps/api/.env` Lokal ke SQLite
+## Langkah 6 — Mode Pengembangan di `apps/api/.env` (Neon Langsung vs SQLite Lokal)
 
-Setelah migrasi & verifikasi Neon lulus 100%, kembalikan `.env` lokal ke SQLite agar pengembangan harian dan automated test tidak menyentuh database produksi:
+Anda memiliki **2 pilihan** untuk file lokal `apps/api/.env` setelah migrasi Neon selesai:
 
-1. Buka `apps/api/.env`.
-2. Aktifkan kembali `DATABASE_URL="file:./dev.db"` dan beri komentar (`#`) pada baris `DATABASE_URL` dan `DIRECT_URL` Neon.
-3. Mulai sekarang, setiap kali Anda menjalankan `npm run dev`, `npm run test`, `npm run db:seed`, atau `npm run db:pg:verify-rls`, skrip `apps/api/scripts/ensure-prisma-client.cjs` **otomatis** menyinkronkan Prisma Client (`sqlite` ↔ `postgresql`) sesuai `DATABASE_URL` — tidak perlu lagi regenerasi manual.
+- **Opsi A — Tetap memakai Neon `production` untuk pengembangan (pilihan Anda saat ini):**
+  - Biarkan `DATABASE_URL` dan `DIRECT_URL` Neon aktif di `apps/api/.env`.
+  - Setiap perubahan dari `npm run dev` langsung tersimpan ke Neon `production`.
+  - **Tenang soal automated test:** menjalankan `npm run test` tetap **100% aman dan tidak menyentuh Neon** karena E2E test memakai file SQLite sementara `apps/api/prisma/test-e2e.db`, lalu saat Anda menjalankan `npm run dev` lagi, `apps/api/scripts/ensure-prisma-client.cjs` otomatis menyinkronkan Prisma Client kembali ke PostgreSQL.
+- **Opsi B — Kembali ke SQLite lokal (offline):**
+  - Aktifkan kembali `DATABASE_URL="file:./dev.db"` dan beri komentar (`#`) pada 2 baris Neon di `apps/api/.env`.
+
+---
+
+## Panduan Lengkap Menghapus & Mereset Data/Database Neon Setelah Pengembangan Selesai
+
+> **Checklist Wajib Sebelum Menghapus Data Apa Pun:**
+> 1. **Backup terlebih dahulu** jika masih ada data penting (lihat bagian *Backup Berkala Database Neon* di bawah).
+> 2. **Logout & bersihkan data lokal browser (IndexedDB):** karena SakuSawit bersifat *offline-first* (Dexie IndexedDB + Delta Sync), setelah mereset database Neon, buka browser Anda → **Logout** atau **DevTools (`F12`) → Application → Storage → Clear site data** agar data percobaan di browser tidak tersisa atau tertumpuk di perangkat lokal.
+
+Pilih **1 dari 4 level pembersihan** di bawah sesuai kebutuhan Anda saat pengembangan selesai:
+
+---
+
+### Level 1 — Hapus Akun Demo Saja (Akun Nyata & Harga Publik Tetap Aman)
+
+Gunakan jika Anda hanya ingin menghapus 3 akun demo (`demo@sakusawit.com`, `manager@sakusawit.com`, `mandor@sakusawit.com`) beserta workspace **Kebun Sawit Berkah**:
+
+```powershell
+npm run db:clean:demo
+```
+*(Atau jalankan SQL pada bagian **Cara Menghapus & Membersihkan Akun Demo** di atas melalui Neon Console → SQL Editor.)*
+
+---
+
+### Level 2 — Hapus Akun Testing Tertentu Saja (Selective Delete)
+
+Gunakan jika selama pengembangan Anda mendaftar beberapa email uji coba (misal `test1@gmail.com`, `uji@example.com`) dan ingin menghapus akun-akun tersebut saja.
+
+Buka **Neon Console → project `sakusawit` → branch `production` → SQL Editor**, ganti daftar email di bawah, lalu klik **Run**:
+
+```sql
+BEGIN;
+
+DELETE FROM public.audit_logs
+WHERE actor_user_id IN (
+    SELECT id FROM public.users
+    WHERE email IN ('test1@gmail.com', 'uji@example.com')
+)
+OR workspace_id IN (
+    SELECT w.id FROM public.workspaces w
+    JOIN public.users u ON u.id = w.owner_user_id
+    WHERE u.email IN ('test1@gmail.com', 'uji@example.com')
+);
+
+-- Menghapus workspace otomatis cascade ke estates, harvests, transactions,
+-- categories, personal price references, refresh_tokens, attachments, payment_events.
+DELETE FROM public.workspaces
+WHERE owner_user_id IN (
+    SELECT id FROM public.users
+    WHERE email IN ('test1@gmail.com', 'uji@example.com')
+);
+
+DELETE FROM public.users
+WHERE email IN ('test1@gmail.com', 'uji@example.com');
+
+COMMIT;
+```
+
+---
+
+### Level 3 — Bersihkan SEMUA Data Uji Coba & Mulai Fresh Production (Skema & RLS Tetap Utuh)
+
+Gunakan saat pengembangan selesai dan Anda ingin **mengosongkan seluruh akun, kebun, panen, transaksi, log, dan mereset nomor ID ke `1`**, sementara **12 tabel, seluruh migrasi, RLS deny-all, dan 5 referensi harga TBS publik tetap utuh**.
+
+1. Buka **Neon Console → `sakusawit` → branch `production` → SQL Editor**, lalu jalankan:
+   ```sql
+   BEGIN;
+
+   TRUNCATE TABLE
+       public.audit_logs,
+       public.payment_events,
+       public.receipt_attachments,
+       public.refresh_tokens,
+       public.transactions,
+       public.harvest_records,
+       public.transaction_categories,
+       public.estates,
+       public.workspace_members,
+       public.workspaces,
+       public.users
+   RESTART IDENTITY CASCADE;
+
+   -- Hapus hanya harga pribadi; 5 referensi harga TBS publik (workspace_id IS NULL) dipertahankan
+   DELETE FROM public.tbs_price_references
+   WHERE workspace_id IS NOT NULL;
+
+   COMMIT;
+   ```
+2. Pastikan 5 referensi harga publik tetap mutakhir dan verifikasi RLS dari PowerShell lokal:
+   ```powershell
+   npm run db:seed
+   npm run db:pg:verify-rls
+   ```
+3. Cek kembali di **Neon SQL Editor** bahwa tabel `users` sudah `0` baris dan `tbs_price_references` berisi tepat `5` baris publik:
+   ```sql
+   SELECT
+       (SELECT COUNT(*) FROM public.users) AS total_users,
+       (SELECT COUNT(*) FROM public.workspaces) AS total_workspaces,
+       (SELECT COUNT(*) FROM public.harvest_records) AS total_harvests,
+       (SELECT COUNT(*) FROM public.transactions) AS total_transactions,
+       (SELECT COUNT(*) FROM public.tbs_price_references WHERE workspace_id IS NULL) AS public_prices;
+   ```
+
+---
+
+### Level 4 — Reset Total Skema & Tabel (Bila Ada Perubahan Struktur/Kolom/Tabel Saat Pengembangan)
+
+Gunakan jika selama pengembangan sempat ada perubahan struktur tabel, kolom uji coba, atau drift skema yang ingin dibersihkan 100% dan dibangun ulang dari 5 migrasi resmi.
+
+#### Opsi 4A — Reset via Neon SQL Editor + Deploy Ulang Migrasi Resmi (Paling Bersih)
+1. Buka **Neon Console → `sakusawit` → branch `production` → SQL Editor**, lalu hapus dan buat ulang schema `public`:
+   ```sql
+   DROP SCHEMA public CASCADE;
+   CREATE SCHEMA public;
+   GRANT ALL ON SCHEMA public TO neondb_owner;
+   GRANT ALL ON SCHEMA public TO public;
+   ```
+2. Dari PowerShell lokal (dengan `apps/api/.env` mengarah ke Neon), bangun ulang seluruh tabel, RLS deny-all, dan seed publik:
+   ```powershell
+   npm run db:pg:deploy
+   npm run db:seed
+   npm run db:pg:verify-rls
+   ```
+3. Pastikan hasil akhir `db:pg:verify-rls` kembali menampilkan **12/12 tabel `[OK]` & `LULUS 100%`**.
+
+#### Opsi 4B — Reset 1 Perintah via Prisma CLI (Alternatif)
+> **Peringatan:** Perintah ini menghapus **seluruh** data & tabel di `neondb` secara permanen tanpa bisa dibatalkan.
+
+```powershell
+Set-Location apps\api
+npx prisma migrate reset --schema=prisma/schema.postgresql.prisma --skip-seed
+Set-Location ..\..
+npm run db:seed
+npm run db:pg:verify-rls
+```
+
+#### Opsi 4C — Kembali ke Titik Waktu Sebelumnya (Neon Instant Restore / Point-in-Time)
+Jika Anda ingin mengembalikan database ke waktu tepat sebelum sesi uji coba dimulai (misal 1 jam lalu) tanpa menjalankan SQL apa pun:
+1. Buka **Neon Console → project `sakusawit` → menu `Restore`** di sidebar kiri.
+2. Pilih branch **`production`** → pilih tanggal & jam sebelum perubahan pengembangan terjadi.
+3. Klik **`Restore`** (Neon otomatis menyimpan backup branch lama jika Anda mencentang opsi backup).
+
+#### Opsi 4D — Hapus Project Neon Sepenuhnya
+Jika ingin menghapus seluruh database & project dari akun Neon:
+1. Buka **Neon Console → project `sakusawit` → `Settings` → `General`**.
+2. Gulir ke bagian **Delete project** → ketik nama project `sakusawit` → konfirmasi hapus.
+3. *(Ingat untuk juga memperbarui `DATABASE_URL` & `DIRECT_URL` di Vercel bila membuat project Neon baru.)*
 
 ---
 

@@ -10,7 +10,7 @@ Dokumen ini adalah panduan langkah demi langkah **khusus deploy ke Vercel** berd
 
 Seluruh konfigurasi sudah siap di `vercel.json` dan tidak perlu diubah manual:
 
-- **Install Command:** `npm ci`
+- **Install Command:** `npm ci --include=dev` *(memastikan `devDependencies` seperti TypeScript types & Vite selalu terpasang saat build)*
 - **Build Command:** `npm run build -w @sawit/shared && npm run db:pg:generate -w @sawit/api && npm run build -w @sawit/api && npm run build -w @sawit/web`
 - **Output Directory:** `apps/web/dist` (statis React SPA + PWA)
 - **Serverless API Entrypoint:** `api/index.ts` → memuat `apps/api/dist/serverless.js` (`maxDuration: 30s`, otomatis menyertakan Prisma Client `rhel-openssl-3.0.x`).
@@ -63,14 +63,13 @@ Repository ini memisahkan branch pengembangan (`main`) dan branch rilis (`produc
    - Cari repository Anda lalu klik tombol **`Import`**.
 4. Pada layar **Configure Project**, periksa pengaturan berikut:
    - **Project Name:** `sakusawit` *(akan menjadi domain default `https://sakusawit.vercel.app` jika tersedia)*
-   - **Framework Preset:** pastikan **`Other`** *(agar Vercel mengikuti `vercel.json`)*
+   - **Application / Framework Preset:** pastikan **`Other`** *(jika Vercel otomatis mendeteksi **`Services`** sehingga tombol Deploy tidak muncul, ganti dropdown ke **`Other`** dan abaikan peringatan kuning "Possible configuration mismatch" karena konfigurasi sudah di `vercel.json`)*
    - **Root Directory:** biarkan **`./`** *(jangan ubah ke `apps/web` karena backend API ikut di-build dari root monorepo)*
    - **Build and Output Settings:** biarkan **default / OFF** *(semua sudah didefinisikan di `vercel.json`)*
 5. Klik bagian **`Environment Variables`** untuk membukanya, lalu masukkan variabel berikut satu per satu (pastikan centang environment **Production** — dan **Preview** jika ingin Preview Deployment juga aktif):
 
    | Key (Name) | Value | Wajib? | Catatan |
    | :--- | :--- | :---: | :--- |
-   | `NODE_ENV` | `production` | **Ya** | Mengaktifkan HSTS & mode produksi NestJS/Helmet. |
    | `DATABASE_URL` | `postgresql://neondb_owner:<PASS>@ep-xxxx-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&pgbouncer=true&connect_timeout=15` | **Ya** | URL **Pooled (`-pooler`)** dari Neon + `connect_timeout=15` agar aman saat Neon *auto-wake*. |
    | `DIRECT_URL` | `postgresql://neondb_owner:<PASS>@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&connect_timeout=15` | **Ya** | URL **Direct (tanpa `-pooler`)** dari Neon. |
    | `JWT_SECRET` | *(64 karakter hex #1 dari Langkah 1)* | **Ya** | Minimal 32 karakter; fail-closed jika kosong. |
@@ -78,6 +77,7 @@ Repository ini memisahkan branch pengembangan (`main`) dan branch rilis (`produc
    | `BILLING_WEBHOOK_SECRET` | *(64 karakter hex #2 dari Langkah 1)* | **Ya** (bila billing aktif) | Minimal 32 karakter untuk verifikasi HMAC webhook `/api/v1/billing/webhook`. |
    | `CORS_ORIGINS` | `capacitor://localhost,http://localhost` | Opsional* | Pisahkan dengan koma jika menambah custom domain (mis. `https://sakusawit.id,capacitor://localhost,http://localhost`). |
 
+   > **Catatan `NODE_ENV`:** **Jangan** tambahkan `NODE_ENV=production` secara manual di Environment Variables Vercel. Vercel sudah otomatis menyetel `NODE_ENV=production` saat runtime; menyetelnya manual membuat `npm ci` melewatkan `devDependencies` (`@types/express`, `vite`, dll.) saat build.
    > *Domain otomatis Vercel (`VERCEL_URL` & `VERCEL_PROJECT_PRODUCTION_URL`) sudah otomatis masuk daftar allowlist CORS di `apps/api/src/bootstrap.ts`.*
 
 6. Klik tombol **`Deploy`**.
