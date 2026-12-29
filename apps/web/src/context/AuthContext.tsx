@@ -1,9 +1,9 @@
 import { Network } from '@capacitor/network';
 import type { AuthSessionDto, AuthUserDto, WorkspaceDto } from '@sawit/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { localDb } from '@/db/localDb';
-import { ensureLocalBootstrap } from '@/db/localRepo';
+import { clearWorkspaceLocalData, ensureLocalBootstrap } from '@/db/localRepo';
 import {
     apiRequest,
     getCachedSession,
@@ -45,6 +45,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
     const [syncState, setSyncState] = useState<SyncBannerState>('idle');
     const [flash, setFlash] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+    const syncInFlightRef = useRef(false);
+    const lastSyncAtRef = useRef(0);
+    const errorStreakRef = useRef(0);
 
     const pendingCount =
         useLiveQuery(async () => {
@@ -77,16 +80,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setSyncState('offline');
             return;
         }
+        if (syncInFlightRef.current) return;
+        syncInFlightRef.current = true;
         setSyncState('syncing');
         try {
             await runDeltaSync(token);
+            errorStreakRef.current = 0;
+            lastSyncAtRef.current = Date.now();
             setSyncState('synced');
         } catch {
+            errorStreakRef.current += 1;
+            lastSyncAtRef.current = Date.now();
             setSyncState('error');
+        } finally {
+            syncInFlightRef.current = false;
         }
     }, []);
 
     const triggerSync = useCallback(async () => {
+        errorStreakRef.current = 0;
         await triggerSyncWithToken(accessToken, isOnline);
     }, [accessToken, isOnline, triggerSyncWithToken]);
 
@@ -118,6 +130,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                             setUser(me.user);
                             setWorkspace(me.workspace);
                             await setCachedSession(me);
+                            await localDb.syncMeta.put({
+                                key: 'owner_workspace_id',
+                                value: String(me.workspace.id),
+                            });
                             await triggerSyncWithToken(token, true);
                         }
                     } catch {
@@ -162,20 +178,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Auto-sync whenever coming back online or new pending records exist while logged in
     useEffect(() => {
         if (ready && accessToken && isOnline && pendingCount > 0 && syncState !== 'syncing') {
+            const delayMs =
+                errorStreakRef.current === 0
+                    ? 800
+                    : Math.min(60_000, 5_000 * 2 ** (errorStreakRef.current - 1));
             const timer = window.setTimeout(() => {
                 void triggerSyncWithToken(accessToken, true);
-            }, 600);
+            }, delayMs);
             return () => window.clearTimeout(timer);
         }
     }, [ready, accessToken, isOnline, pendingCount, syncState, triggerSyncWithToken]);
 
+    // Auto-sync on app resume / tab focus and periodically every 60s while active
+    useEffect(() => {
+        if (!ready || !accessToken || !isOnline) return;
+
+        const onVisibilityOrFocus = () => {
+            if (document.visibilityState !== 'visible') return;
+            if (Date.now() - lastSyncAtRef.current < 15_000) return;
+            void triggerSyncWithToken(accessToken, true);
+        };
+
+        document.addEventListener('visibilitychange', onVisibilityOrFocus);
+        window.addEventListener('focus', onVisibilityOrFocus);
+        const intervalId = window.setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                void triggerSyncWithToken(accessToken, true);
+            }
+        }, 60_000);
+
+        return () => {
+            document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+            window.removeEventListener('focus', onVisibilityOrFocus);
+            window.clearInterval(intervalId);
+        };
+    }, [ready, accessToken, isOnline, triggerSyncWithToken]);
+
     const applySession = useCallback(
         async (session: AuthSessionDto, flashMessage?: string) => {
+            const prevOwner = await localDb.syncMeta.get('owner_workspace_id');
+            if (prevOwner?.value && prevOwner.value !== String(session.workspace.id)) {
+                await clearWorkspaceLocalData(false);
+            }
             await setStoredToken(session.accessToken);
             if (session.refreshToken) {
                 await setStoredRefreshToken(session.refreshToken);
             }
             await setCachedSession({ user: session.user, workspace: session.workspace });
+            await localDb.syncMeta.put({
+                key: 'owner_workspace_id',
+                value: String(session.workspace.id),
+            });
             // Clear cursor so first sync after login pulls full account state + pushes local guest data
             await localDb.syncMeta.delete('last_synced_at');
             setAccessToken(session.accessToken);
@@ -204,12 +257,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await setStoredToken(null);
         await setStoredRefreshToken(null);
         await setCachedSession(null);
-        await localDb.syncMeta.delete('last_synced_at');
+        await clearWorkspaceLocalData(true);
         setAccessToken(null);
         setUser(null);
         setWorkspace(null);
         setSyncState('idle');
-        showFlash('success', 'Anda telah keluar. Data lokal perangkat tetap tersedia dalam mode tamu.');
+        showFlash('success', 'Anda telah keluar. Data akun telah dibersihkan dari perangkat ini.');
     }, [accessToken, isOnline, showFlash]);
 
     return (

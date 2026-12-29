@@ -62,6 +62,37 @@ const FALLBACK_PUBLIC_PRICES = [
 
 let bootstrapPromise: Promise<void> | null = null;
 
+export async function clearWorkspaceLocalData(reseedGuest: boolean): Promise<void> {
+    await localDb.transaction(
+        'rw',
+        [
+            localDb.estates,
+            localDb.categories,
+            localDb.harvests,
+            localDb.transactions,
+            localDb.priceReferences,
+            localDb.syncMeta,
+        ],
+        async () => {
+            await localDb.estates.clear();
+            await localDb.categories.clear();
+            await localDb.harvests.clear();
+            await localDb.transactions.clear();
+            const privatePriceIds = await localDb.priceReferences
+                .filter((p) => !p.isPublic)
+                .primaryKeys();
+            if (privatePriceIds.length > 0) {
+                await localDb.priceReferences.bulkDelete(privatePriceIds);
+            }
+            await localDb.syncMeta.bulkDelete(['last_synced_at', 'owner_workspace_id']);
+        },
+    );
+    bootstrapPromise = null;
+    if (reseedGuest) {
+        await ensureLocalBootstrap();
+    }
+}
+
 export function ensureLocalBootstrap(): Promise<void> {
     if (!bootstrapPromise) {
         bootstrapPromise = (async () => {
@@ -328,6 +359,200 @@ export async function recordHarvestLocal(input: HarvestInput): Promise<LocalHarv
     return harvest;
 }
 
+export async function updateHarvestLocal(
+    clientUuid: string,
+    input: HarvestInput,
+): Promise<LocalHarvest | null> {
+    const existing = await localDb.harvests.get(clientUuid);
+    if (!existing || existing.deletedAt) return null;
+
+    const now = new Date().toISOString();
+    const calc = calculateTbsHarvest({
+        grossWeightKg: input.grossWeightKg,
+        tareWeightKg: input.tareWeightKg ?? 0,
+        sortationPercent: input.sortationPercent ?? 0,
+        pricePerKg: input.pricePerKg,
+        bunchCount: input.bunchCount ?? null,
+        laborMode: input.laborMode ?? 'per_kg',
+        laborRate: input.laborRate ?? 0,
+        langsirMode: input.langsirMode ?? 'per_kg',
+        langsirRate: input.langsirRate ?? 0,
+        transportMode: input.transportMode ?? 'per_kg',
+        transportRate: input.transportRate ?? 0,
+        otherDeductionIdr: input.otherDeductionIdr ?? 0,
+    });
+
+    const buyerRamName = input.buyerRamName?.trim() || null;
+    const notes = input.notes?.trim() || null;
+
+    const updated: LocalHarvest = {
+        ...existing,
+        estateUuid: input.estateUuid ?? null,
+        harvestDate: input.harvestDate,
+        grossWeightKg: calc.grossWeightKg,
+        tareWeightKg: calc.tareWeightKg,
+        sortationPercent: calc.sortationPercent,
+        sortationWeightKg: calc.sortationWeightKg,
+        netWeightKg: calc.netWeightKg,
+        bunchCount: calc.bunchCount,
+        bjrKg: calc.bjrKg,
+        pricePerKgSnapshot: calc.pricePerKgSnapshot,
+        grossRevenueIdr: calc.grossRevenueIdr,
+        harvestLaborIdr: calc.harvestLaborIdr,
+        langsirIdr: calc.langsirIdr,
+        transportIdr: calc.transportIdr,
+        otherDeductionIdr: calc.otherDeductionIdr,
+        harvestCostTotalIdr: calc.harvestCostTotalIdr,
+        netRevenueIdr: calc.netRevenueIdr,
+        laborMode: input.laborMode ?? 'per_kg',
+        laborRate: input.laborRate ?? 0,
+        langsirMode: input.langsirMode ?? 'per_kg',
+        langsirRate: input.langsirRate ?? 0,
+        transportMode: input.transportMode ?? 'per_kg',
+        transportRate: input.transportRate ?? 0,
+        buyerRamName,
+        notes,
+        updatedAt: now,
+        deletedAt: null,
+        syncStatus: 'pending',
+    };
+
+    const summaryLabel = `${formatNumberId(calc.netWeightKg, 2)} kg @ ${formatIdr(calc.pricePerKgSnapshot)}${
+        buyerRamName ? ` (${buyerRamName})` : ''
+    }`;
+
+    const slots: Array<{
+        idempotencyKey: string;
+        type: 'income' | 'expense';
+        slug: string;
+        amount: number;
+        description: string;
+    }> = [
+        {
+            idempotencyKey: `${existing.idempotencyKey}:income`,
+            type: 'income',
+            slug: 'penjualan-tbs',
+            amount: calc.grossRevenueIdr,
+            description: `Panen TBS: ${summaryLabel}`,
+        },
+        {
+            idempotencyKey: `${existing.idempotencyKey}:upah-panen`,
+            type: 'expense',
+            slug: 'upah-panen',
+            amount: calc.harvestLaborIdr,
+            description: `Upah Panen TBS (${summaryLabel})`,
+        },
+        {
+            idempotencyKey: `${existing.idempotencyKey}:ongkos-langsir`,
+            type: 'expense',
+            slug: 'ongkos-langsir',
+            amount: calc.langsirIdr,
+            description: `Ongkos Langsir Panen (${summaryLabel})`,
+        },
+        {
+            idempotencyKey: `${existing.idempotencyKey}:muat-angkut`,
+            type: 'expense',
+            slug: 'muat-angkut',
+            amount: calc.transportIdr,
+            description: `Ongkos Muat & Angkut Panen (${summaryLabel})`,
+        },
+        {
+            idempotencyKey: `${existing.idempotencyKey}:potongan-lain-panen`,
+            type: 'expense',
+            slug: 'potongan-lain-panen',
+            amount: calc.otherDeductionIdr,
+            description: `Potongan Lain / Kasbon Panen (${summaryLabel})`,
+        },
+    ];
+
+    await localDb.transaction(
+        'rw',
+        [localDb.harvests, localDb.transactions, localDb.priceReferences, localDb.syncMeta],
+        async () => {
+            await localDb.harvests.put(updated);
+
+            const existingLinked = await localDb.transactions.where('harvestUuid').equals(clientUuid).toArray();
+            const toPut: LocalTransaction[] = [];
+
+            for (const slot of slots) {
+                const matched =
+                    existingLinked.find((t) => t.idempotencyKey === slot.idempotencyKey) ??
+                    existingLinked.find((t) => t.categorySlug === slot.slug && t.type === slot.type);
+
+                if (slot.amount > 0) {
+                    if (matched) {
+                        toPut.push({
+                            ...matched,
+                            estateUuid: input.estateUuid ?? null,
+                            categorySlug: slot.slug,
+                            type: slot.type,
+                            amountIdr: slot.amount,
+                            transactionDate: input.harvestDate,
+                            description: slot.description,
+                            updatedAt: now,
+                            deletedAt: null,
+                            syncStatus: 'synced',
+                        });
+                    } else {
+                        toPut.push({
+                            clientUuid: generateUuid(),
+                            idempotencyKey: slot.idempotencyKey,
+                            estateUuid: input.estateUuid ?? null,
+                            harvestUuid: clientUuid,
+                            categorySlug: slot.slug,
+                            type: slot.type,
+                            amountIdr: slot.amount,
+                            transactionDate: input.harvestDate,
+                            description: slot.description,
+                            updatedAt: now,
+                            deletedAt: null,
+                            syncStatus: 'synced',
+                        });
+                    }
+                } else if (matched && !matched.deletedAt) {
+                    toPut.push({
+                        ...matched,
+                        deletedAt: now,
+                        updatedAt: now,
+                        syncStatus: 'synced',
+                    });
+                }
+            }
+
+            if (toPut.length > 0) {
+                await localDb.transactions.bulkPut(toPut);
+            }
+
+            const existingPriceRef = await localDb.priceReferences.get(clientUuid);
+            if (calc.pricePerKgSnapshot > 0) {
+                await localDb.priceReferences.put({
+                    clientUuid,
+                    isPublic: false,
+                    province: existingPriceRef?.province || 'Pribadi',
+                    regency: existingPriceRef?.regency ?? null,
+                    buyerName: buyerRamName || 'Harga Panen Pribadi',
+                    treeAgeYears: existingPriceRef?.treeAgeYears ?? null,
+                    pricePerKg: calc.pricePerKgSnapshot,
+                    effectiveDate: input.harvestDate,
+                    notes: `Panen ${summaryLabel}`,
+                    updatedAt: now,
+                    deletedAt: null,
+                    syncStatus: 'synced',
+                });
+            } else if (existingPriceRef && !existingPriceRef.deletedAt) {
+                await localDb.priceReferences.put({
+                    ...existingPriceRef,
+                    deletedAt: now,
+                    updatedAt: now,
+                    syncStatus: 'synced',
+                });
+            }
+        },
+    );
+
+    return updated;
+}
+
 export async function deleteHarvestLocal(clientUuid: string): Promise<void> {
     const existing = await localDb.harvests.get(clientUuid);
     if (!existing) return;
@@ -367,6 +592,30 @@ export async function createTransactionLocal(input: TransactionInput): Promise<L
     };
     await localDb.transactions.put(record);
     return record;
+}
+
+export async function updateTransactionLocal(
+    clientUuid: string,
+    input: TransactionInput,
+): Promise<LocalTransaction | null> {
+    const existing = await localDb.transactions.get(clientUuid);
+    if (!existing || existing.deletedAt) return null;
+
+    const now = new Date().toISOString();
+    const updated: LocalTransaction = {
+        ...existing,
+        estateUuid: input.estateUuid ?? null,
+        categorySlug: input.categorySlug,
+        type: input.type,
+        amountIdr: Math.round(input.amountIdr),
+        transactionDate: input.transactionDate,
+        description: input.description?.trim() || null,
+        updatedAt: now,
+        deletedAt: null,
+        syncStatus: 'pending',
+    };
+    await localDb.transactions.put(updated);
+    return updated;
 }
 
 export async function createCategoryLocal(input: {
@@ -410,9 +659,67 @@ export async function createCategoryLocal(input: {
     return record;
 }
 
+export async function updateCategoryLocal(
+    clientUuid: string,
+    input: { name: string; groupName?: string },
+): Promise<LocalCategory | null> {
+    const existing = await localDb.categories.get(clientUuid);
+    if (!existing || existing.deletedAt) return null;
+
+    const trimmedName = input.name.trim();
+    if (trimmedName.length < 2) {
+        throw new Error('Nama kategori minimal 2 karakter.');
+    }
+
+    const activeSameType = await localDb.categories
+        .filter((c) => !c.deletedAt && c.type === existing.type && c.clientUuid !== clientUuid)
+        .toArray();
+    if (activeSameType.some((c) => c.name.toLowerCase() === trimmedName.toLowerCase())) {
+        throw new Error('Nama kategori sudah digunakan.');
+    }
+
+    const updated: LocalCategory = {
+        ...existing,
+        name: trimmedName,
+        groupName: input.groupName?.trim() || existing.groupName || 'Kategori Pribadi',
+        updatedAt: new Date().toISOString(),
+        syncStatus: 'pending',
+    };
+    await localDb.categories.put(updated);
+    return updated;
+}
+
+export async function renameCategoryGroupLocal(
+    type: 'income' | 'expense',
+    oldGroupName: string,
+    newGroupName: string,
+): Promise<number> {
+    const trimmedNew = newGroupName.trim();
+    if (trimmedNew.length < 2) {
+        throw new Error('Judul kelompok minimal 2 karakter.');
+    }
+    if (oldGroupName.trim() === trimmedNew) return 0;
+
+    const targets = await localDb.categories
+        .filter((c) => !c.deletedAt && c.type === type && c.groupName === oldGroupName)
+        .toArray();
+    if (targets.length === 0) return 0;
+
+    const now = new Date().toISOString();
+    await localDb.categories.bulkPut(
+        targets.map((c) => ({
+            ...c,
+            groupName: trimmedNew,
+            updatedAt: now,
+            syncStatus: 'pending' as const,
+        })),
+    );
+    return targets.length;
+}
+
 export async function deleteCategoryLocal(clientUuid: string): Promise<void> {
     const existing = await localDb.categories.get(clientUuid);
-    if (!existing || existing.isSystemDefault) return;
+    if (!existing) return;
     const now = new Date().toISOString();
     await localDb.categories.put({
         ...existing,
@@ -454,15 +761,35 @@ export async function createPriceReferenceLocal(input: PriceReferenceInput): Pro
     return record;
 }
 
+export async function updatePriceReferenceLocal(
+    clientUuid: string,
+    input: PriceReferenceInput,
+): Promise<void> {
+    const existing = await localDb.priceReferences.get(clientUuid);
+    if (!existing) return;
+    const now = new Date().toISOString();
+    await localDb.priceReferences.put({
+        ...existing,
+        province: input.province.trim(),
+        regency: input.regency !== undefined ? input.regency?.trim() || null : existing.regency,
+        buyerName: input.buyerName.trim(),
+        pricePerKg: Math.round(input.pricePerKg),
+        effectiveDate: input.effectiveDate,
+        notes: input.notes !== undefined ? input.notes?.trim() || null : existing.notes,
+        updatedAt: now,
+        syncStatus: existing.isPublic ? 'synced' : 'pending',
+    });
+}
+
 export async function deletePriceReferenceLocal(clientUuid: string): Promise<void> {
     const existing = await localDb.priceReferences.get(clientUuid);
-    if (!existing || existing.isPublic) return;
+    if (!existing) return;
     const now = new Date().toISOString();
     await localDb.priceReferences.put({
         ...existing,
         deletedAt: now,
         updatedAt: now,
-        syncStatus: 'pending',
+        syncStatus: existing.isPublic ? 'synced' : 'pending',
     });
 }
 
