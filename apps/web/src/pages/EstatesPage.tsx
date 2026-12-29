@@ -2,6 +2,7 @@ import { formatIdr, formatKg, formatNumberId } from '@sawit/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Edit3, MapPin, Plus, Trash2, Trees, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { useAuth } from '@/context/AuthContext';
 import { localDb, type LocalEstate } from '@/db/localDb';
 import { deleteEstateLocal, saveEstateLocal } from '@/db/localRepo';
@@ -20,6 +21,7 @@ export default function EstatesPage() {
 
     const [showForm, setShowForm] = useState(false);
     const [editing, setEditing] = useState<LocalEstate | null>(null);
+    const [pendingDeleteEstate, setPendingDeleteEstate] = useState<LocalEstate | null>(null);
     const [name, setName] = useState('');
     const [area, setArea] = useState('2');
     const [trees, setTrees] = useState('');
@@ -62,10 +64,8 @@ export default function EstatesPage() {
         showFlash('success', editing ? 'Data kebun diperbarui.' : 'Kebun baru berhasil ditambahkan.');
     };
 
-    const handleDelete = async (est: LocalEstate) => {
-        if (!window.confirm(`Hapus kebun "${est.name}"?`)) return;
-        await deleteEstateLocal(est.clientUuid);
-        showFlash('success', 'Kebun dihapus.');
+    const handleDelete = (est: LocalEstate) => {
+        setPendingDeleteEstate(est);
     };
 
     const totalArea = estates.reduce((s, e) => s + e.areaHectares, 0);
@@ -271,7 +271,7 @@ export default function EstatesPage() {
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => void handleDelete(est)}
+                                            onClick={() => handleDelete(est)}
                                             className="btn-glass-pill inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-muted hover:bg-danger-soft hover:text-danger transition-colors cursor-pointer"
                                             aria-label={`Hapus ${est.name}`}
                                         >
@@ -283,6 +283,18 @@ export default function EstatesPage() {
                         })}
                     </div>
                 )}
+
+                <ConfirmDeleteModal
+                    open={pendingDeleteEstate !== null}
+                    title="Hapus Kebun?"
+                    description={`Hapus kebun "${pendingDeleteEstate?.name ?? ''}"? Data transaksi/panen lama tetap tersimpan.`}
+                    onClose={() => setPendingDeleteEstate(null)}
+                    onConfirm={async () => {
+                        if (!pendingDeleteEstate) return;
+                        await deleteEstateLocal(pendingDeleteEstate.clientUuid);
+                        showFlash('success', 'Kebun dihapus.');
+                    }}
+                />
             </div>
     );
 }
