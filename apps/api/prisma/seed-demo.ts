@@ -28,11 +28,11 @@ interface HarvestSeed {
     sortPct: number;
     pricePerKg: number;
     bunchCount: number | null;
-    laborMode: 'per_kg' | 'fixed';
+    laborMode: 'per_kg' | 'flat';
     laborRate: number;
-    langsirMode: 'per_kg' | 'fixed';
+    langsirMode: 'per_kg' | 'flat';
     langsirRate: number;
-    transportMode: 'per_kg' | 'fixed';
+    transportMode: 'per_kg' | 'flat';
     transportRate: number;
     otherDeductionIdr: number;
     buyerRamName: string;
@@ -43,28 +43,28 @@ interface HarvestSeed {
 const HARVEST_SEEDS: HarvestSeed[] = [
     // September 2026
     { date: '2026-09-05', estateIdx: 0, grossKg: 3420, tareKg: 120, sortPct: 3.0, pricePerKg: 2920, bunchCount: 185, laborMode: 'per_kg', laborRate: 220, langsirMode: 'per_kg', langsirRate: 80, transportMode: 'per_kg', transportRate: 110, otherDeductionIdr: 50000, buyerRamName: 'RAM Berkah Jaya', notes: 'Buah matang merata, hujan ringan pagi.', recorder: 'foreman' },
-    { date: '2026-09-12', estateIdx: 1, grossKg: 2150, tareKg: 80, sortPct: 2.5, pricePerKg: 2950, bunchCount: 130, laborMode: 'per_kg', laborRate: 220, langsirMode: 'fixed', langsirRate: 150000, transportMode: 'per_kg', transportRate: 100, otherDeductionIdr: 0, buyerRamName: 'RAM Tani Sejahtera', notes: 'Rotasi panen 10 hari.', recorder: 'foreman' },
-    { date: '2026-09-19', estateIdx: 2, grossKg: 4850, tareKg: 150, sortPct: 3.5, pricePerKg: 2980, bunchCount: 235, laborMode: 'per_kg', laborRate: 230, langsirMode: 'per_kg', langsirRate: 90, transportMode: 'fixed', transportRate: 450000, otherDeductionIdr: 75000, buyerRamName: 'PKS Sumber Makmur', notes: 'Pengiriman langsung ke PKS.', recorder: 'owner' },
-    { date: '2026-09-26', estateIdx: 3, grossKg: 1280, tareKg: 50, sortPct: 4.0, pricePerKg: 2850, bunchCount: 115, laborMode: 'fixed', laborRate: 300000, langsirMode: 'per_kg', langsirRate: 75, transportMode: 'per_kg', transportRate: 100, otherDeductionIdr: 0, buyerRamName: 'RAM Berkah Jaya', notes: 'Panen pokok muda BJR ~10 kg.', recorder: 'manager' },
+    { date: '2026-09-12', estateIdx: 1, grossKg: 2150, tareKg: 80, sortPct: 2.5, pricePerKg: 2950, bunchCount: 130, laborMode: 'per_kg', laborRate: 220, langsirMode: 'flat', langsirRate: 150000, transportMode: 'per_kg', transportRate: 100, otherDeductionIdr: 0, buyerRamName: 'RAM Tani Sejahtera', notes: 'Rotasi panen 10 hari.', recorder: 'foreman' },
+    { date: '2026-09-19', estateIdx: 2, grossKg: 4850, tareKg: 150, sortPct: 3.5, pricePerKg: 2980, bunchCount: 235, laborMode: 'per_kg', laborRate: 230, langsirMode: 'per_kg', langsirRate: 90, transportMode: 'flat', transportRate: 450000, otherDeductionIdr: 75000, buyerRamName: 'PKS Sumber Makmur', notes: 'Pengiriman langsung ke PKS.', recorder: 'owner' },
+    { date: '2026-09-26', estateIdx: 3, grossKg: 1280, tareKg: 50, sortPct: 4.0, pricePerKg: 2850, bunchCount: 115, laborMode: 'flat', laborRate: 300000, langsirMode: 'per_kg', langsirRate: 75, transportMode: 'per_kg', transportRate: 100, otherDeductionIdr: 0, buyerRamName: 'RAM Berkah Jaya', notes: 'Panen pokok muda BJR ~10 kg.', recorder: 'manager' },
 
     // Oktober 2026
     { date: '2026-10-03', estateIdx: 0, grossKg: 3680, tareKg: 120, sortPct: 2.5, pricePerKg: 3010, bunchCount: 198, laborMode: 'per_kg', laborRate: 220, langsirMode: 'per_kg', langsirRate: 80, transportMode: 'per_kg', transportRate: 110, otherDeductionIdr: 0, buyerRamName: 'RAM Berkah Jaya', notes: 'Kualitas buah bagus.', recorder: 'foreman' },
-    { date: '2026-10-10', estateIdx: 2, grossKg: 5120, tareKg: 160, sortPct: 3.0, pricePerKg: 3050, bunchCount: 250, laborMode: 'per_kg', laborRate: 230, langsirMode: 'per_kg', langsirRate: 90, transportMode: 'fixed', transportRate: 480000, otherDeductionIdr: 50000, buyerRamName: 'PKS Sumber Makmur', notes: 'Puncak produksi semester 2.', recorder: 'owner' },
-    { date: '2026-10-17', estateIdx: 1, grossKg: 2390, tareKg: 90, sortPct: 2.0, pricePerKg: 3040, bunchCount: 142, laborMode: 'per_kg', laborRate: 220, langsirMode: 'fixed', langsirRate: 160000, transportMode: 'per_kg', transportRate: 100, otherDeductionIdr: 0, buyerRamName: 'RAM Tani Sejahtera', notes: 'Sortasi rendah, buah merah.', recorder: 'foreman' },
+    { date: '2026-10-10', estateIdx: 2, grossKg: 5120, tareKg: 160, sortPct: 3.0, pricePerKg: 3050, bunchCount: 250, laborMode: 'per_kg', laborRate: 230, langsirMode: 'per_kg', langsirRate: 90, transportMode: 'flat', transportRate: 480000, otherDeductionIdr: 50000, buyerRamName: 'PKS Sumber Makmur', notes: 'Puncak produksi semester 2.', recorder: 'owner' },
+    { date: '2026-10-17', estateIdx: 1, grossKg: 2390, tareKg: 90, sortPct: 2.0, pricePerKg: 3040, bunchCount: 142, laborMode: 'per_kg', laborRate: 220, langsirMode: 'flat', langsirRate: 160000, transportMode: 'per_kg', transportRate: 100, otherDeductionIdr: 0, buyerRamName: 'RAM Tani Sejahtera', notes: 'Sortasi rendah, buah merah.', recorder: 'foreman' },
     { date: '2026-10-24', estateIdx: 0, grossKg: 3540, tareKg: 110, sortPct: 3.0, pricePerKg: 3080, bunchCount: 190, laborMode: 'per_kg', laborRate: 220, langsirMode: 'per_kg', langsirRate: 85, transportMode: 'per_kg', transportRate: 110, otherDeductionIdr: 30000, buyerRamName: 'RAM Berkah Jaya', notes: 'Potongan kasbon pemanen Rp 30rb.', recorder: 'manager' },
-    { date: '2026-10-31', estateIdx: 3, grossKg: 1420, tareKg: 60, sortPct: 3.5, pricePerKg: 2990, bunchCount: 124, laborMode: 'fixed', laborRate: 320000, langsirMode: 'per_kg', langsirRate: 75, transportMode: 'per_kg', transportRate: 100, otherDeductionIdr: 0, buyerRamName: 'RAM Berkah Jaya', notes: 'Panen akhir bulan.', recorder: 'foreman' },
+    { date: '2026-10-31', estateIdx: 3, grossKg: 1420, tareKg: 60, sortPct: 3.5, pricePerKg: 2990, bunchCount: 124, laborMode: 'flat', laborRate: 320000, langsirMode: 'per_kg', langsirRate: 75, transportMode: 'per_kg', transportRate: 100, otherDeductionIdr: 0, buyerRamName: 'RAM Berkah Jaya', notes: 'Panen akhir bulan.', recorder: 'foreman' },
 
     // November 2026
-    { date: '2026-11-06', estateIdx: 2, grossKg: 4980, tareKg: 150, sortPct: 3.0, pricePerKg: 3120, bunchCount: 242, laborMode: 'per_kg', laborRate: 230, langsirMode: 'per_kg', langsirRate: 90, transportMode: 'fixed', transportRate: 480000, otherDeductionIdr: 0, buyerRamName: 'PKS Sumber Makmur', notes: 'Harga naik di awal November.', recorder: 'owner' },
+    { date: '2026-11-06', estateIdx: 2, grossKg: 4980, tareKg: 150, sortPct: 3.0, pricePerKg: 3120, bunchCount: 242, laborMode: 'per_kg', laborRate: 230, langsirMode: 'per_kg', langsirRate: 90, transportMode: 'flat', transportRate: 480000, otherDeductionIdr: 0, buyerRamName: 'PKS Sumber Makmur', notes: 'Harga naik di awal November.', recorder: 'owner' },
     { date: '2026-11-13', estateIdx: 0, grossKg: 3710, tareKg: 120, sortPct: 2.5, pricePerKg: 3140, bunchCount: 202, laborMode: 'per_kg', laborRate: 225, langsirMode: 'per_kg', langsirRate: 85, transportMode: 'per_kg', transportRate: 110, otherDeductionIdr: 40000, buyerRamName: 'RAM Berkah Jaya', notes: 'Kondisi jalan kebun kering.', recorder: 'foreman' },
-    { date: '2026-11-20', estateIdx: 1, grossKg: 2480, tareKg: 80, sortPct: 2.5, pricePerKg: 3110, bunchCount: 148, laborMode: 'per_kg', laborRate: 225, langsirMode: 'fixed', langsirRate: 165000, transportMode: 'per_kg', transportRate: 105, otherDeductionIdr: 0, buyerRamName: 'RAM Tani Sejahtera', notes: 'Angkut lancar 1 rit pickup.', recorder: 'manager' },
-    { date: '2026-11-27', estateIdx: 2, grossKg: 4620, tareKg: 140, sortPct: 4.0, pricePerKg: 3150, bunchCount: 220, laborMode: 'per_kg', laborRate: 230, langsirMode: 'per_kg', langsirRate: 95, transportMode: 'fixed', transportRate: 500000, otherDeductionIdr: 60000, buyerRamName: 'PKS Sumber Makmur', notes: 'Hujan deras, sortasi agak tinggi.', recorder: 'owner' },
+    { date: '2026-11-20', estateIdx: 1, grossKg: 2480, tareKg: 80, sortPct: 2.5, pricePerKg: 3110, bunchCount: 148, laborMode: 'per_kg', laborRate: 225, langsirMode: 'flat', langsirRate: 165000, transportMode: 'per_kg', transportRate: 105, otherDeductionIdr: 0, buyerRamName: 'RAM Tani Sejahtera', notes: 'Angkut lancar 1 rit pickup.', recorder: 'manager' },
+    { date: '2026-11-27', estateIdx: 2, grossKg: 4620, tareKg: 140, sortPct: 4.0, pricePerKg: 3150, bunchCount: 220, laborMode: 'per_kg', laborRate: 230, langsirMode: 'per_kg', langsirRate: 95, transportMode: 'flat', transportRate: 500000, otherDeductionIdr: 60000, buyerRamName: 'PKS Sumber Makmur', notes: 'Hujan deras, sortasi agak tinggi.', recorder: 'owner' },
 
     // Desember 2026 (bulan berjalan)
     { date: '2026-12-03', estateIdx: 0, grossKg: 3890, tareKg: 130, sortPct: 2.5, pricePerKg: 3180, bunchCount: 210, laborMode: 'per_kg', laborRate: 230, langsirMode: 'per_kg', langsirRate: 85, transportMode: 'per_kg', transportRate: 110, otherDeductionIdr: 0, buyerRamName: 'RAM Berkah Jaya', notes: 'Panen awal Desember.', recorder: 'foreman' },
-    { date: '2026-12-08', estateIdx: 3, grossKg: 1550, tareKg: 60, sortPct: 3.0, pricePerKg: 3090, bunchCount: 132, laborMode: 'fixed', laborRate: 340000, langsirMode: 'per_kg', langsirRate: 80, transportMode: 'per_kg', transportRate: 105, otherDeductionIdr: 0, buyerRamName: 'RAM Berkah Jaya', notes: 'Tandan makin berat setelah pemupukan.', recorder: 'foreman' },
-    { date: '2026-12-12', estateIdx: 1, grossKg: 2610, tareKg: 90, sortPct: 2.0, pricePerKg: 3190, bunchCount: 154, laborMode: 'per_kg', laborRate: 230, langsirMode: 'fixed', langsirRate: 170000, transportMode: 'per_kg', transportRate: 105, otherDeductionIdr: 25000, buyerRamName: 'RAM Tani Sejahtera', notes: 'Buah sangat bagus.', recorder: 'manager' },
-    { date: '2026-12-17', estateIdx: 2, grossKg: 5240, tareKg: 160, sortPct: 2.5, pricePerKg: 3220, bunchCount: 256, laborMode: 'per_kg', laborRate: 235, langsirMode: 'per_kg', langsirRate: 90, transportMode: 'fixed', transportRate: 500000, otherDeductionIdr: 0, buyerRamName: 'PKS Sumber Makmur', notes: 'Rekor harga Desember Rp 3.220/kg.', recorder: 'owner' },
+    { date: '2026-12-08', estateIdx: 3, grossKg: 1550, tareKg: 60, sortPct: 3.0, pricePerKg: 3090, bunchCount: 132, laborMode: 'flat', laborRate: 340000, langsirMode: 'per_kg', langsirRate: 80, transportMode: 'per_kg', transportRate: 105, otherDeductionIdr: 0, buyerRamName: 'RAM Berkah Jaya', notes: 'Tandan makin berat setelah pemupukan.', recorder: 'foreman' },
+    { date: '2026-12-12', estateIdx: 1, grossKg: 2610, tareKg: 90, sortPct: 2.0, pricePerKg: 3190, bunchCount: 154, laborMode: 'per_kg', laborRate: 230, langsirMode: 'flat', langsirRate: 170000, transportMode: 'per_kg', transportRate: 105, otherDeductionIdr: 25000, buyerRamName: 'RAM Tani Sejahtera', notes: 'Buah sangat bagus.', recorder: 'manager' },
+    { date: '2026-12-17', estateIdx: 2, grossKg: 5240, tareKg: 160, sortPct: 2.5, pricePerKg: 3220, bunchCount: 256, laborMode: 'per_kg', laborRate: 235, langsirMode: 'per_kg', langsirRate: 90, transportMode: 'flat', transportRate: 500000, otherDeductionIdr: 0, buyerRamName: 'PKS Sumber Makmur', notes: 'Rekor harga Desember Rp 3.220/kg.', recorder: 'owner' },
     { date: '2026-12-21', estateIdx: 0, grossKg: 3960, tareKg: 120, sortPct: 2.0, pricePerKg: 3200, bunchCount: null, laborMode: 'per_kg', laborRate: 230, langsirMode: 'per_kg', langsirRate: 85, transportMode: 'per_kg', transportRate: 110, otherDeductionIdr: 50000, buyerRamName: 'RAM Berkah Jaya', notes: 'Panen terbaru minggu ini.', recorder: 'owner' },
 ];
 
@@ -130,32 +130,30 @@ async function main() {
 
     const passwordHash = await hashPassword(DEMO_PASSWORD);
 
-    const [owner, manager, foreman] = await Promise.all([
-        prisma.user.create({
-            data: {
-                name: 'Budi Santoso (Demo)',
-                email: DEMO_OWNER_EMAIL,
-                phone: '081299887766',
-                passwordHash,
-            },
-        }),
-        prisma.user.create({
-            data: {
-                name: 'Siti Aminah (Manajer)',
-                email: DEMO_MANAGER_EMAIL,
-                phone: '081299887767',
-                passwordHash,
-            },
-        }),
-        prisma.user.create({
-            data: {
-                name: 'Joko Susilo (Mandor)',
-                email: DEMO_FOREMAN_EMAIL,
-                phone: '081299887768',
-                passwordHash,
-            },
-        }),
-    ]);
+    const owner = await prisma.user.create({
+        data: {
+            name: 'Budi Santoso (Demo)',
+            email: DEMO_OWNER_EMAIL,
+            phone: '081299887766',
+            passwordHash,
+        },
+    });
+    const manager = await prisma.user.create({
+        data: {
+            name: 'Siti Aminah (Manajer)',
+            email: DEMO_MANAGER_EMAIL,
+            phone: '081299887767',
+            passwordHash,
+        },
+    });
+    const foreman = await prisma.user.create({
+        data: {
+            name: 'Joko Susilo (Mandor)',
+            email: DEMO_FOREMAN_EMAIL,
+            phone: '081299887768',
+            passwordHash,
+        },
+    });
 
     const userMap = { owner, manager, foreman };
 
@@ -177,85 +175,73 @@ async function main() {
         ],
     });
 
-    const estates = await Promise.all([
-        prisma.estate.create({
-            data: {
-                workspaceId: workspace.id,
-                clientUuid: generateUuid(),
-                name: 'Blok A - Sei Tapung',
-                areaHectares: 4.5,
-                treeCount: 610,
-                plantingYear: 2015,
-                locationLabel: 'Kampar, Riau',
-                isActive: true,
-            },
-        }),
-        prisma.estate.create({
-            data: {
-                workspaceId: workspace.id,
-                clientUuid: generateUuid(),
-                name: 'Blok B - Tanah Datar',
-                areaHectares: 3.2,
-                treeCount: 430,
-                plantingYear: 2017,
-                locationLabel: 'Kampar, Riau',
-                isActive: true,
-            },
-        }),
-        prisma.estate.create({
-            data: {
-                workspaceId: workspace.id,
-                clientUuid: generateUuid(),
-                name: 'Blok C - Plasma Inti',
-                areaHectares: 6.0,
-                treeCount: 810,
-                plantingYear: 2012,
-                locationLabel: 'Pelalawan, Riau',
-                isActive: true,
-            },
-        }),
-        prisma.estate.create({
-            data: {
-                workspaceId: workspace.id,
-                clientUuid: generateUuid(),
-                name: 'Blok D - Replanting Muda',
-                areaHectares: 2.5,
-                treeCount: 340,
-                plantingYear: 2021,
-                locationLabel: 'Siak, Riau',
-                isActive: true,
-            },
-        }),
-        prisma.estate.create({
-            data: {
-                workspaceId: workspace.id,
-                clientUuid: generateUuid(),
-                name: 'Blok E - Lahan Lama (Nonaktif)',
-                areaHectares: 1.5,
-                treeCount: 180,
-                plantingYear: 2004,
-                locationLabel: 'Rokan Hulu, Riau',
-                isActive: false,
-            },
-        }),
-    ]);
-
-    const categoryRecords = await Promise.all([
-        ...DEFAULT_PALM_CATEGORIES.map((cat) =>
-            prisma.transactionCategory.create({
+    const estateSeeds = [
+        {
+            name: 'Blok A - Sei Tapung',
+            areaHectares: 4.5,
+            treeCount: 610,
+            plantingYear: 2015,
+            locationLabel: 'Kampar, Riau',
+            isActive: true,
+        },
+        {
+            name: 'Blok B - Tanah Datar',
+            areaHectares: 3.2,
+            treeCount: 430,
+            plantingYear: 2017,
+            locationLabel: 'Kampar, Riau',
+            isActive: true,
+        },
+        {
+            name: 'Blok C - Plasma Inti',
+            areaHectares: 6.0,
+            treeCount: 810,
+            plantingYear: 2012,
+            locationLabel: 'Pelalawan, Riau',
+            isActive: true,
+        },
+        {
+            name: 'Blok D - Replanting Muda',
+            areaHectares: 2.5,
+            treeCount: 340,
+            plantingYear: 2021,
+            locationLabel: 'Siak, Riau',
+            isActive: true,
+        },
+        {
+            name: 'Blok E - Lahan Lama (Nonaktif)',
+            areaHectares: 1.5,
+            treeCount: 180,
+            plantingYear: 2004,
+            locationLabel: 'Rokan Hulu, Riau',
+            isActive: false,
+        },
+    ];
+    const estates = [];
+    for (const est of estateSeeds) {
+        estates.push(
+            await prisma.estate.create({
                 data: {
                     workspaceId: workspace.id,
                     clientUuid: generateUuid(),
-                    type: cat.type,
-                    groupName: cat.groupName,
-                    name: cat.name,
-                    slug: cat.slug,
-                    isSystemDefault: true,
+                    ...est,
                 },
             }),
-        ),
-        prisma.transactionCategory.create({
-            data: {
+        );
+    }
+
+    await prisma.transactionCategory.createMany({
+        data: [
+            ...DEFAULT_PALM_CATEGORIES.map((cat) => ({
+                workspaceId: workspace.id,
+                clientUuid: generateUuid(),
+                type: cat.type,
+                groupName: cat.groupName,
+                name: cat.name,
+                slug: cat.slug,
+                isSystemDefault: true,
+            })),
+            {
                 workspaceId: workspace.id,
                 clientUuid: generateUuid(),
                 type: 'income',
@@ -264,9 +250,7 @@ async function main() {
                 slug: 'sewa-angkutan',
                 isSystemDefault: false,
             },
-        }),
-        prisma.transactionCategory.create({
-            data: {
+            {
                 workspaceId: workspace.id,
                 clientUuid: generateUuid(),
                 type: 'expense',
@@ -275,8 +259,11 @@ async function main() {
                 slug: 'iuran-kud',
                 isSystemDefault: false,
             },
-        }),
-    ]);
+        ],
+    });
+    const categoryRecords = await prisma.transactionCategory.findMany({
+        where: { workspaceId: workspace.id },
+    });
 
     const catBySlug = new Map(categoryRecords.map((c) => [c.slug, c]));
     console.log('Membuat catatan panen & transaksi terkait...');
