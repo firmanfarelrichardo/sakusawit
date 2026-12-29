@@ -5,12 +5,14 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useR
 import { localDb } from '@/db/localDb';
 import { clearWorkspaceLocalData, ensureLocalBootstrap } from '@/db/localRepo';
 import {
+    ApiError,
     apiRequest,
     getCachedSession,
     getStoredToken,
     setCachedSession,
     setStoredRefreshToken,
     setStoredToken,
+    subscribeTokenRefresh,
 } from '@/lib/apiClient';
 import { refreshPublicPricesFromCloud, runDeltaSync } from '@/sync/syncEngine';
 
@@ -48,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const syncInFlightRef = useRef(false);
     const lastSyncAtRef = useRef(0);
     const errorStreakRef = useRef(0);
+    const sessionExpiredRef = useRef(false);
 
     const pendingCount =
         useLiveQuery(async () => {
@@ -74,33 +77,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return () => window.clearTimeout(timer);
     }, [flash]);
 
-    const triggerSyncWithToken = useCallback(async (token: string | null, onlineNow: boolean) => {
-        if (!token) return;
-        if (!onlineNow) {
-            setSyncState('offline');
-            return;
-        }
-        if (syncInFlightRef.current) return;
-        syncInFlightRef.current = true;
-        setSyncState('syncing');
-        try {
-            await runDeltaSync(token);
-            errorStreakRef.current = 0;
-            lastSyncAtRef.current = Date.now();
-            setSyncState('synced');
-        } catch {
-            errorStreakRef.current += 1;
-            lastSyncAtRef.current = Date.now();
-            setSyncState('error');
-        } finally {
-            syncInFlightRef.current = false;
-        }
-    }, []);
+    const triggerSyncWithToken = useCallback(
+        async (token: string | null, onlineNow: boolean) => {
+            if (!token) return;
+            if (!onlineNow) {
+                setSyncState('offline');
+                return;
+            }
+            if (syncInFlightRef.current) return;
+            syncInFlightRef.current = true;
+            setSyncState('syncing');
+            try {
+                await runDeltaSync(token);
+                errorStreakRef.current = 0;
+                sessionExpiredRef.current = false;
+                lastSyncAtRef.current = Date.now();
+                setSyncState('synced');
+            } catch (err) {
+                errorStreakRef.current += 1;
+                lastSyncAtRef.current = Date.now();
+                setSyncState('error');
+                if (err instanceof ApiError && err.status === 401 && !sessionExpiredRef.current) {
+                    sessionExpiredRef.current = true;
+                    showFlash(
+                        'error',
+                        'Sesi login Anda telah kedaluwarsa. Silakan masuk kembali di menu Akun agar sinkronisasi berjalan.',
+                    );
+                }
+            } finally {
+                syncInFlightRef.current = false;
+            }
+        },
+        [showFlash],
+    );
 
     const triggerSync = useCallback(async () => {
         errorStreakRef.current = 0;
+        sessionExpiredRef.current = false;
         await triggerSyncWithToken(accessToken, isOnline);
     }, [accessToken, isOnline, triggerSyncWithToken]);
+
+    useEffect(() => {
+        return subscribeTokenRefresh((refreshed) => {
+            sessionExpiredRef.current = false;
+            setAccessToken(refreshed.accessToken);
+            if (refreshed.user) setUser(refreshed.user as AuthUserDto);
+            if (refreshed.workspace) setWorkspace(refreshed.workspace as WorkspaceDto);
+        });
+    }, []);
 
     useEffect(() => {
         let mounted = true;
@@ -177,11 +201,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Auto-sync whenever coming back online or new pending records exist while logged in
     useEffect(() => {
-        if (ready && accessToken && isOnline && pendingCount > 0 && syncState !== 'syncing') {
+        if (
+            ready &&
+            accessToken &&
+            isOnline &&
+            pendingCount > 0 &&
+            syncState !== 'syncing' &&
+            !sessionExpiredRef.current
+        ) {
             const delayMs =
                 errorStreakRef.current === 0
                     ? 800
-                    : Math.min(60_000, 5_000 * 2 ** (errorStreakRef.current - 1));
+                    : Math.min(300_000, 5_000 * 2 ** (errorStreakRef.current - 1));
             const timer = window.setTimeout(() => {
                 void triggerSyncWithToken(accessToken, true);
             }, delayMs);
@@ -193,16 +224,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (!ready || !accessToken || !isOnline) return;
 
+        const canRunPeriodicSync = () => {
+            if (document.visibilityState !== 'visible') return false;
+            if (sessionExpiredRef.current) return false;
+            const cooldownMs =
+                errorStreakRef.current === 0
+                    ? 15_000
+                    : Math.min(300_000, 15_000 * 2 ** (errorStreakRef.current - 1));
+            return Date.now() - lastSyncAtRef.current >= cooldownMs;
+        };
+
         const onVisibilityOrFocus = () => {
-            if (document.visibilityState !== 'visible') return;
-            if (Date.now() - lastSyncAtRef.current < 15_000) return;
+            if (!canRunPeriodicSync()) return;
             void triggerSyncWithToken(accessToken, true);
         };
 
         document.addEventListener('visibilitychange', onVisibilityOrFocus);
         window.addEventListener('focus', onVisibilityOrFocus);
         const intervalId = window.setInterval(() => {
-            if (document.visibilityState === 'visible') {
+            if (canRunPeriodicSync()) {
                 void triggerSyncWithToken(accessToken, true);
             }
         }, 60_000);
@@ -231,6 +271,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             });
             // Clear cursor so first sync after login pulls full account state + pushes local guest data
             await localDb.syncMeta.delete('last_synced_at');
+            errorStreakRef.current = 0;
+            sessionExpiredRef.current = false;
             setAccessToken(session.accessToken);
             setUser(session.user);
             setWorkspace(session.workspace);
@@ -261,6 +303,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAccessToken(null);
         setUser(null);
         setWorkspace(null);
+        errorStreakRef.current = 0;
+        sessionExpiredRef.current = false;
         setSyncState('idle');
         showFlash('success', 'Anda telah keluar. Data akun telah dibersihkan dari perangkat ini.');
     }, [accessToken, isOnline, showFlash]);

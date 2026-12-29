@@ -558,20 +558,33 @@ export async function deleteHarvestLocal(clientUuid: string): Promise<void> {
     if (!existing) return;
     const now = new Date().toISOString();
 
-    await localDb.transaction('rw', [localDb.harvests, localDb.transactions], async () => {
-        await localDb.harvests.put({
-            ...existing,
-            deletedAt: now,
-            updatedAt: now,
-            syncStatus: 'pending',
-        });
-        const linked = await localDb.transactions.where('harvestUuid').equals(clientUuid).toArray();
-        if (linked.length > 0) {
-            await localDb.transactions.bulkPut(
-                linked.map((t) => ({ ...t, deletedAt: now, updatedAt: now })),
-            );
-        }
-    });
+    await localDb.transaction(
+        'rw',
+        [localDb.harvests, localDb.transactions, localDb.priceReferences],
+        async () => {
+            await localDb.harvests.put({
+                ...existing,
+                deletedAt: now,
+                updatedAt: now,
+                syncStatus: 'pending',
+            });
+            const linked = await localDb.transactions.where('harvestUuid').equals(clientUuid).toArray();
+            if (linked.length > 0) {
+                await localDb.transactions.bulkPut(
+                    linked.map((t) => ({ ...t, deletedAt: now, updatedAt: now })),
+                );
+            }
+            const linkedPrice = await localDb.priceReferences.get(clientUuid);
+            if (linkedPrice && !linkedPrice.isPublic && !linkedPrice.deletedAt) {
+                await localDb.priceReferences.put({
+                    ...linkedPrice,
+                    deletedAt: now,
+                    updatedAt: now,
+                    syncStatus: 'synced',
+                });
+            }
+        },
+    );
 }
 
 export async function createTransactionLocal(input: TransactionInput): Promise<LocalTransaction> {
