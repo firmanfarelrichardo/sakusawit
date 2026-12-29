@@ -277,7 +277,7 @@ export default function SettingsPage() {
                 </div>
 
                 {/* Sync & Account Card */}
-                <section className="animate-card-in stagger-1 glass-card rounded-[28px] p-5 sm:p-6 bg-gradient-to-br from-palm-soft/65 via-white/65 to-lime-soft/55 dark:from-palm-soft/75 dark:via-transparent dark:to-lime-soft/45 flex flex-wrap items-center justify-between gap-4">
+                <section className="animate-card-in stagger-1 glass-card rounded-[28px] p-5 sm:p-6 bg-gradient-to-br from-palm-soft/65 via-white/65 to-lime-soft/55 dark:from-white/[0.05] dark:via-transparent dark:to-white/[0.02] flex flex-wrap items-center justify-between gap-4">
                     <div className="space-y-1.5 min-w-0">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                             Status Penyimpanan
@@ -638,7 +638,7 @@ export default function SettingsPage() {
                                         key={plan.tier}
                                         className={`rounded-3xl p-4 flex flex-col justify-between gap-3 ${
                                             isCurrent
-                                                ? 'bg-gradient-to-br from-palm-soft/85 via-white/75 to-lime-soft/75 dark:from-palm-soft/80 dark:via-transparent dark:to-lime-soft/45 border border-palm/30 shadow-xs'
+                                                ? 'bg-gradient-to-br from-palm-soft/85 via-white/75 to-lime-soft/75 dark:from-white/[0.06] dark:via-transparent dark:to-white/[0.02] border border-palm/30 shadow-xs'
                                                 : 'glass-inset'
                                         }`}
                                     >

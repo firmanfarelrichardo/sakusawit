@@ -57,7 +57,7 @@
 
 ### 2.5 Mode Gelap (*Tropical Twilight Liquid Glass*)
 Mode gelap memakai kanvas *twilight slate* netral elegan dengan aurora senja multi-pastel agar terasa modern ala *visionOS / iOS 26* (menghindari nuansa hijau-hitam gelap berlebihan):
-- **Twilight Slate Canvas (`#12151C`):** Latar dasar abu-indigo lembut dipadu *aurora mesh* senja tropis (biru senja `rgba(120,152,240,0.24)`, emas buah sawit `rgba(240,196,118,0.20)`, sage seafoam `rgba(102,198,174,0.18)`, dan *dusty rose* `rgba(232,146,170,0.19)`).
+- **Midnight Slate Canvas (`#0F131A`):** Latar dasar gelap *midnight slate* yang tenang dan serasi dengan kombinasi *aurora* dingin yang halus (*sapphire blue* `rgba(76,118,196,0.22)`, *muted indigo* `rgba(116,110,204,0.17)`, *steel blue* `rgba(74,152,186,0.14)`, dan *slate violet* `rgba(98,112,184,0.15)`) tanpa nuansa hijau ataupun merah/cokelat mencolok.
 - **Frosted Slate Liquid Glass Cards:** `rgba(38,43,56,0.62)` → `rgba(24,28,38,0.50)` dengan *blur* `24px`, tepi `1px solid rgba(255,255,255,0.13)`, dan pantulan kilau atas netral.
 - **Teks & Aksen:** Teks utama **Pearl Ivory (`#F2F5F8`)**, sekunder **Cool Slate (`#9AA5B5`)**, angka positif **Seafoam Mint (`#7DE0BE`)**, dan tombol utama **Soft Seafoam Mint Liquid Glass** (`#0E241D` ink) sebagai aksen identitas SAKU.
 - **Preferensi Pengguna:** Mendukung 3 mode (`Terang`, `Gelap`, `Ikuti Sistem`) tersimpan di `localStorage` (`saku-theme`) dengan skrip inisialisasi bebas kedip (*zero-FOUC*) di `index.html`.
