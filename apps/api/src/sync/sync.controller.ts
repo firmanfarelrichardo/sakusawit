@@ -43,6 +43,8 @@ export class SyncController {
             // 1. Estates first (parent foreign key for harvests & transactions)
             for (const est of payload.estates) {
                 const deletedAt = est.deletedAt ? new Date(est.deletedAt) : null;
+                if (auth.role === 'foreman') continue;
+                if (deletedAt && auth.role !== 'owner') continue;
 
                 // If a guest user pushes their local default "Kebun Utama", adopt the untouched
                 // auto-provisioned server "Kebun Utama" so there are zero duplicate default estates.
@@ -117,6 +119,8 @@ export class SyncController {
             // 1.5 Custom Categories (must run before transactions so custom category slugs resolve)
             for (const cat of payload.categories) {
                 const deletedAt = cat.deletedAt ? new Date(cat.deletedAt) : null;
+                if (deletedAt && auth.role === 'foreman') continue;
+                if (!deletedAt && auth.role === 'foreman' && cat.type === 'income') continue;
                 const existingCat = await tx.transactionCategory.findFirst({
                     where: {
                         workspaceId: auth.workspace.id,
@@ -124,6 +128,9 @@ export class SyncController {
                     },
                 });
                 if (existingCat) {
+                    if (deletedAt && existingCat.isSystemDefault) {
+                        continue;
+                    }
                     await tx.transactionCategory.update({
                         where: { id: existingCat.id },
                         data: {
@@ -154,6 +161,7 @@ export class SyncController {
             // 2. Harvests (recalculated authoritatively on server via @sawit/shared)
             for (const h of payload.harvests) {
                 if (h.deletedAt) {
+                    if (auth.role === 'foreman') continue;
                     const existing = await tx.harvestRecord.findFirst({
                         where: { workspaceId: auth.workspace.id, clientUuid: h.clientUuid },
                     });
@@ -206,6 +214,9 @@ export class SyncController {
                 if (existingTx) {
                     if (existingTx.harvestRecordId !== null && !deletedAt) {
                         accepted.transactions.push(t.clientUuid);
+                        continue;
+                    }
+                    if (deletedAt && auth.role === 'foreman') {
                         continue;
                     }
                     if (auth.role === 'foreman' && (existingTx.type === 'income' || t.type === 'income')) {

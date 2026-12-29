@@ -1120,4 +1120,178 @@ describe('SAKU (Sawit, Analisis, Kas, Untung) NestJS API E2E (Security, Multi-Te
         );
         expect(deletedTransport?.deletedAt).not.toBeNull();
     });
+
+    it('updates profile without workspaceName preserving role, changes password revoking refresh tokens, soft-deletes harvest price ref, and enforces sync RBAC', async () => {
+        const owner = await registerUser('owner-reg@example.com', 'Pemilik Regresi');
+
+        // 1. Update profile without workspaceName (matches SettingsPage payload)
+        const profileRes = await request(app.getHttpServer())
+            .put('/api/v1/settings/profile')
+            .set('Authorization', `Bearer ${owner.accessToken}`)
+            .send({
+                name: 'Pemilik Diperbarui',
+                phone: '081234567890',
+                defaultRegion: 'Jambi',
+            })
+            .expect(200);
+
+        expect(profileRes.body.user.name).toBe('Pemilik Diperbarui');
+        expect(profileRes.body.workspace.defaultRegion).toBe('Jambi');
+        expect(profileRes.body.workspace.role).toBe('owner');
+
+        // 2. Change password: reject wrong current password, accept valid, revoke old refresh token
+        const loginBefore = await request(app.getHttpServer())
+            .post('/api/v1/auth/login')
+            .send({ email: 'owner-reg@example.com', password: 'SawitPassword123!' })
+            .expect(200);
+        const oldRefreshToken = loginBefore.body.refreshToken as string;
+
+        await request(app.getHttpServer())
+            .put('/api/v1/settings/password')
+            .set('Authorization', `Bearer ${owner.accessToken}`)
+            .send({ currentPassword: 'WrongPassword!', newPassword: 'NewSawitPassword456!' })
+            .expect(400);
+
+        await request(app.getHttpServer())
+            .put('/api/v1/settings/password')
+            .set('Authorization', `Bearer ${owner.accessToken}`)
+            .send({ currentPassword: 'SawitPassword123!', newPassword: 'NewSawitPassword456!' })
+            .expect(200);
+
+        await request(app.getHttpServer())
+            .post('/api/v1/auth/refresh')
+            .send({ refreshToken: oldRefreshToken })
+            .expect(401);
+
+        const loginAfter = await request(app.getHttpServer())
+            .post('/api/v1/auth/login')
+            .send({ email: 'owner-reg@example.com', password: 'NewSawitPassword456!' })
+            .expect(200);
+        const ownerToken = loginAfter.body.accessToken as string;
+
+        // 3. REST DELETE /harvests/:clientUuid must also soft-delete linked tbsPriceReference
+        const harvestUuid = generateUuid();
+        await request(app.getHttpServer())
+            .post('/api/v1/harvests')
+            .set('Authorization', `Bearer ${ownerToken}`)
+            .send({
+                clientUuid: harvestUuid,
+                idempotencyKey: `idem-${harvestUuid}`,
+                harvestDate: '2026-12-28',
+                grossWeightKg: 1000,
+                tareWeightKg: 0,
+                sortationPercent: 0,
+                pricePerKg: 3200,
+                laborMode: 'flat',
+                laborRate: 200000,
+            })
+            .expect(201);
+
+        const priceBeforeDelete = await prisma.tbsPriceReference.findFirst({
+            where: { workspaceId: owner.workspace.id, clientUuid: harvestUuid },
+        });
+        expect(priceBeforeDelete?.deletedAt).toBeNull();
+
+        await request(app.getHttpServer())
+            .delete(`/api/v1/harvests/${harvestUuid}`)
+            .set('Authorization', `Bearer ${ownerToken}`)
+            .expect(200);
+
+        const priceAfterDelete = await prisma.tbsPriceReference.findFirst({
+            where: { workspaceId: owner.workspace.id, clientUuid: harvestUuid },
+        });
+        expect(priceAfterDelete?.deletedAt).not.toBeNull();
+
+        // 4. Sync push RBAC: foreman cannot soft-delete estates, harvests, or system categories
+        await prisma.workspace.update({
+            where: { id: owner.workspace.id },
+            data: { planTier: 'pro' },
+        });
+        await request(app.getHttpServer())
+            .post('/api/v1/members')
+            .set('Authorization', `Bearer ${ownerToken}`)
+            .send({
+                name: 'Mandor Sync',
+                email: 'mandor-sync@example.com',
+                password: 'MandorPassword123!',
+                role: 'foreman',
+            })
+            .expect(201);
+
+        const foremanLogin = await request(app.getHttpServer())
+            .post('/api/v1/auth/login')
+            .send({ email: 'mandor-sync@example.com', password: 'MandorPassword123!' })
+            .expect(200);
+        const foremanToken = foremanLogin.body.accessToken as string;
+
+        const defaultEstate = await prisma.estate.findFirstOrThrow({
+            where: { workspaceId: owner.workspace.id, deletedAt: null },
+        });
+        const systemCat = await prisma.transactionCategory.findFirstOrThrow({
+            where: { workspaceId: owner.workspace.id, isSystemDefault: true, deletedAt: null },
+        });
+        const activeHarvestUuid = generateUuid();
+        await request(app.getHttpServer())
+            .post('/api/v1/harvests')
+            .set('Authorization', `Bearer ${ownerToken}`)
+            .send({
+                clientUuid: activeHarvestUuid,
+                idempotencyKey: `idem-${activeHarvestUuid}`,
+                harvestDate: '2026-12-29',
+                grossWeightKg: 500,
+                tareWeightKg: 0,
+                sortationPercent: 0,
+                pricePerKg: 3100,
+            })
+            .expect(201);
+
+        const deleteIso = new Date().toISOString();
+        const foremanPush = await request(app.getHttpServer())
+            .post('/api/v1/sync/push')
+            .set('Authorization', `Bearer ${foremanToken}`)
+            .send({
+                estates: [
+                    {
+                        clientUuid: defaultEstate.clientUuid,
+                        name: defaultEstate.name,
+                        areaHectares: 2,
+                        deletedAt: deleteIso,
+                    },
+                ],
+                categories: [
+                    {
+                        clientUuid: systemCat.clientUuid,
+                        type: systemCat.type,
+                        groupName: systemCat.groupName,
+                        name: systemCat.name,
+                        slug: systemCat.slug,
+                        deletedAt: deleteIso,
+                    },
+                ],
+                harvests: [
+                    {
+                        clientUuid: activeHarvestUuid,
+                        idempotencyKey: `idem-${activeHarvestUuid}`,
+                        harvestDate: '2026-12-29',
+                        grossWeightKg: 500,
+                        pricePerKg: 3100,
+                        deletedAt: deleteIso,
+                    },
+                ],
+            })
+            .expect(200);
+
+        expect(foremanPush.body.accepted.estates).toEqual([]);
+        expect(foremanPush.body.accepted.categories).toEqual([]);
+        expect(foremanPush.body.accepted.harvests).toEqual([]);
+
+        const estateStillAlive = await prisma.estate.findUniqueOrThrow({ where: { id: defaultEstate.id } });
+        const catStillAlive = await prisma.transactionCategory.findUniqueOrThrow({ where: { id: systemCat.id } });
+        const harvestStillAlive = await prisma.harvestRecord.findFirstOrThrow({
+            where: { workspaceId: owner.workspace.id, clientUuid: activeHarvestUuid },
+        });
+        expect(estateStillAlive.deletedAt).toBeNull();
+        expect(catStillAlive.deletedAt).toBeNull();
+        expect(harvestStillAlive.deletedAt).toBeNull();
+    });
 });

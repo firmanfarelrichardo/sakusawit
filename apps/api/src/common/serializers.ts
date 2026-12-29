@@ -65,6 +65,16 @@ export function serializeCategory(cat: TransactionCategory): TransactionCategory
     };
 }
 
+function normalizeLaborMode(mode: string): HarvestRecordDto['laborMode'] {
+    if (mode === 'per_kg' || mode === 'per_bunch' || mode === 'flat') return mode;
+    return mode === 'fixed' ? 'flat' : 'per_kg';
+}
+
+function normalizeSimpleCostMode(mode: string): HarvestRecordDto['langsirMode'] {
+    if (mode === 'per_kg' || mode === 'flat') return mode;
+    return mode === 'fixed' ? 'flat' : 'per_kg';
+}
+
 export function serializeHarvest(
     h: HarvestRecord & { estate?: { clientUuid: string } | null },
 ): HarvestRecordDto {
@@ -88,11 +98,11 @@ export function serializeHarvest(
         otherDeductionIdr: Number(h.otherDeductionIdr),
         harvestCostTotalIdr: Number(h.harvestCostTotalIdr),
         netRevenueIdr: Number(h.netRevenueIdr),
-        laborMode: h.laborMode as HarvestRecordDto['laborMode'],
+        laborMode: normalizeLaborMode(h.laborMode),
         laborRate: Number(h.laborRate),
-        langsirMode: h.langsirMode as HarvestRecordDto['langsirMode'],
+        langsirMode: normalizeSimpleCostMode(h.langsirMode),
         langsirRate: Number(h.langsirRate),
-        transportMode: h.transportMode as HarvestRecordDto['transportMode'],
+        transportMode: normalizeSimpleCostMode(h.transportMode),
         transportRate: Number(h.transportRate),
         buyerRamName: h.buyerRamName,
         notes: h.notes,

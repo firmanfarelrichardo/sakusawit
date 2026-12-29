@@ -69,6 +69,10 @@ export class HarvestsController {
                 where: { workspaceId: auth.workspace.id, harvestRecordId: existing.id, deletedAt: null },
                 data: { deletedAt: now },
             });
+            await tx.tbsPriceReference.updateMany({
+                where: { workspaceId: auth.workspace.id, clientUuid: existing.clientUuid, deletedAt: null },
+                data: { deletedAt: now },
+            });
             await tx.harvestRecord.update({
                 where: { id: existing.id },
                 data: { deletedAt: now },
