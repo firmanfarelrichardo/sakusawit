@@ -17,7 +17,7 @@ if (-not (Get-Command pg_dump -ErrorAction SilentlyContinue)) {
 
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
-$targetFile = Join-Path $OutputDir "sawitkalkulator-$timestamp.dump"
+$targetFile = Join-Path $OutputDir "sakusawit-$timestamp.dump"
 
 pg_dump --format=custom --no-owner --no-privileges --file="$targetFile" "$env:DIRECT_URL"
 if ($LASTEXITCODE -ne 0) {

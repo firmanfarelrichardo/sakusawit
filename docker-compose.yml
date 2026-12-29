@@ -1,18 +1,18 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: sawitkalkulator-pg17
+    container_name: sakusawit-pg17
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-sawit}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sawit_local_dev_only}
-      POSTGRES_DB: ${POSTGRES_DB:-sawitkalkulator}
+      POSTGRES_DB: ${POSTGRES_DB:-sakusawit}
     ports:
       - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - sawit_pg17_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sawit} -d ${POSTGRES_DB:-sawitkalkulator}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sawit} -d ${POSTGRES_DB:-sakusawit}"]
       interval: 5s
       timeout: 5s
       retries: 10

@@ -80,7 +80,7 @@ export default function TermsPage() {
                     </section>
 
                     <footer className="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted">
-                        <span>Bantuan: dukungan@sawitkalkulator.id</span>
+                        <span>Bantuan: dukungan@sakusawit.id</span>
                         <Link to="/privacy-policy" className="font-bold text-palm hover:underline">
                             Baca Kebijakan Privasi
                         </Link>

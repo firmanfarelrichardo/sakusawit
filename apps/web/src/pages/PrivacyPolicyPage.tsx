@@ -83,7 +83,7 @@ export default function PrivacyPolicyPage() {
                     </section>
 
                     <footer className="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted">
-                        <span>Kontak Privasi: privasi@sawitkalkulator.id</span>
+                        <span>Kontak Privasi: privasi@sakusawit.id</span>
                         <Link to="/terms" className="font-bold text-palm hover:underline">
                             Baca Ketentuan Layanan
                         </Link>

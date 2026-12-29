@@ -1,4 +1,4 @@
-package id.sawitkalkulator.app;
+package id.sakusawit.app;
 
 import com.getcapacitor.BridgeActivity;
 

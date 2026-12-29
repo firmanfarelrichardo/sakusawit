@@ -170,7 +170,7 @@ export default function LandingPage() {
                     {/* Full-bleed 3D Hero Artwork with smooth GPU-only floating loop */}
                     <img
                         src="/images/landing-hero-3d.jpg"
-                        alt="Tampilan 3D aplikasi SAKU SawitKalkulator untuk perhitungan panen TBS dan buku kas petani sawit"
+                        alt="Tampilan 3D aplikasi SakuSawit untuk perhitungan panen TBS dan buku kas petani sawit"
                         className="animate-hero-float w-full h-full object-cover object-center lg:absolute lg:inset-0 select-none dark:brightness-[0.82] dark:contrast-[1.06] dark:saturate-[0.95]"
                     />
                     <div
