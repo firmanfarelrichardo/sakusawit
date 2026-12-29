@@ -156,7 +156,7 @@ describe('@sawit/shared TBS Calculator (decimal.js exact math)', () => {
         });
 
         expect(text).toContain('NOTA PANEN SAWIT (TBS)');
-        expect(text).toContain('Kebun Utama');
+        expect(text).not.toContain('Kebun Utama');
         expect(text).toContain('RAM Berkah');
         expect(text).toContain('Rp 3.855.750');
     });
@@ -177,6 +177,7 @@ describe('@sawit/shared TBS Calculator (decimal.js exact math)', () => {
         };
         const lines = buildEscPosReceiptLines(params, 32);
         expect(lines.length).toBeGreaterThan(8);
+        expect(lines.join('\n')).not.toContain('Kebun Utama');
         for (const line of lines) {
             expect(line.length).toBeLessThanOrEqual(32);
         }
