@@ -61,12 +61,12 @@ Dokumen ini memecah seluruh pekerjaan proyek **SAKU (Sawit, Analisis, Kas, Untun
 
 #### Branch 6: `feat/db-postgresql-migrations` *(Selesai, Terverifikasi Live & Merged ke `main` via PR #1)*
 - **Base Branch:** `main`
-- **Deskripsi:** Menyiapkan skema produksi **Supabase PostgreSQL 17** (Pola A — proyek `sawitkalkulator`, ref `oadfundrqshszlrayqvf`, pooler `aws-0-eu-west-3.pooler.supabase.com`) di `apps/api/prisma/schema.postgresql.prisma` (`DATABASE_URL` pooler `6543` + `DIRECT_URL` `5432`), 2 migrasi SQL resmi termasuk **RLS default deny-all + REVOKE `anon`/`authenticated`** dan indeks seluruh FK, `docker-compose.yml` PostgreSQL 17 lokal, skrip `pg_dump` (`backup-postgres.ps1`), skrip verifikasi `verify-supabase-rls.ts`, serta 5 contract test otomatis (`postgres-schema.test.ts`).
+- **Deskripsi:** Menyiapkan skema produksi **PostgreSQL 17** (proyek `sakusawit`) di `apps/api/prisma/schema.postgresql.prisma` (`DATABASE_URL` pooler + `DIRECT_URL`), migrasi SQL resmi termasuk **RLS default deny-all + REVOKE `anon`/`authenticated`** dan indeks seluruh FK, `docker-compose.yml` PostgreSQL 17 lokal, skrip `pg_dump` (`backup-postgres.ps1`), skrip verifikasi `verify-supabase-rls.ts`, serta 5 contract test otomatis (`postgres-schema.test.ts`).
 - **Daftar Pekerjaan:**
   - [x] Buat `schema.postgresql.prisma` (`TIMESTAMPTZ`, `BIGINT`, `DECIMAL(10,2)`, `directUrl`, seluruh indeks FK) + sinkronisasi indeks FK ke `schema.prisma`.
   - [x] Buat migrasi SQL inisialisasi PostgreSQL 17 & migrasi `ENABLE ROW LEVEL SECURITY` + `REVOKE ALL FROM anon, authenticated`.
   - [x] Tambahkan `docker-compose.yml`, `apps/api/scripts/backup-postgres.ps1`, `apps/api/scripts/verify-supabase-rls.ts`, dan contract test `apps/api/test/postgres-schema.test.ts`.
-  - [x] Terapkan migrasi (`db:pg:deploy`), seed harga publik (`db:seed`), dan verifikasi RLS deny-all (`db:pg:verify-rls`) via Prisma CLI pada proyek Supabase `sawitkalkulator` (`oadfundrqshszlrayqvf`).
+  - [x] Terapkan migrasi (`db:pg:deploy`), seed harga publik (`db:seed`), dan verifikasi RLS deny-all (`db:pg:verify-rls`) via Prisma CLI pada proyek `sakusawit`.
 - **DoD:** `prisma validate`, 21/21 test, `typecheck`, `build`, `prisma migrate status`, dan `db:pg:verify-rls` hijau 100%; siap PR & merge ke `main`.
 
 #### Branch 7: `feat/multi-role-foreman-workspace` *(Selesai & Merged ke `main`)*

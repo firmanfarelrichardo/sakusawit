@@ -1,4 +1,4 @@
-# SawitKalkulator MVP Implementation Plan
+# SakuSawit MVP Implementation Plan
 
 > **Status:** Migrated & Implemented on **ADR-002 (NestJS 11 Full-Stack TypeScript Monorepo)** — `@sawit/shared` (8/8 tests) + `@sawit/api` (7/7 E2E suites) + `@sawit/web` (Local-First Dexie SPA + Capacitor Android `apps/web/android`) + GitHub Actions CI/APK workflows!
 > **Rencana Eksekusi Aktif:** Gunakan [`docs/TASKS.md`](../../TASKS.md) bersama [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) dan [`docs/DATABASE.md`](../../DATABASE.md) untuk fase lanjutan (PostgreSQL 17 migrations, Multi-Role Foreman, Bluetooth 58mm Printer, Billing, Release v1.0.0).
@@ -9,7 +9,7 @@
 
 **Tech Stack (Locked — ADR-002):** Node.js 22, TypeScript 5.8, NestJS 11, Prisma 6 (PostgreSQL 17 / SQLite), Decimal.js, Zod, React 19, Vite 7, React Router 7, Dexie.js 4, Tailwind CSS v4, Capacitor 7 Android, Vitest 3, Supertest.
 
-**Spec:** `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, and `docs/superpowers/specs/2026-12-21-sawitkalkulator-design.md`
+**Spec:** `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, and `docs/superpowers/specs/2026-12-21-sakusawit-design.md`
 
 ## Global Constraints
 

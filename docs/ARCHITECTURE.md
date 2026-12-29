@@ -127,7 +127,7 @@ sequenceDiagram
 ## 6. Struktur Monorepo Aktual
 
 ```text
-c:\laragon\www\sawitkalkulator\
+sakusawit/
 ├── package.json                     # Root npm workspaces
 ├── tsconfig.base.json               # Strict TypeScript base config
 ├── packages/

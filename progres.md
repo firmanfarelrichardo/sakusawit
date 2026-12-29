@@ -41,7 +41,7 @@ Seluruh fondasi aplikasi publik, backend multi-tenant, database offline lokal, s
 ### F. Migrasi Produksi Supabase PostgreSQL 17 & RLS Deny-All (`Branch 6: feat/db-postgresql-migrations`) — SELESAI & LIVE
 - [x] Skema produksi `apps/api/prisma/schema.postgresql.prisma` (`DATABASE_URL` pooler port `6543` + `DIRECT_URL` port `5432`, `TIMESTAMPTZ(6)`, `BIGINT`, `DECIMAL(10,2)`, seluruh indeks FK) + sinkronisasi indeks FK ke `apps/api/prisma/schema.prisma`.
 - [x] 2 migrasi SQL resmi (`20261221000001_init_sawit_postgresql` & `20261221000002_enable_supabase_rls_deny_all`), `docker-compose.yml` PostgreSQL 17 lokal, skrip backup `apps/api/scripts/backup-postgres.ps1`, skrip verifikasi `apps/api/scripts/verify-supabase-rls.ts`, dan 5 contract test (`apps/api/test/postgres-schema.test.ts`).
-- [x] Terdeploy & terverifikasi **live** pada proyek Supabase `sawitkalkulator` (`oadfundrqshszlrayqvf`, pooler `aws-0-eu-west-3.pooler.supabase.com`, akun `firmanfarelrichardo@gmail.com`): 2 migrasi status `up to date`, 5 referensi harga TBS publik ter-seed, dan `npm run db:pg:verify-rls` **LULUS 100%** (9/9 tabel aktif RLS, 0 akses `anon`/`authenticated`).
+- [x] Terdeploy & terverifikasi **live** pada proyek PostgreSQL `sakusawit` (ref `oadfundrqshszlrayqvf`): 2 migrasi awal status `up to date`, 5 referensi harga TBS publik ter-seed, dan `npm run db:pg:verify-rls` **LULUS 100%** (9/9 tabel aktif RLS, 0 akses `anon`/`authenticated`).
 - [x] Aturan isolasi `supabase_mcp` (dikelola eksklusif via Prisma CLI + `apps/api/.env`) terdokumentasi di `AGENTS.md`, `docs/DATABASE.md`, dan `apps/api/.env.example`; branch sudah di-push ke `origin/feat/db-postgresql-migrations`.
 
 ### Status Verifikasi Terakhir

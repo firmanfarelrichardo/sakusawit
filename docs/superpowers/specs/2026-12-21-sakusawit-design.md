@@ -1,4 +1,4 @@
-# SawitKalkulator — Approved Architecture & Domain Design Specification
+# SakuSawit — Approved Architecture & Domain Design Specification
 
 - **Date:** 2026-12-21
 - **Status:** Upgraded & Locked (ADR-002 — NestJS Full-Stack TypeScript Monorepo)
