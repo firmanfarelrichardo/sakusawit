@@ -1,4 +1,4 @@
--- SawitKalkulator PostgreSQL 17 / Supabase Initial Multi-Tenant Schema
+-- SakuSawit PostgreSQL 17 Initial Multi-Tenant Schema
 -- Enforces BIGINT IDR currency, DECIMAL(10,2) weights/areas, TIMESTAMPTZ, UUID delta-sync keys, and full FK indexes.
 
 CREATE TABLE "public"."users" (

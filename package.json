@@ -1,5 +1,5 @@
 {
-    "name": "sawitkalkulator-monorepo",
+    "name": "sakusawit-monorepo",
     "version": "1.0.0",
     "private": true,
     "workspaces": [
@@ -16,6 +16,8 @@
         "db:generate": "npm run db:generate -w @sawit/api",
         "db:migrate": "npm run db:migrate -w @sawit/api",
         "db:seed": "npm run db:seed -w @sawit/api",
+        "db:seed:demo": "npm run db:seed:demo -w @sawit/api",
+        "db:clean:demo": "npm run db:clean:demo -w @sawit/api",
         "db:pg:validate": "npm run db:pg:validate -w @sawit/api",
         "db:pg:generate": "npm run db:pg:generate -w @sawit/api",
         "db:pg:deploy": "npm run db:pg:deploy -w @sawit/api",

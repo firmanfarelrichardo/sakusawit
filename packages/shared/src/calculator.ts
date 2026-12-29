@@ -158,10 +158,9 @@ export interface WhatsAppReceiptParams {
 }
 
 export function buildWhatsAppReceiptText(params: WhatsAppReceiptParams): string {
-    const { harvestDate, estateName, buyerRamName, notes, result } = params;
+    const { harvestDate, buyerRamName, notes, result } = params;
     const lines = ['*NOTA PANEN SAWIT (TBS)*', `Tanggal: ${formatDateId(harvestDate)}`];
 
-    if (estateName?.trim()) lines.push(`Kebun: ${estateName.trim()}`);
     if (buyerRamName?.trim()) lines.push(`RAM/PKS: ${buyerRamName.trim()}`);
 
     lines.push('-------------------------', `Bruto: ${formatKg(result.grossWeightKg)}`);

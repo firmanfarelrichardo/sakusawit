@@ -9,6 +9,7 @@ import {
     formatKg,
     formatNumberId,
     generateUuid,
+    type HarvestInput,
     type LaborMode,
     type SimpleCostMode,
     todayIsoDate,
@@ -23,6 +24,7 @@ import {
     ChevronUp,
     Copy,
     MessageCircle,
+    Pencil,
     Printer,
     RotateCcw,
     Save,
@@ -30,17 +32,27 @@ import {
     X,
 } from 'lucide-react';
 import { type ChangeEvent, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
+import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
+import { EditHarvestModal } from '@/components/EditHarvestModal';
 import { GlassSelect } from '@/components/GlassSelect';
 import { useAuth } from '@/context/AuthContext';
-import { localDb } from '@/db/localDb';
+import { type LocalHarvest, localDb } from '@/db/localDb';
 import {
     deleteHarvestLocal,
     getLastUsedPrice,
     recordHarvestLocal,
     setLastUsedPrice,
+    updateHarvestLocal,
 } from '@/db/localRepo';
 import { ApiError, apiRequest } from '@/lib/apiClient';
+import {
+    formatDecimalInput,
+    formatIntegerInput,
+    parseDecimalInput,
+    parseIntegerInput,
+} from '@/lib/numberInput';
 import { isBluetoothPrintingSupported, printEscPosViaBluetooth } from '@/lib/bluetoothPrinter';
 import { compressReceiptPhoto } from '@/lib/imageCompress';
 
@@ -63,16 +75,6 @@ interface DraftState {
     notes: string;
 }
 
-function parseDec(raw: string): number {
-    const n = Number.parseFloat(raw.replace(',', '.').replace(/[^0-9.]/g, ''));
-    return Number.isFinite(n) && n > 0 ? n : 0;
-}
-
-function parseIntVal(raw: string): number {
-    const n = Number.parseInt(raw.replace(/[^\d]/g, ''), 10);
-    return Number.isFinite(n) && n > 0 ? n : 0;
-}
-
 function emptyDraft(defaultPrice: number, defaultEstateUuid: string): DraftState {
     return {
         estateUuid: defaultEstateUuid,
@@ -80,7 +82,7 @@ function emptyDraft(defaultPrice: number, defaultEstateUuid: string): DraftState
         grossWeightKg: '',
         tareWeightKg: '',
         sortationPercent: '3',
-        pricePerKg: String(defaultPrice),
+        pricePerKg: defaultPrice > 0 ? formatIntegerInput(String(defaultPrice)) : '',
         bunchCount: '',
         laborMode: 'per_kg',
         laborRate: '200',
@@ -99,15 +101,6 @@ export default function CalculatorPage() {
 
     const estates =
         useLiveQuery(() => localDb.estates.filter((e) => !e.deletedAt && e.isActive).sortBy('name'), []) ?? [];
-    const priceRefs =
-        useLiveQuery(
-            () =>
-                localDb.priceReferences
-                    .filter((p) => !p.deletedAt)
-                    .reverse()
-                    .sortBy('effectiveDate'),
-            [],
-        ) ?? [];
     const recentHarvests =
         useLiveQuery(
             () =>
@@ -153,7 +146,7 @@ export default function CalculatorPage() {
 
     useEffect(() => {
         void getLastUsedPrice().then((p) => {
-            setDraft((prev) => ({ ...prev, pricePerKg: String(p) }));
+            setDraft((prev) => ({ ...prev, pricePerKg: formatIntegerInput(String(p)) }));
         });
     }, []);
 
@@ -168,18 +161,18 @@ export default function CalculatorPage() {
     const preview = useMemo(
         () =>
             calculateTbsHarvest({
-                grossWeightKg: parseDec(draft.grossWeightKg),
-                tareWeightKg: enableDirectCosts ? parseDec(draft.tareWeightKg) : 0,
-                sortationPercent: parseDec(draft.sortationPercent),
-                pricePerKg: parseIntVal(draft.pricePerKg),
-                bunchCount: enableDirectCosts ? parseIntVal(draft.bunchCount) || null : null,
+                grossWeightKg: parseDecimalInput(draft.grossWeightKg),
+                tareWeightKg: enableDirectCosts ? parseDecimalInput(draft.tareWeightKg) : 0,
+                sortationPercent: parseDecimalInput(draft.sortationPercent),
+                pricePerKg: parseIntegerInput(draft.pricePerKg),
+                bunchCount: enableDirectCosts ? parseIntegerInput(draft.bunchCount) || null : null,
                 laborMode: draft.laborMode,
-                laborRate: enableDirectCosts ? parseIntVal(draft.laborRate) : 0,
+                laborRate: enableDirectCosts ? parseIntegerInput(draft.laborRate) : 0,
                 langsirMode: draft.langsirMode,
-                langsirRate: enableDirectCosts ? parseIntVal(draft.langsirRate) : 0,
+                langsirRate: enableDirectCosts ? parseIntegerInput(draft.langsirRate) : 0,
                 transportMode: draft.transportMode,
-                transportRate: enableDirectCosts ? parseIntVal(draft.transportRate) : 0,
-                otherDeductionIdr: enableDirectCosts ? parseIntVal(draft.otherDeductionIdr) : 0,
+                transportRate: enableDirectCosts ? parseIntegerInput(draft.transportRate) : 0,
+                otherDeductionIdr: enableDirectCosts ? parseIntegerInput(draft.otherDeductionIdr) : 0,
             }),
         [draft, enableDirectCosts],
     );
@@ -234,6 +227,24 @@ export default function CalculatorPage() {
     const receiptText = useMemo(() => buildWhatsAppReceiptText(receiptParams), [receiptParams]);
     const thermalLines = useMemo(() => buildEscPosReceiptLines(receiptParams, 32), [receiptParams]);
 
+    const handleBrowserPrint = () => {
+        const heightMm = Math.max(80, Math.ceil(thermalLines.length * 4.0 + 14));
+        const styleEl = document.createElement('style');
+        styleEl.id = 'saku-receipt-page-style';
+        styleEl.textContent = `@page { size: 58mm ${heightMm}mm; margin: 1.5mm; }`;
+        document.head.appendChild(styleEl);
+        document.body.classList.add('printing-receipt');
+
+        const cleanup = () => {
+            document.body.classList.remove('printing-receipt');
+            document.getElementById('saku-receipt-page-style')?.remove();
+            window.removeEventListener('afterprint', cleanup);
+        };
+        window.addEventListener('afterprint', cleanup);
+        window.print();
+        window.setTimeout(cleanup, 1500);
+    };
+
     const handleBluetoothPrint = async () => {
         setPrintingBt(true);
         try {
@@ -282,22 +293,10 @@ export default function CalculatorPage() {
         }
     };
 
-    const quickChips = useMemo(() => {
-        const seen = new Set<string>();
-        return priceRefs
-            .filter((ref) => {
-                const k = `${ref.isPublic ? ref.province : ref.buyerName}-${ref.pricePerKg}`;
-                if (seen.has(k)) return false;
-                seen.add(k);
-                return true;
-            })
-            .slice(0, 7);
-    }, [priceRefs]);
-
     const updateField = <K extends keyof DraftState>(key: K, value: DraftState[K]) => {
         setDraft((prev) => ({ ...prev, [key]: value }));
         if (key === 'pricePerKg') {
-            const p = parseIntVal(String(value));
+            const p = parseIntegerInput(String(value));
             if (p > 0) void setLastUsedPrice(p);
         }
         setNotice(null);
@@ -354,11 +353,11 @@ export default function CalculatorPage() {
                 pricePerKg: preview.pricePerKgSnapshot,
                 bunchCount: preview.bunchCount,
                 laborMode: draft.laborMode,
-                laborRate: enableDirectCosts ? parseIntVal(draft.laborRate) : 0,
+                laborRate: enableDirectCosts ? parseIntegerInput(draft.laborRate) : 0,
                 langsirMode: draft.langsirMode,
-                langsirRate: enableDirectCosts ? parseIntVal(draft.langsirRate) : 0,
+                langsirRate: enableDirectCosts ? parseIntegerInput(draft.langsirRate) : 0,
                 transportMode: draft.transportMode,
-                transportRate: enableDirectCosts ? parseIntVal(draft.transportRate) : 0,
+                transportRate: enableDirectCosts ? parseIntegerInput(draft.transportRate) : 0,
                 otherDeductionIdr: preview.otherDeductionIdr,
                 buyerRamName: draft.buyerRamName.trim() || null,
                 notes: draft.notes.trim() || null,
@@ -384,10 +383,16 @@ export default function CalculatorPage() {
         }
     };
 
-    const handleDeleteHarvest = async (clientUuid: string) => {
-        if (!window.confirm('Hapus catatan panen ini beserta pemasukan & biaya terkait di Buku Kas?')) return;
-        await deleteHarvestLocal(clientUuid);
-        showFlash('success', 'Catatan panen dihapus.');
+    const [pendingDeleteHarvestUuid, setPendingDeleteHarvestUuid] = useState<string | null>(null);
+    const [editingHarvest, setEditingHarvest] = useState<LocalHarvest | null>(null);
+
+    const handleDeleteHarvest = (clientUuid: string) => {
+        setPendingDeleteHarvestUuid(clientUuid);
+    };
+
+    const handleSaveHarvestEdit = async (clientUuid: string, input: HarvestInput) => {
+        await updateHarvestLocal(clientUuid, input);
+        showFlash('success', 'Riwayat panen TBS & arus kas terkait berhasil diperbarui.');
     };
 
     return (
@@ -438,55 +443,14 @@ export default function CalculatorPage() {
                                     type="text"
                                     inputMode="numeric"
                                     value={draft.pricePerKg}
-                                    onChange={(e) => updateField('pricePerKg', e.target.value.replace(/[^\d]/g, ''))}
-                                    placeholder="2850"
+                                    onChange={(e) => updateField('pricePerKg', formatIntegerInput(e.target.value))}
+                                    placeholder="2.850"
                                     className="glass-input w-full h-14 rounded-2xl pl-12 pr-14 text-2xl font-bold font-num"
                                 />
                                 <span className="pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center pr-4 text-sm font-semibold text-ink-muted">
                                     / kg
                                 </span>
                             </div>
-
-                            {quickChips.length > 0 && (
-                                <div className="space-y-2">
-                                    <p className="text-xs font-semibold text-ink-muted">
-                                        Isi cepat referensi daerah & riwayat RAM:
-                                    </p>
-                                    <div className="flex flex-wrap gap-2">
-                                        {quickChips.map((ref) => {
-                                            const activePrice = parseIntVal(draft.pricePerKg) === ref.pricePerKg;
-                                            return (
-                                                <button
-                                                    key={ref.clientUuid}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        updateField('pricePerKg', String(ref.pricePerKg));
-                                                        if (ref.buyerName && !draft.buyerRamName) {
-                                                            updateField('buyerRamName', ref.buyerName);
-                                                        }
-                                                    }}
-                                                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                                                        activePrice
-                                                            ? 'btn-ink-pill'
-                                                            : 'glass-chip text-ink hover:text-palm'
-                                                    }`}
-                                                >
-                                                    <span className="truncate max-w-[130px]">
-                                                        {ref.isPublic ? ref.province : ref.buyerName || 'Riwayat'}
-                                                    </span>
-                                                    <span
-                                                        className={`font-num font-bold ${
-                                                            activePrice ? 'text-lime-accent dark:text-[#14492d]' : 'text-palm'
-                                                        }`}
-                                                    >
-                                                        {formatIdr(ref.pricePerKg)}
-                                                    </span>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            )}
                         </div>
 
                         <div className="h-px bg-line" />
@@ -502,8 +466,8 @@ export default function CalculatorPage() {
                                     type="text"
                                     inputMode="decimal"
                                     value={draft.grossWeightKg}
-                                    onChange={(e) => updateField('grossWeightKg', e.target.value)}
-                                    placeholder="Contoh: 1500"
+                                    onChange={(e) => updateField('grossWeightKg', formatDecimalInput(e.target.value))}
+                                    placeholder="Contoh: 1.500"
                                     className="glass-input w-full h-12 rounded-2xl px-4 text-lg font-bold font-num"
                                 />
                             </div>
@@ -652,7 +616,7 @@ export default function CalculatorPage() {
                                                 type="text"
                                                 inputMode="decimal"
                                                 value={draft.tareWeightKg}
-                                                onChange={(e) => updateField('tareWeightKg', e.target.value)}
+                                                onChange={(e) => updateField('tareWeightKg', formatDecimalInput(e.target.value))}
                                                 placeholder="0"
                                                 className="glass-input w-full h-11 rounded-xl px-3 text-sm font-semibold font-num"
                                             />
@@ -667,7 +631,7 @@ export default function CalculatorPage() {
                                                 type="text"
                                                 inputMode="numeric"
                                                 value={draft.bunchCount}
-                                                onChange={(e) => updateField('bunchCount', e.target.value.replace(/[^\d]/g, ''))}
+                                                onChange={(e) => updateField('bunchCount', formatIntegerInput(e.target.value))}
                                                 placeholder="95"
                                                 className="glass-input w-full h-11 rounded-xl px-3 text-sm font-semibold font-num"
                                             />
@@ -698,7 +662,7 @@ export default function CalculatorPage() {
                                                 type="text"
                                                 inputMode="numeric"
                                                 value={draft.laborRate}
-                                                onChange={(e) => updateField('laborRate', e.target.value.replace(/[^\d]/g, ''))}
+                                                onChange={(e) => updateField('laborRate', formatIntegerInput(e.target.value))}
                                                 className="glass-input w-full h-11 rounded-xl px-3 text-sm font-semibold font-num"
                                             />
                                         </div>
@@ -730,7 +694,7 @@ export default function CalculatorPage() {
                                                 type="text"
                                                 inputMode="numeric"
                                                 value={draft.langsirRate}
-                                                onChange={(e) => updateField('langsirRate', e.target.value.replace(/[^\d]/g, ''))}
+                                                onChange={(e) => updateField('langsirRate', formatIntegerInput(e.target.value))}
                                                 className="glass-input w-full h-11 rounded-xl px-3 text-sm font-semibold font-num"
                                             />
                                         </div>
@@ -761,7 +725,7 @@ export default function CalculatorPage() {
                                                 type="text"
                                                 inputMode="numeric"
                                                 value={draft.transportRate}
-                                                onChange={(e) => updateField('transportRate', e.target.value.replace(/[^\d]/g, ''))}
+                                                onChange={(e) => updateField('transportRate', formatIntegerInput(e.target.value))}
                                                 className="glass-input w-full h-11 rounded-xl px-3 text-sm font-semibold font-num"
                                             />
                                         </div>
@@ -792,7 +756,7 @@ export default function CalculatorPage() {
                                                 type="text"
                                                 inputMode="numeric"
                                                 value={draft.otherDeductionIdr}
-                                                onChange={(e) => updateField('otherDeductionIdr', e.target.value.replace(/[^\d]/g, ''))}
+                                                onChange={(e) => updateField('otherDeductionIdr', formatIntegerInput(e.target.value))}
                                                 placeholder="0"
                                                 className="glass-input w-full h-11 rounded-xl px-3 text-sm font-semibold font-num"
                                             />
@@ -820,8 +784,8 @@ export default function CalculatorPage() {
                             <div
                                 className={`p-5 sm:p-6 space-y-4 ${
                                     preview.netRevenueIdr < 0
-                                        ? 'bg-gradient-to-br from-danger-soft/55 via-white/25 to-amber-soft/35 dark:from-danger-soft/75 dark:via-transparent dark:to-amber-soft/45'
-                                        : 'bg-gradient-to-br from-palm-soft/45 via-white/20 to-lime-soft/45 dark:from-palm-soft/75 dark:via-transparent dark:to-lime-soft/45'
+                                        ? 'bg-gradient-to-br from-danger-soft/55 via-white/25 to-amber-soft/35 dark:from-danger-soft/40 dark:via-transparent dark:to-amber-soft/20'
+                                        : 'bg-gradient-to-br from-palm-soft/45 via-white/20 to-lime-soft/45 dark:from-white/[0.05] dark:via-transparent dark:to-white/[0.02]'
                                 }`}
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -945,7 +909,7 @@ export default function CalculatorPage() {
                                         <span className="btn-glass-pill flex h-12 w-12 items-center justify-center rounded-full text-ink">
                                             <Printer className="h-5 w-5" strokeWidth={1.85} />
                                         </span>
-                                        <span className="text-[11px] font-bold text-ink">Struk 58mm</span>
+                                        <span className="text-[11px] font-bold text-ink">Cetak Struk</span>
                                     </button>
                                 </div>
                             </div>
@@ -1055,8 +1019,11 @@ export default function CalculatorPage() {
 
                         <div className="divide-y divide-line">
                             {recentHarvests.map((item) => (
-                                <div key={item.clientUuid} className="py-3.5 flex flex-wrap items-center justify-between gap-3">
-                                    <div className="min-w-0">
+                                <div
+                                    key={item.clientUuid}
+                                    className="py-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                                >
+                                    <div className="min-w-0 flex-1">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="text-sm font-bold text-ink">
                                                 {formatDateId(item.harvestDate)}
@@ -1072,13 +1039,13 @@ export default function CalculatorPage() {
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="text-xs text-ink-muted mt-0.5 font-num">
+                                        <p className="text-xs text-ink-muted mt-0.5 font-num break-words">
                                             Netto {formatKg(item.netWeightKg)} @ {formatIdr(item.pricePerKgSnapshot)}/kg
                                             {item.harvestCostTotalIdr > 0 && ` • Biaya ${formatIdr(item.harvestCostTotalIdr)}`}
                                         </p>
                                     </div>
-                                    <div className="flex items-center gap-2.5 shrink-0">
-                                        <div className="text-right">
+                                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                                        <div className="text-left sm:text-right">
                                             <p
                                                 className={`text-sm font-extrabold font-num ${
                                                     item.netRevenueIdr < 0 ? 'text-danger' : 'text-palm'
@@ -1088,15 +1055,26 @@ export default function CalculatorPage() {
                                             </p>
                                             <p className="text-[11px] text-ink-muted">Hasil bersih</p>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => void handleDeleteHarvest(item.clientUuid)}
-                                            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-muted hover:bg-danger-soft hover:text-danger transition-colors cursor-pointer"
-                                            title="Hapus panen"
-                                            aria-label="Hapus panen"
-                                        >
-                                            <Trash2 className="h-4 w-4" strokeWidth={1.85} />
-                                        </button>
+                                        <div className="flex items-center gap-1">
+                                            <button
+                                                type="button"
+                                                onClick={() => setEditingHarvest(item)}
+                                                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-muted hover:bg-palm-soft hover:text-palm transition-colors cursor-pointer"
+                                                title="Edit panen"
+                                                aria-label="Edit panen"
+                                            >
+                                                <Pencil className="h-4 w-4" strokeWidth={1.85} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteHarvest(item.clientUuid)}
+                                                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-muted hover:bg-danger-soft hover:text-danger transition-colors cursor-pointer"
+                                                title="Hapus panen"
+                                                aria-label="Hapus panen"
+                                            >
+                                                <Trash2 className="h-4 w-4" strokeWidth={1.85} />
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             ))}
@@ -1105,50 +1083,81 @@ export default function CalculatorPage() {
                 )}
 
                 {/* Thermal 58mm Modal */}
-                {showThermalModal && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm p-4">
-                        <div className="animate-modal-in glass-card-strong w-[calc(100vw-2rem)] max-w-sm max-h-[90dvh] flex flex-col rounded-[28px] overflow-hidden">
-                            <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-4">
-                                <h2 className="text-sm font-bold text-ink">Preview Struk Thermal 58mm</h2>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowThermalModal(false)}
-                                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-white/70 dark:hover:bg-white/10 cursor-pointer"
-                                    aria-label="Tutup preview struk"
-                                >
-                                    <X className="h-4 w-4" />
-                                </button>
+                {showThermalModal &&
+                    createPortal(
+                        <div className="no-print fixed inset-0 z-[70] flex items-center justify-center bg-black/45 backdrop-blur-sm p-4">
+                            <div className="animate-modal-in glass-card-strong w-[calc(100vw-2rem)] max-w-sm max-h-[90dvh] flex flex-col rounded-[28px] overflow-hidden">
+                                <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-4">
+                                    <h2 className="text-sm font-bold text-ink">Cetak Struk</h2>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowThermalModal(false)}
+                                        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-white/70 dark:hover:bg-white/10 cursor-pointer"
+                                        aria-label="Tutup preview struk"
+                                    >
+                                        <X className="h-4 w-4" />
+                                    </button>
+                                </div>
+                                <div className="overflow-y-auto p-5 flex justify-center">
+                                    <div className="w-fit max-w-full rounded-2xl border border-black/10 bg-[#FCFDFC] px-4 py-4 text-[#111827] shadow-sm overflow-x-auto">
+                                        <pre className="font-mono text-[11px] sm:text-xs leading-[1.55] whitespace-pre m-0">
+                                            {thermalLines.join('\n')}
+                                        </pre>
+                                    </div>
+                                </div>
+                                <div className="flex flex-wrap gap-2 border-t border-line p-4">
+                                    <button
+                                        type="button"
+                                        disabled={printingBt}
+                                        onClick={() => void handleBluetoothPrint()}
+                                        className="btn-primary-pill flex-1 h-11 inline-flex items-center justify-center gap-2 rounded-full px-4 text-xs sm:text-sm font-bold disabled:opacity-60 cursor-pointer"
+                                    >
+                                        <Printer className="h-4 w-4 shrink-0" />
+                                        {printingBt
+                                            ? 'Mencetak...'
+                                            : isBluetoothPrintingSupported()
+                                              ? 'Cetak Bluetooth'
+                                              : 'Bluetooth (Android)'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleBrowserPrint}
+                                        className="btn-glass-pill h-11 inline-flex items-center justify-center rounded-full px-4 text-xs sm:text-sm font-bold cursor-pointer"
+                                    >
+                                        Cetak Browser
+                                    </button>
+                                </div>
                             </div>
-                            <div className="overflow-y-auto p-5">
-                                <pre className="glass-inset rounded-2xl p-3.5 text-[11px] leading-relaxed font-mono text-ink overflow-x-auto whitespace-pre">
-                                    {thermalLines.join('\n')}
-                                </pre>
-                            </div>
-                            <div className="flex flex-wrap gap-2 border-t border-line p-4">
-                                <button
-                                    type="button"
-                                    disabled={printingBt}
-                                    onClick={() => void handleBluetoothPrint()}
-                                    className="btn-primary-pill flex-1 h-11 inline-flex items-center justify-center gap-2 rounded-full px-4 text-xs sm:text-sm font-bold disabled:opacity-60 cursor-pointer"
-                                >
-                                    <Printer className="h-4 w-4 shrink-0" />
-                                    {printingBt
-                                        ? 'Mencetak...'
-                                        : isBluetoothPrintingSupported()
-                                          ? 'Cetak Bluetooth'
-                                          : 'Bluetooth (Android)'}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => window.print()}
-                                    className="btn-glass-pill h-11 inline-flex items-center justify-center rounded-full px-4 text-xs sm:text-sm font-bold cursor-pointer"
-                                >
-                                    Cetak Browser
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )}
+                        </div>,
+                        document.body,
+                    )}
+
+                {showThermalModal &&
+                    createPortal(
+                        <div id="saku-receipt-print-sheet" className="hidden print:block">
+                            <pre className="receipt-print-pre">{thermalLines.join('\n')}</pre>
+                        </div>,
+                        document.body,
+                    )}
+
+                <EditHarvestModal
+                    harvest={editingHarvest}
+                    estates={estates}
+                    onClose={() => setEditingHarvest(null)}
+                    onSave={handleSaveHarvestEdit}
+                />
+
+                <ConfirmDeleteModal
+                    open={pendingDeleteHarvestUuid !== null}
+                    title="Hapus Catatan Panen?"
+                    description="Hapus catatan panen ini beserta pemasukan & biaya terkait di Buku Kas?"
+                    onClose={() => setPendingDeleteHarvestUuid(null)}
+                    onConfirm={async () => {
+                        if (!pendingDeleteHarvestUuid) return;
+                        await deleteHarvestLocal(pendingDeleteHarvestUuid);
+                        showFlash('success', 'Catatan panen dihapus.');
+                    }}
+                />
             </div>
     );
 }

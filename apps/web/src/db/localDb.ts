@@ -43,7 +43,7 @@ export class SawitLocalDb extends Dexie {
     syncMeta!: EntityTable<SyncMetaRecord, 'key'>;
 
     constructor() {
-        super('SawitKalkulatorLocalDb');
+        super('SakuSawitLocalDb');
         this.version(1).stores({
             estates: 'clientUuid, syncStatus, updatedAt, deletedAt',
             categories: 'clientUuid, type, slug, syncStatus, deletedAt',

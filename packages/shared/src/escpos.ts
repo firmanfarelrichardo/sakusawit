@@ -19,7 +19,7 @@ function centerLine(text: string, width: number): string {
 }
 
 export function buildEscPosReceiptLines(params: WhatsAppReceiptParams, width = 32): string[] {
-    const { harvestDate, estateName, buyerRamName, notes, result } = params;
+    const { harvestDate, buyerRamName, notes, result } = params;
     const sep = '-'.repeat(width);
     const eq = '='.repeat(width);
 
@@ -31,11 +31,8 @@ export function buildEscPosReceiptLines(params: WhatsAppReceiptParams, width = 3
         padColumns('Tanggal', formatDateId(harvestDate), width),
     ];
 
-    if (estateName?.trim()) {
-        lines.push(padColumns('Kebun', estateName.trim().slice(0, 18), width));
-    }
     if (buyerRamName?.trim()) {
-        lines.push(padColumns('RAM/PKS', buyerRamName.trim().slice(0, 18), width));
+        lines.push(padColumns('RAM/PKS', buyerRamName.trim(), width));
     }
 
     lines.push(sep, padColumns('Bruto', formatKg(result.grossWeightKg), width));

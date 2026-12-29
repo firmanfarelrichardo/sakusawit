@@ -178,7 +178,11 @@ export default function SettingsPage() {
             const res = await apiRequest<{ user: AuthUserDto; workspace: WorkspaceDto }>('/settings/profile', {
                 method: 'PUT',
                 token: accessToken,
-                body: { name, phone: phone || null, defaultRegion: defaultRegion || null },
+                body: {
+                    name,
+                    phone: phone || null,
+                    ...(isOwner ? { defaultRegion: defaultRegion || null } : {}),
+                },
             });
             await updateLocalSession(res.user, res.workspace);
             showFlash('success', 'Profil dan informasi kebun diperbarui.');
@@ -277,7 +281,7 @@ export default function SettingsPage() {
                 </div>
 
                 {/* Sync & Account Card */}
-                <section className="animate-card-in stagger-1 glass-card rounded-[28px] p-5 sm:p-6 bg-gradient-to-br from-palm-soft/65 via-white/65 to-lime-soft/55 dark:from-palm-soft/75 dark:via-transparent dark:to-lime-soft/45 flex flex-wrap items-center justify-between gap-4">
+                <section className="animate-card-in stagger-1 glass-card rounded-[28px] p-5 sm:p-6 bg-gradient-to-br from-palm-soft/65 via-white/65 to-lime-soft/55 dark:from-white/[0.05] dark:via-transparent dark:to-white/[0.02] flex flex-wrap items-center justify-between gap-4">
                     <div className="space-y-1.5 min-w-0">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                             Status Penyimpanan
@@ -378,7 +382,9 @@ export default function SettingsPage() {
                         onSubmit={(e) => void handleProfileSave(e)}
                         className="animate-card-in stagger-2 glass-card rounded-[28px] p-5 sm:p-6 space-y-4"
                     >
-                        <h2 className="text-base font-bold text-ink">Profil Pemilik</h2>
+                        <h2 className="text-base font-bold text-ink">
+                            {isOwner ? 'Profil Pemilik' : 'Profil Akun'}
+                        </h2>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-1.5">
                                 <label className="block text-xs font-semibold text-ink-muted">Nama Lengkap</label>
@@ -399,15 +405,17 @@ export default function SettingsPage() {
                                     className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm font-num"
                                 />
                             </div>
-                            <div className="space-y-1.5">
-                                <label className="block text-xs font-semibold text-ink-muted">Provinsi Utama</label>
-                                <input
-                                    type="text"
-                                    value={defaultRegion}
-                                    onChange={(e) => setDefaultRegion(e.target.value)}
-                                    className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
-                                />
-                            </div>
+                            {isOwner && (
+                                <div className="space-y-1.5">
+                                    <label className="block text-xs font-semibold text-ink-muted">Provinsi Utama</label>
+                                    <input
+                                        type="text"
+                                        value={defaultRegion}
+                                        onChange={(e) => setDefaultRegion(e.target.value)}
+                                        className="glass-input w-full h-11 rounded-2xl px-3.5 text-sm"
+                                    />
+                                </div>
+                            )}
                         </div>
                         <div className="flex justify-end">
                             <button
@@ -638,7 +646,7 @@ export default function SettingsPage() {
                                         key={plan.tier}
                                         className={`rounded-3xl p-4 flex flex-col justify-between gap-3 ${
                                             isCurrent
-                                                ? 'bg-gradient-to-br from-palm-soft/85 via-white/75 to-lime-soft/75 dark:from-palm-soft/80 dark:via-transparent dark:to-lime-soft/45 border border-palm/30 shadow-xs'
+                                                ? 'bg-gradient-to-br from-palm-soft/85 via-white/75 to-lime-soft/75 dark:from-white/[0.06] dark:via-transparent dark:to-white/[0.02] border border-palm/30 shadow-xs'
                                                 : 'glass-inset'
                                         }`}
                                     >

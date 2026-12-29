@@ -12,7 +12,7 @@ interface ThemeContextValue {
 
 const STORAGE_KEY = 'saku-theme';
 const LIGHT_THEME_COLOR = '#F3FAF5';
-const DARK_THEME_COLOR = '#12151C';
+const DARK_THEME_COLOR = '#0F131A';
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 

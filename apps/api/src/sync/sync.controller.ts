@@ -43,6 +43,8 @@ export class SyncController {
             // 1. Estates first (parent foreign key for harvests & transactions)
             for (const est of payload.estates) {
                 const deletedAt = est.deletedAt ? new Date(est.deletedAt) : null;
+                if (auth.role === 'foreman') continue;
+                if (deletedAt && auth.role !== 'owner') continue;
 
                 // If a guest user pushes their local default "Kebun Utama", adopt the untouched
                 // auto-provisioned server "Kebun Utama" so there are zero duplicate default estates.
@@ -117,6 +119,8 @@ export class SyncController {
             // 1.5 Custom Categories (must run before transactions so custom category slugs resolve)
             for (const cat of payload.categories) {
                 const deletedAt = cat.deletedAt ? new Date(cat.deletedAt) : null;
+                if (deletedAt && auth.role === 'foreman') continue;
+                if (!deletedAt && auth.role === 'foreman' && cat.type === 'income') continue;
                 const existingCat = await tx.transactionCategory.findFirst({
                     where: {
                         workspaceId: auth.workspace.id,
@@ -124,16 +128,17 @@ export class SyncController {
                     },
                 });
                 if (existingCat) {
-                    if (!existingCat.isSystemDefault) {
-                        await tx.transactionCategory.update({
-                            where: { id: existingCat.id },
-                            data: {
-                                name: cat.name,
-                                groupName: cat.groupName || 'Kategori Pribadi',
-                                deletedAt,
-                            },
-                        });
+                    if (deletedAt && existingCat.isSystemDefault) {
+                        continue;
                     }
+                    await tx.transactionCategory.update({
+                        where: { id: existingCat.id },
+                        data: {
+                            name: cat.name,
+                            groupName: cat.groupName || 'Kategori Pribadi',
+                            deletedAt,
+                        },
+                    });
                     accepted.categories?.push(cat.clientUuid);
                     continue;
                 }
@@ -156,6 +161,7 @@ export class SyncController {
             // 2. Harvests (recalculated authoritatively on server via @sawit/shared)
             for (const h of payload.harvests) {
                 if (h.deletedAt) {
+                    if (auth.role === 'foreman') continue;
                     const existing = await tx.harvestRecord.findFirst({
                         where: { workspaceId: auth.workspace.id, clientUuid: h.clientUuid },
                     });
@@ -163,6 +169,10 @@ export class SyncController {
                         const delDate = new Date(h.deletedAt);
                         await tx.transaction.updateMany({
                             where: { workspaceId: auth.workspace.id, harvestRecordId: existing.id },
+                            data: { deletedAt: delDate },
+                        });
+                        await tx.tbsPriceReference.updateMany({
+                            where: { workspaceId: auth.workspace.id, clientUuid: existing.clientUuid },
                             data: { deletedAt: delDate },
                         });
                         await tx.harvestRecord.update({
@@ -174,7 +184,7 @@ export class SyncController {
                     continue;
                 }
 
-                await this.harvestRecorder.recordInTx(tx, auth.workspace, auth.user, h);
+                await this.harvestRecorder.upsertFromSyncInTx(tx, auth.workspace, auth.user, h);
                 accepted.harvests.push(h.clientUuid);
             }
 
@@ -202,9 +212,29 @@ export class SyncController {
                 });
 
                 if (existingTx) {
+                    if (existingTx.harvestRecordId !== null && !deletedAt) {
+                        accepted.transactions.push(t.clientUuid);
+                        continue;
+                    }
+                    if (deletedAt && auth.role === 'foreman') {
+                        continue;
+                    }
+                    if (auth.role === 'foreman' && (existingTx.type === 'income' || t.type === 'income')) {
+                        continue;
+                    }
+                    const nextCategory = catByKey.get(`${t.type}:${t.categorySlug}`);
+                    let nextEstateId: number | null = null;
+                    if (t.estateUuid) {
+                        const est = await tx.estate.findFirst({
+                            where: { workspaceId: auth.workspace.id, clientUuid: t.estateUuid, deletedAt: null },
+                        });
+                        nextEstateId = est?.id ?? null;
+                    }
                     await tx.transaction.update({
                         where: { id: existingTx.id },
                         data: {
+                            estateId: nextEstateId,
+                            ...(nextCategory ? { categoryId: nextCategory.id, type: t.type } : {}),
                             amountIdr: BigInt(t.amountIdr),
                             transactionDate: t.transactionDate,
                             description: t.description?.trim() || null,
@@ -220,13 +250,17 @@ export class SyncController {
                     continue;
                 }
 
+                if (auth.role === 'foreman' && t.type === 'income') {
+                    continue;
+                }
+
                 const category = catByKey.get(`${t.type}:${t.categorySlug}`);
                 if (!category) continue;
 
                 let estateId: number | null = null;
                 if (t.estateUuid) {
                     const est = await tx.estate.findFirst({
-                        where: { workspaceId: auth.workspace.id, clientUuid: t.estateUuid },
+                        where: { workspaceId: auth.workspace.id, clientUuid: t.estateUuid, deletedAt: null },
                     });
                     estateId = est?.id ?? null;
                 }
@@ -259,6 +293,7 @@ export class SyncController {
                     await tx.tbsPriceReference.update({
                         where: { id: existingRef.id },
                         data: {
+                            province: p.province,
                             pricePerKg: BigInt(p.pricePerKg),
                             effectiveDate: p.effectiveDate,
                             buyerName: p.buyerName,

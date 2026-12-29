@@ -6,6 +6,65 @@ const SESSION_KEY = 'sawit_session_cache';
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api/v1';
 
+interface RefreshedSession {
+    accessToken: string;
+    refreshToken?: string;
+    user: unknown;
+    workspace: unknown;
+}
+
+type TokenRefreshListener = (session: RefreshedSession) => void;
+const tokenRefreshListeners = new Set<TokenRefreshListener>();
+let refreshInFlight: Promise<RefreshedSession | null> | null = null;
+
+export function subscribeTokenRefresh(listener: TokenRefreshListener): () => void {
+    tokenRefreshListeners.add(listener);
+    return () => {
+        tokenRefreshListeners.delete(listener);
+    };
+}
+
+async function refreshSessionOnce(): Promise<RefreshedSession | null> {
+    if (refreshInFlight) return refreshInFlight;
+
+    refreshInFlight = (async () => {
+        const storedRefresh = await getStoredRefreshToken();
+        if (!storedRefresh) return null;
+
+        try {
+            const refreshRes = await fetch(`${API_BASE_URL}/auth/refresh`, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+                body: JSON.stringify({ refreshToken: storedRefresh }),
+            });
+
+            if (!refreshRes.ok) {
+                if (refreshRes.status === 401 || refreshRes.status === 403) {
+                    await setStoredRefreshToken(null);
+                }
+                return null;
+            }
+
+            const refreshed = (await refreshRes.json()) as RefreshedSession;
+            await setStoredToken(refreshed.accessToken);
+            if (refreshed.refreshToken) {
+                await setStoredRefreshToken(refreshed.refreshToken);
+            }
+            await setCachedSession({ user: refreshed.user, workspace: refreshed.workspace });
+            for (const listener of tokenRefreshListeners) {
+                listener(refreshed);
+            }
+            return refreshed;
+        } catch {
+            return null;
+        }
+    })().finally(() => {
+        refreshInFlight = null;
+    });
+
+    return refreshInFlight;
+}
+
 export class ApiError extends Error {
     constructor(
         message: string,
@@ -108,31 +167,13 @@ export async function apiRequest<T>(
     });
 
     if (res.status === 401 && options.token && !options._retried && !path.startsWith('/auth/')) {
-        const storedRefresh = await getStoredRefreshToken();
-        if (storedRefresh) {
-            const refreshRes = await fetch(`${API_BASE_URL}/auth/refresh`, {
-                method: 'POST',
-                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-                body: JSON.stringify({ refreshToken: storedRefresh }),
+        const refreshed = await refreshSessionOnce();
+        if (refreshed) {
+            return apiRequest<T>(path, {
+                ...options,
+                token: refreshed.accessToken,
+                _retried: true,
             });
-            if (refreshRes.ok) {
-                const refreshed = (await refreshRes.json()) as {
-                    accessToken: string;
-                    refreshToken?: string;
-                    user: unknown;
-                    workspace: unknown;
-                };
-                await setStoredToken(refreshed.accessToken);
-                if (refreshed.refreshToken) {
-                    await setStoredRefreshToken(refreshed.refreshToken);
-                }
-                await setCachedSession({ user: refreshed.user, workspace: refreshed.workspace });
-                return apiRequest<T>(path, {
-                    ...options,
-                    token: refreshed.accessToken,
-                    _retried: true,
-                });
-            }
         }
     }
 

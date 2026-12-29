@@ -12,9 +12,21 @@ export async function refreshPublicPricesFromCloud(): Promise<void> {
     try {
         const res = await apiRequest<{ data: TbsPriceReferenceDto[] }>('/public/price-references');
         if (res?.data?.length) {
-            await localDb.priceReferences.bulkPut(
-                res.data.map((p) => ({ ...p, syncStatus: 'synced' as const })),
+            const existingList = await localDb.priceReferences.bulkGet(res.data.map((p) => p.clientUuid));
+            const existingMap = new Map(
+                existingList.filter((p): p is NonNullable<typeof p> => Boolean(p)).map((p) => [p.clientUuid, p]),
             );
+            const toPut = res.data
+                .filter((p) => {
+                    const local = existingMap.get(p.clientUuid);
+                    if (!local) return true;
+                    if (local.deletedAt !== null || local.updatedAt > p.updatedAt) return false;
+                    return true;
+                })
+                .map((p) => ({ ...p, syncStatus: 'synced' as const }));
+            if (toPut.length > 0) {
+                await localDb.priceReferences.bulkPut(toPut);
+            }
         }
     } catch {
         // Offline or unreachable — keep cached local prices quietly
@@ -40,6 +52,8 @@ export function runDeltaSync(token: string): Promise<void> {
             pendingHarvests.length > 0 ||
             pendingTxs.length > 0 ||
             pendingPrices.length > 0;
+
+        let acceptedHarvestUuids: string[] = [];
 
         if (hasPending) {
             const pushRes = await apiRequest<SyncPushResponseDto>('/sync/push', {
@@ -118,6 +132,8 @@ export function runDeltaSync(token: string): Promise<void> {
                 },
             });
 
+            acceptedHarvestUuids = pushRes.accepted.harvests;
+
             await localDb.transaction(
                 'rw',
                 [localDb.estates, localDb.categories, localDb.harvests, localDb.transactions, localDb.priceReferences],
@@ -130,8 +146,6 @@ export function runDeltaSync(token: string): Promise<void> {
                     }
                     for (const uuid of pushRes.accepted.harvests) {
                         await localDb.harvests.update(uuid, { syncStatus: 'synced' });
-                        // Remove local preview auto-transactions so authoritative server transactions replace them cleanly
-                        await localDb.transactions.where('harvestUuid').equals(uuid).delete();
                     }
                     for (const uuid of pushRes.accepted.transactions) {
                         await localDb.transactions.update(uuid, { syncStatus: 'synced' });
@@ -145,6 +159,7 @@ export function runDeltaSync(token: string): Promise<void> {
 
         // 2. Pull delta from server
         const cursorMeta = await localDb.syncMeta.get('last_synced_at');
+        const isFullPull = !cursorMeta?.value;
         const query = cursorMeta?.value ? `?since=${encodeURIComponent(cursorMeta.value)}` : '';
         const pullRes = await apiRequest<SyncPullResponseDto>(`/sync/pull${query}`, { token });
 
@@ -166,17 +181,19 @@ export function runDeltaSync(token: string): Promise<void> {
                 }
                 if (pullRes.categories.length > 0) {
                     const existingCats = await localDb.categories.toArray();
+                    const pulledIds = new Set(pullRes.categories.map((c) => c.clientUuid));
                     const pulledKeys = new Map(
                         pullRes.categories.map((c) => [`${c.type}:${c.slug}`, c.clientUuid]),
                     );
-                    const obsoleteGuestIds = existingCats
+                    const obsoleteIds = existingCats
                         .filter((c) => {
                             const serverUuid = pulledKeys.get(`${c.type}:${c.slug}`);
-                            return serverUuid !== undefined && serverUuid !== c.clientUuid;
+                            if (serverUuid !== undefined && serverUuid !== c.clientUuid) return true;
+                            return isFullPull && c.syncStatus === 'synced' && !pulledIds.has(c.clientUuid);
                         })
                         .map((c) => c.clientUuid);
-                    if (obsoleteGuestIds.length > 0) {
-                        await localDb.categories.bulkDelete(obsoleteGuestIds);
+                    if (obsoleteIds.length > 0) {
+                        await localDb.categories.bulkDelete(obsoleteIds);
                     }
                     await localDb.categories.bulkPut(
                         pullRes.categories.map((c) => ({ ...c, syncStatus: 'synced' as const })),
@@ -187,15 +204,42 @@ export function runDeltaSync(token: string): Promise<void> {
                         pullRes.harvests.map((h) => ({ ...h, syncStatus: 'synced' as const })),
                     );
                 }
+                // Replace local preview harvest ledger rows atomically only after server pull succeeds
+                if (acceptedHarvestUuids.length > 0) {
+                    const pulledHarvestIds = new Set(pullRes.harvests.map((h) => h.clientUuid));
+                    for (const uuid of acceptedHarvestUuids) {
+                        if (pulledHarvestIds.has(uuid)) {
+                            await localDb.transactions.where('harvestUuid').equals(uuid).delete();
+                        }
+                    }
+                }
                 if (pullRes.transactions.length > 0) {
                     await localDb.transactions.bulkPut(
                         pullRes.transactions.map((t) => ({ ...t, syncStatus: 'synced' as const })),
                     );
                 }
                 if (pullRes.priceReferences.length > 0) {
-                    await localDb.priceReferences.bulkPut(
-                        pullRes.priceReferences.map((p) => ({ ...p, syncStatus: 'synced' as const })),
+                    const existingList = await localDb.priceReferences.bulkGet(
+                        pullRes.priceReferences.map((p) => p.clientUuid),
                     );
+                    const existingMap = new Map(
+                        existingList
+                            .filter((p): p is NonNullable<typeof p> => Boolean(p))
+                            .map((p) => [p.clientUuid, p]),
+                    );
+                    const toPut = pullRes.priceReferences
+                        .filter((p) => {
+                            const local = existingMap.get(p.clientUuid);
+                            if (!local) return true;
+                            if (local.isPublic && (local.deletedAt !== null || local.updatedAt > p.updatedAt)) {
+                                return false;
+                            }
+                            return local.syncStatus !== 'pending';
+                        })
+                        .map((p) => ({ ...p, syncStatus: 'synced' as const }));
+                    if (toPut.length > 0) {
+                        await localDb.priceReferences.bulkPut(toPut);
+                    }
                 }
                 await localDb.syncMeta.put({
                     key: 'last_synced_at',

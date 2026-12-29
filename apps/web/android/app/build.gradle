@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "id.sawitkalkulator.app"
+    namespace "id.sakusawit.app"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "id.sawitkalkulator.app"
+        applicationId "id.sakusawit.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

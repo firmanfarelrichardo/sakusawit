@@ -8,6 +8,7 @@ import {
     NotFoundException,
     Param,
     Post,
+    Put,
     Query,
     UseGuards,
 } from '@nestjs/common';
@@ -160,6 +161,82 @@ export class TransactionsController {
         });
 
         return { data: serializeTransaction(created) };
+    }
+
+    @Put(':clientUuid')
+    async update(
+        @CurrentAuth() auth: AuthContextPayload,
+        @Param('clientUuid') clientUuid: string,
+        @Body(new ZodValidationPipe(transactionInputSchema)) body: TransactionInput,
+    ) {
+        const existing = await this.prisma.transaction.findFirst({
+            where: { workspaceId: auth.workspace.id, clientUuid, deletedAt: null },
+        });
+        if (!existing) {
+            throw new NotFoundException('Transaksi tidak ditemukan.');
+        }
+        if (existing.harvestRecordId !== null) {
+            throw new BadRequestException(
+                'Transaksi hasil panen otomatis hanya dapat diedit melalui Riwayat Panen TBS.',
+            );
+        }
+        if (auth.role === 'foreman' && (existing.type === 'income' || body.type === 'income')) {
+            throw new ForbiddenException(
+                'Mandor hanya diperbolehkan mengubah pengeluaran lapangan.',
+            );
+        }
+
+        const category = await this.prisma.transactionCategory.findFirst({
+            where: {
+                workspaceId: auth.workspace.id,
+                slug: body.categorySlug,
+                type: body.type,
+                deletedAt: null,
+            },
+        });
+        if (!category) {
+            throw new BadRequestException({
+                message: 'Kategori tidak ditemukan di workspace Anda.',
+                errors: { categorySlug: 'Kategori tidak valid.' },
+            });
+        }
+
+        let estateId: number | null = null;
+        if (body.estateUuid) {
+            const estate = await this.prisma.estate.findFirst({
+                where: {
+                    workspaceId: auth.workspace.id,
+                    clientUuid: body.estateUuid,
+                    deletedAt: null,
+                },
+            });
+            if (!estate) {
+                throw new BadRequestException({
+                    message: 'Kebun tidak valid.',
+                    errors: { estateUuid: 'Kebun tidak ditemukan di workspace Anda.' },
+                });
+            }
+            estateId = estate.id;
+        }
+
+        const updated = await this.prisma.transaction.update({
+            where: { id: existing.id },
+            data: {
+                estateId,
+                categoryId: category.id,
+                type: body.type,
+                amountIdr: BigInt(body.amountIdr),
+                transactionDate: body.transactionDate,
+                description: body.description?.trim() || null,
+            },
+            include: {
+                estate: { select: { clientUuid: true } },
+                harvestRecord: { select: { clientUuid: true } },
+                category: { select: { slug: true } },
+            },
+        });
+
+        return { data: serializeTransaction(updated) };
     }
 
     @Delete(':clientUuid')

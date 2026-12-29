@@ -23,10 +23,13 @@ jobs:
           ref: ${{ inputs.source_branch }}
 
       - name: Sinkronkan kode ke branch production tanpa docs, .md, dan file sampah
+        env:
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+          SOURCE_COMMIT=$(git rev-parse HEAD)
           SOURCE_SHA=$(git rev-parse --short HEAD)
 
           if git ls-remote --exit-code --heads origin production >/dev/null 2>&1; then
@@ -38,7 +41,7 @@ jobs:
 
           # Bersihkan seluruh working tree kecuali .git, lalu salin isi dari source_branch
           git rm -rf --ignore-unmatch . >/dev/null 2>&1 || true
-          git checkout "${{ inputs.source_branch }}" -- .
+          git checkout "$SOURCE_COMMIT" -- .
 
           # Hapus folder dokumentasi, seluruh file .md, dan file sampah
           rm -rf docs
@@ -50,9 +53,9 @@ jobs:
             -iname '*.dump' -o \
             -iname '*.db' -o \
             -iname '*.sqlite' -o \
-            -name '.DS_Store' -o \
-            -name 'Thumbs.db' \
-          \) -delete
+            -iname '.DS_Store' -o \
+            -iname 'Thumbs.db' \
+          \) -exec rm -f {} +
 
           git add -A
 
@@ -61,5 +64,5 @@ jobs:
             exit 0
           fi
 
-          git commit -m "chore(release): sinkronkan dari ${{ inputs.source_branch }} (${SOURCE_SHA}) tanpa docs dan .md"
+          git commit -m "chore(release): sinkronkan dari ${SOURCE_BRANCH} (${SOURCE_SHA}) tanpa docs dan .md"
           git push origin production

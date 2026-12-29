@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, NotFoundException, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, NotFoundException, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { type HarvestInput, harvestInputSchema } from '@sawit/shared';
 import type { Request } from 'express';
 import { type AuthContextPayload, CurrentAuth, JwtAuthGuard } from '../auth/jwt.strategy';
@@ -38,6 +38,17 @@ export class HarvestsController {
         return { data: serializeHarvest(harvest) };
     }
 
+    @Put(':clientUuid')
+    async update(
+        @CurrentAuth() auth: AuthContextPayload,
+        @Param('clientUuid') clientUuid: string,
+        @Body(new ZodValidationPipe(harvestInputSchema)) body: HarvestInput,
+        @Req() req: Request,
+    ) {
+        const harvest = await this.recorder.update(auth.workspace, auth.user, clientUuid, body, req.ip ?? null);
+        return { data: serializeHarvest(harvest) };
+    }
+
     @Delete(':clientUuid')
     @Roles('owner', 'manager')
     async remove(
@@ -56,6 +67,10 @@ export class HarvestsController {
         await this.prisma.$transaction(async (tx) => {
             await tx.transaction.updateMany({
                 where: { workspaceId: auth.workspace.id, harvestRecordId: existing.id, deletedAt: null },
+                data: { deletedAt: now },
+            });
+            await tx.tbsPriceReference.updateMany({
+                where: { workspaceId: auth.workspace.id, clientUuid: existing.clientUuid, deletedAt: null },
                 data: { deletedAt: now },
             });
             await tx.harvestRecord.update({

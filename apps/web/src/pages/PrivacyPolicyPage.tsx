@@ -10,19 +10,21 @@ export default function PrivacyPolicyPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Link
                         to="/"
-                        className="glass-pill inline-flex h-10 items-center gap-2 rounded-full pl-2 pr-4 text-sm font-bold text-ink hover:bg-white/80 dark:hover:bg-white/10"
+                        className="glass-pill inline-flex h-10 items-center gap-2 rounded-full pl-1.5 pr-4 text-sm font-bold text-ink hover:bg-white/80 dark:hover:bg-white/10"
                     >
-                        <SakuLogo className="h-6 w-6" />
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F2FAF5]/95 border border-white/90 shadow-sm shrink-0 p-1">
+                            <SakuLogo className="h-6 w-6" />
+                        </span>
                         <span className="font-display font-extrabold tracking-tight">SAKU</span>
                     </Link>
                     <div className="flex items-center gap-2">
                         <ThemeToggle />
                         <Link
-                            to="/calculator"
+                            to="/"
                             className="btn-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold text-ink-muted hover:text-ink"
                         >
                             <ArrowLeft className="h-4 w-4" strokeWidth={1.85} />
-                            Kembali ke Kalkulator
+                            Kembali
                         </Link>
                     </div>
                 </div>
@@ -81,7 +83,7 @@ export default function PrivacyPolicyPage() {
                     </section>
 
                     <footer className="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted">
-                        <span>Kontak Privasi: privasi@sawitkalkulator.id</span>
+                        <span>Kontak Privasi: privasi@sakusawit.id</span>
                         <Link to="/terms" className="font-bold text-palm hover:underline">
                             Baca Ketentuan Layanan
                         </Link>

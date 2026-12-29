@@ -118,7 +118,7 @@ export function GlassSelect<T extends string = string>({
                             left: `${coords.left}px`,
                             width: `${coords.width}px`,
                         }}
-                        className="animate-pop-in z-[80] max-h-64 overflow-y-auto rounded-2xl border border-line bg-white/98 dark:bg-[#101c16]/98 backdrop-blur-2xl p-1.5 shadow-[0_24px_56px_-12px_rgba(12,32,22,0.34)] space-y-0.5"
+                        className="animate-pop-in z-[80] max-h-64 overflow-y-auto rounded-2xl border border-line bg-white/98 dark:bg-[#171c26]/98 backdrop-blur-2xl p-1.5 shadow-[0_24px_56px_-12px_rgba(4,6,12,0.52)] space-y-0.5"
                     >
                         {options.map((opt) => {
                             const isSelected = opt.value === value;
@@ -134,8 +134,8 @@ export function GlassSelect<T extends string = string>({
                                     }}
                                     className={`w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
                                         isSelected
-                                            ? 'bg-palm-soft/85 dark:bg-palm/20 text-palm'
-                                            : 'text-ink hover:bg-surface-muted/80 dark:hover:bg-white/5'
+                                            ? 'bg-palm-soft/85 text-palm dark:bg-white/12 dark:text-ink'
+                                            : 'text-ink hover:bg-surface-muted/80 dark:hover:bg-white/6'
                                     }`}
                                 >
                                     <div className="min-w-0 flex-1">

@@ -1,5 +1,7 @@
 import { BadRequestException, Body, Controller, Delete, Get, Put, Req, Res, UseGuards } from '@nestjs/common';
 import {
+    type ChangePasswordInput,
+    changePasswordSchema,
     deleteAccountSchema,
     type UpdateProfileInput,
     updateProfileSchema,
@@ -8,7 +10,7 @@ import type { Request, Response } from 'express';
 import { type AuthContextPayload, CurrentAuth, JwtAuthGuard } from '../auth/jwt.strategy';
 import { Roles, RolesGuard } from '../auth/roles.guard';
 import { AuditLoggerService } from '../common/audit-logger.service';
-import { verifyPassword } from '../common/password.util';
+import { hashPassword, verifyPassword } from '../common/password.util';
 import {
     serializeEstate,
     serializeHarvest,
@@ -29,7 +31,6 @@ export class PrivacyController {
     ) {}
 
     @Put('profile')
-    @Roles('owner')
     async updateProfile(
         @CurrentAuth() auth: AuthContextPayload,
         @Body(new ZodValidationPipe(updateProfileSchema)) body: UpdateProfileInput,
@@ -45,24 +46,70 @@ export class PrivacyController {
             }
         }
 
+        const shouldUpdateWorkspace = auth.role === 'owner';
+        const nextWorkspaceName = body.workspaceName?.trim();
         const [user, workspace] = await this.prisma.$transaction([
             this.prisma.user.update({
                 where: { id: auth.user.id },
                 data: { name: body.name, phone },
             }),
-            this.prisma.workspace.update({
-                where: { id: auth.workspace.id },
-                data: {
-                    name: body.workspaceName,
-                    defaultRegion: body.defaultRegion?.trim() || null,
-                },
-            }),
+            shouldUpdateWorkspace
+                ? this.prisma.workspace.update({
+                      where: { id: auth.workspace.id },
+                      data: {
+                          ...(nextWorkspaceName ? { name: nextWorkspaceName } : {}),
+                          ...(body.defaultRegion !== undefined
+                              ? { defaultRegion: body.defaultRegion?.trim() || null }
+                              : {}),
+                      },
+                  })
+                : this.prisma.workspace.findUniqueOrThrow({
+                      where: { id: auth.workspace.id },
+                  }),
         ]);
 
         return {
             user: serializeUser(user),
-            workspace: serializeWorkspace(workspace),
+            workspace: serializeWorkspace(workspace, auth.role),
         };
+    }
+
+    @Put('password')
+    async changePassword(
+        @CurrentAuth() auth: AuthContextPayload,
+        @Body(new ZodValidationPipe(changePasswordSchema)) body: ChangePasswordInput,
+        @Req() req: Request,
+    ) {
+        const valid = await verifyPassword(body.currentPassword, auth.user.passwordHash);
+        if (!valid) {
+            throw new BadRequestException({
+                message: 'Kata sandi lama tidak sesuai.',
+                errors: { currentPassword: 'Kata sandi lama tidak sesuai.' },
+            });
+        }
+
+        const passwordHash = await hashPassword(body.newPassword);
+        await this.prisma.$transaction([
+            this.prisma.user.update({
+                where: { id: auth.user.id },
+                data: { passwordHash },
+            }),
+            this.prisma.refreshToken.updateMany({
+                where: { userId: auth.user.id, revokedAt: null },
+                data: { revokedAt: new Date() },
+            }),
+        ]);
+
+        await this.auditLogger.log({
+            action: 'auth.password_changed',
+            actorUserId: auth.user.id,
+            workspaceId: auth.workspace.id,
+            resourceType: 'user',
+            resourceId: auth.user.id,
+            ipAddress: req.ip ?? null,
+        });
+
+        return { ok: true };
     }
 
     @Get('export-data')
@@ -106,7 +153,7 @@ export class PrivacyController {
             exportedAt: new Date().toISOString(),
             complianceNote: 'Ekspor data subjek sesuai hak akses UU PDP No. 27/2022.',
             user: serializeUser(auth.user),
-            workspace: serializeWorkspace(auth.workspace),
+            workspace: serializeWorkspace(auth.workspace, auth.role),
             estates: estates.map(serializeEstate),
             harvestRecords: harvests.map(serializeHarvest),
             transactions: transactions.map(serializeTransaction),

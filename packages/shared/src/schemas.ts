@@ -22,8 +22,13 @@ export const refreshTokenSchema = z.object({
 export const updateProfileSchema = z.object({
     name: z.string().trim().min(2).max(100),
     phone: z.string().trim().max(30).optional().nullable().or(z.literal('')),
-    workspaceName: z.string().trim().min(2).max(120),
+    workspaceName: z.string().trim().min(2).max(120).optional(),
     defaultRegion: z.string().trim().max(100).optional().nullable(),
+});
+
+export const changePasswordSchema = z.object({
+    currentPassword: z.string().min(1, 'Kata sandi lama wajib diisi'),
+    newPassword: z.string().min(8, 'Kata sandi baru minimal 8 karakter').max(128),
 });
 
 export const deleteAccountSchema = z.object({
@@ -180,6 +185,7 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type InviteMemberInput = z.infer<typeof inviteMemberSchema>;
 export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>;
 export type ReceiptAttachmentUploadInput = z.infer<typeof receiptAttachmentUploadSchema>;
