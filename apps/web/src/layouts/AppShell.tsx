@@ -15,6 +15,7 @@ import {
     XCircle,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LiquidNavBar, type LiquidNavItem } from '@/components/LiquidNavBar';
 import { SakuLogo } from '@/components/SakuLogo';
@@ -97,9 +98,21 @@ export default function AppShell({ children }: { children?: ReactNode }) {
           ? 'Mode Lokal'
           : syncState === 'syncing'
             ? 'Menyinkron...'
-            : pendingCount > 0
-              ? `Sync (${pendingCount})`
-              : 'Tersinkron';
+            : syncState === 'error'
+              ? 'Gagal Sync'
+              : pendingCount > 0
+                ? `Sync (${pendingCount})`
+                : 'Tersinkron';
+
+    const syncPillToneClass = !isOnline
+        ? 'text-amber-earth'
+        : !user
+          ? 'text-ink'
+          : syncState === 'error'
+            ? 'text-danger'
+            : pendingCount === 0
+              ? 'text-palm'
+              : 'text-ink';
 
     return (
         <div className="min-h-[100dvh] text-ink flex flex-col overflow-x-clip">
@@ -139,14 +152,12 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                         <button
                             type="button"
                             onClick={() => (user ? void triggerSync() : navigate('/register'))}
-                            title={user ? 'Klik untuk sinkronisasi sekarang' : 'Aktifkan backup cloud gratis'}
-                            className={`glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition-all cursor-pointer ${
-                                !isOnline
-                                    ? 'text-amber-earth'
-                                    : user && pendingCount === 0
-                                      ? 'text-palm'
-                                      : 'text-ink'
-                            }`}
+                            title={
+                                user
+                                    ? 'Sinkronisasi otomatis aktif — klik untuk sinkron sekarang'
+                                    : 'Aktifkan backup cloud gratis'
+                            }
+                            className={`glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition-all cursor-pointer ${syncPillToneClass}`}
                         >
                             {!isOnline ? (
                                 <CloudOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
@@ -194,8 +205,8 @@ export default function AppShell({ children }: { children?: ReactNode }) {
 
             {/* Mobile & Tablet Top Header */}
             <header className="no-print sticky top-0 z-30 px-3 pt-3 pb-2 lg:hidden">
-                <div className="glass-pill rounded-full px-2 py-1.5 flex items-center justify-between gap-2">
-                    <Link to="/" className="flex items-center gap-2 min-w-0 pl-0.5">
+                <div className="glass-pill rounded-full px-2 py-1.5 flex items-center justify-between gap-1.5 min-w-0">
+                    <Link to="/" className="flex items-center gap-2 min-w-0 flex-1 pl-0.5">
                         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F2FAF5]/95 border border-white/90 shadow-sm shrink-0 p-1">
                             <SakuLogo className="h-7 w-7" />
                         </div>
@@ -203,7 +214,7 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                             <p className="font-display font-extrabold text-sm tracking-tight text-ink leading-tight truncate">
                                 SAKU
                             </p>
-                            <p className="text-[11px] font-medium text-ink-muted leading-tight truncate">
+                            <p className="hidden min-[380px]:block text-[11px] font-medium text-ink-muted leading-tight truncate">
                                 Sawit, Analisis, Kas, Untung
                             </p>
                         </div>
@@ -216,13 +227,12 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                             type="button"
                             onClick={() => (user ? void triggerSync() : navigate('/register'))}
                             aria-label={syncPillLabel}
-                            className={`btn-glass-pill inline-flex h-9 w-9 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-full text-[11px] font-bold cursor-pointer ${
-                                !isOnline
-                                    ? 'text-amber-earth'
-                                    : user && pendingCount === 0
-                                      ? 'text-palm'
-                                      : 'text-ink'
-                            }`}
+                            title={
+                                user
+                                    ? 'Sinkronisasi otomatis aktif — ketuk untuk sinkron sekarang'
+                                    : 'Aktifkan backup cloud gratis'
+                            }
+                            className={`btn-glass-pill inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-2.5 sm:px-3 text-[11px] font-bold cursor-pointer ${syncPillToneClass}`}
                         >
                             {!isOnline ? (
                                 <CloudOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
@@ -231,7 +241,7 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                             ) : (
                                 <Cloud className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
                             )}
-                            <span className="hidden sm:inline">{syncPillLabel}</span>
+                            <span className="whitespace-nowrap">{syncPillLabel}</span>
                         </button>
 
                         {installPrompt && (
@@ -258,48 +268,50 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                 </div>
             </header>
 
-            {/* Floating Top-Center Toast Notification */}
-            {flash && (
-                <div
-                    role="status"
-                    aria-live="polite"
-                    className="no-print fixed left-1/2 -translate-x-1/2 z-[60] w-[calc(100vw-2rem)] max-w-md pointer-events-none"
-                    style={{ top: 'max(1rem, env(safe-area-inset-top))' }}
-                >
+            {/* Floating Top-Center Toast Notification (portaled above all modals) */}
+            {flash &&
+                createPortal(
                     <div
-                        className={`pointer-events-auto animate-pop-in rounded-2xl border backdrop-blur-2xl px-4 py-3 flex items-center justify-between gap-3 text-sm font-semibold shadow-[0_18px_42px_-12px_rgba(12,32,22,0.3)] ${
-                            flash.type === 'success'
-                                ? 'bg-white/95 dark:bg-[#102018]/95 text-palm border-palm/30'
-                                : 'bg-white/95 dark:bg-[#241215]/95 text-danger border-danger/30'
-                        }`}
+                        role="status"
+                        aria-live="polite"
+                        className="no-print fixed left-1/2 -translate-x-1/2 z-[110] w-[calc(100vw-1.5rem)] max-w-md pointer-events-none"
+                        style={{ top: 'calc(env(safe-area-inset-top, 0px) + 4.75rem)' }}
                     >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                            <span
-                                className={`inline-flex h-7 w-7 items-center justify-center rounded-full shrink-0 ${
-                                    flash.type === 'success' ? 'bg-palm-soft text-palm' : 'bg-danger-soft text-danger'
-                                }`}
-                            >
-                                {flash.type === 'success' ? (
-                                    <CheckCircle2 className="h-4 w-4" strokeWidth={2.2} />
-                                ) : (
-                                    <XCircle className="h-4 w-4" strokeWidth={2.2} />
-                                )}
-                            </span>
-                            <span className="break-words text-xs sm:text-sm leading-snug text-ink">
-                                {flash.text}
-                            </span>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={clearFlash}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:text-ink hover:bg-surface-muted dark:hover:bg-white/10 cursor-pointer shrink-0"
-                            aria-label="Tutup notifikasi"
+                        <div
+                            className={`pointer-events-auto animate-pop-in rounded-2xl border backdrop-blur-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 text-sm font-semibold shadow-[0_18px_42px_-12px_rgba(4,6,12,0.42)] ${
+                                flash.type === 'success'
+                                    ? 'bg-white/95 dark:bg-[#171c26]/95 text-palm border-palm/30'
+                                    : 'bg-white/95 dark:bg-[#22161b]/95 text-danger border-danger/30'
+                            }`}
                         >
-                            <X className="h-4 w-4" />
-                        </button>
-                    </div>
-                </div>
-            )}
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                    className={`inline-flex h-7 w-7 items-center justify-center rounded-full shrink-0 ${
+                                        flash.type === 'success' ? 'bg-palm-soft text-palm' : 'bg-danger-soft text-danger'
+                                    }`}
+                                >
+                                    {flash.type === 'success' ? (
+                                        <CheckCircle2 className="h-4 w-4" strokeWidth={2.2} />
+                                    ) : (
+                                        <XCircle className="h-4 w-4" strokeWidth={2.2} />
+                                    )}
+                                </span>
+                                <span className="break-words text-xs sm:text-sm leading-snug text-ink">
+                                    {flash.text}
+                                </span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={clearFlash}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:text-ink hover:bg-surface-muted dark:hover:bg-white/10 cursor-pointer shrink-0"
+                                aria-label="Tutup notifikasi"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+                    </div>,
+                    document.body,
+                )}
 
             {/* Offline Status Banner */}
             <div className="no-print w-full max-w-[1360px] mx-auto px-4 sm:px-6 pt-3 space-y-2.5 empty:hidden">
