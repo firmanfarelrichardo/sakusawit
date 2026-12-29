@@ -38,3 +38,12 @@ export function parseDecimalInput(raw: string): number {
     const n = Number.parseFloat(normalized);
     return Number.isFinite(n) && n > 0 ? n : 0;
 }
+
+/**
+ * Convert a numeric value into an Indonesian-formatted decimal input string (e.g. 1250.5 -> "1.250,5").
+ */
+export function numberToDecimalInput(value: number, maxDecimals = 2): string {
+    if (!Number.isFinite(value) || value <= 0) return '';
+    const fixed = Number(value.toFixed(maxDecimals)).toString().replace('.', ',');
+    return formatDecimalInput(fixed, maxDecimals);
+}
