@@ -66,11 +66,11 @@ export default function RegisterPage() {
             <div className="animate-page-enter w-full max-w-md mx-auto space-y-5">
                 <div className="flex items-center justify-between gap-2">
                     <Link
-                        to="/calculator"
+                        to="/"
                         className="btn-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold text-ink-muted hover:text-ink"
                     >
                         <ArrowLeft className="h-4 w-4" strokeWidth={1.85} />
-                        Kembali ke Kalkulator
+                        Kembali
                     </Link>
                     <ThemeToggle />
                 </div>
