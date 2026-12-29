@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, NotFoundException, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, NotFoundException, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { type HarvestInput, harvestInputSchema } from '@sawit/shared';
 import type { Request } from 'express';
 import { type AuthContextPayload, CurrentAuth, JwtAuthGuard } from '../auth/jwt.strategy';
@@ -35,6 +35,17 @@ export class HarvestsController {
         @Body(new ZodValidationPipe(harvestInputSchema)) body: HarvestInput,
     ) {
         const harvest = await this.recorder.record(auth.workspace, auth.user, body);
+        return { data: serializeHarvest(harvest) };
+    }
+
+    @Put(':clientUuid')
+    async update(
+        @CurrentAuth() auth: AuthContextPayload,
+        @Param('clientUuid') clientUuid: string,
+        @Body(new ZodValidationPipe(harvestInputSchema)) body: HarvestInput,
+        @Req() req: Request,
+    ) {
+        const harvest = await this.recorder.update(auth.workspace, auth.user, clientUuid, body, req.ip ?? null);
         return { data: serializeHarvest(harvest) };
     }
 

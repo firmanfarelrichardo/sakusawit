@@ -872,4 +872,252 @@ describe('SAKU (Sawit, Analisis, Kas, Untung) NestJS API E2E (Security, Multi-Te
             .set('Authorization', `Bearer ${user.accessToken}`)
             .expect(200);
     });
+
+    it('edits harvest records atomically (recalculating linked ledger & price ref) and manual transactions via REST & Delta Sync with tenant/RBAC isolation', async () => {
+        const userA = await registerUser('edit-a@sawit.test', 'Petani Edit A');
+        const userB = await registerUser('edit-b@sawit.test', 'Petani Edit B');
+
+        const estatesA = await request(app.getHttpServer())
+            .get('/api/v1/estates')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .expect(200);
+        const estate1Uuid = estatesA.body.data[0].clientUuid as string;
+
+        const estate2Res = await request(app.getHttpServer())
+            .post('/api/v1/estates')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({ name: 'Blok B Utara', areaHectares: 4 })
+            .expect(201);
+        const estate2Uuid = estate2Res.body.data.clientUuid as string;
+
+        // 1. Create harvest with typo price 315000/kg instead of 3150/kg
+        const createdHarvest = await request(app.getHttpServer())
+            .post('/api/v1/harvests')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({
+                idempotencyKey: generateUuid(),
+                estateUuid: estate1Uuid,
+                harvestDate: '2026-12-29',
+                grossWeightKg: 100,
+                sortationPercent: 3,
+                pricePerKg: 315000,
+                laborMode: 'per_kg',
+                laborRate: 200,
+                langsirMode: 'per_kg',
+                langsirRate: 50,
+                transportMode: 'per_kg',
+                transportRate: 100,
+                otherDeductionIdr: 0,
+            })
+            .expect(201);
+        const harvestUuid = createdHarvest.body.data.clientUuid as string;
+        expect(createdHarvest.body.data.netWeightKg).toBe(97);
+        expect(createdHarvest.body.data.grossRevenueIdr).toBe(30555000);
+
+        // Find linked transaction and verify direct PUT /transactions/:uuid is rejected (400)
+        const txListBefore = await request(app.getHttpServer())
+            .get('/api/v1/transactions')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .expect(200);
+        const linkedIncomeTx = txListBefore.body.data.find(
+            (t: { harvestUuid: string | null; type: string }) => t.harvestUuid === harvestUuid && t.type === 'income',
+        );
+        expect(linkedIncomeTx).toBeDefined();
+
+        await request(app.getHttpServer())
+            .put(`/api/v1/transactions/${linkedIncomeTx.clientUuid}`)
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({
+                estateUuid: estate1Uuid,
+                categorySlug: 'penjualan-tbs',
+                type: 'income',
+                amountIdr: 305550,
+                transactionDate: '2026-12-29',
+            })
+            .expect(400);
+
+        // Cross-tenant PUT on harvest rejected (404)
+        await request(app.getHttpServer())
+            .put(`/api/v1/harvests/${harvestUuid}`)
+            .set('Authorization', `Bearer ${userB.accessToken}`)
+            .send({
+                harvestDate: '2026-12-29',
+                grossWeightKg: 100,
+                pricePerKg: 3150,
+            })
+            .expect(404);
+
+        // 2. Fix harvest via PUT: price 3150, langsirRate -> 0 (soft-deleted), otherDeduction -> 15000 (created), estate -> estate2
+        const editedHarvest = await request(app.getHttpServer())
+            .put(`/api/v1/harvests/${harvestUuid}`)
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({
+                estateUuid: estate2Uuid,
+                harvestDate: '2026-12-28',
+                grossWeightKg: 100,
+                sortationPercent: 3,
+                pricePerKg: 3150,
+                laborMode: 'per_kg',
+                laborRate: 200,
+                langsirMode: 'per_kg',
+                langsirRate: 0,
+                transportMode: 'per_kg',
+                transportRate: 100,
+                otherDeductionIdr: 15000,
+                buyerRamName: 'RAM Berkah Jaya',
+                notes: 'Koreksi harga TBS',
+                grossRevenueIdr: 999999999,
+            })
+            .expect(200);
+
+        expect(editedHarvest.body.data.estateUuid).toBe(estate2Uuid);
+        expect(editedHarvest.body.data.harvestDate).toBe('2026-12-28');
+        expect(editedHarvest.body.data.pricePerKgSnapshot).toBe(3150);
+        expect(editedHarvest.body.data.grossRevenueIdr).toBe(305550);
+        expect(editedHarvest.body.data.harvestLaborIdr).toBe(19400);
+        expect(editedHarvest.body.data.langsirIdr).toBe(0);
+        expect(editedHarvest.body.data.transportIdr).toBe(9700);
+        expect(editedHarvest.body.data.otherDeductionIdr).toBe(15000);
+        expect(editedHarvest.body.data.netRevenueIdr).toBe(261450);
+
+        // Verify linked ledger rows reflect the update atomically (langsir soft-deleted, potongan-lain created, income updated)
+        const txListAfter = await request(app.getHttpServer())
+            .get('/api/v1/transactions')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .expect(200);
+        const linkedAfter = txListAfter.body.data.filter(
+            (t: { harvestUuid: string | null }) => t.harvestUuid === harvestUuid,
+        );
+        expect(linkedAfter).toHaveLength(4);
+        const updatedIncome = linkedAfter.find((t: { categorySlug: string }) => t.categorySlug === 'penjualan-tbs');
+        expect(updatedIncome.amountIdr).toBe(305550);
+        expect(updatedIncome.estateUuid).toBe(estate2Uuid);
+        expect(updatedIncome.transactionDate).toBe('2026-12-28');
+        expect(linkedAfter.some((t: { categorySlug: string }) => t.categorySlug === 'ongkos-langsir')).toBe(false);
+        const createdOther = linkedAfter.find((t: { categorySlug: string }) => t.categorySlug === 'potongan-lain-panen');
+        expect(createdOther?.amountIdr).toBe(15000);
+
+        const audits = await prisma.auditLog.findMany({ where: { workspaceId: userA.workspace.id } });
+        expect(audits.some((a) => a.action === 'harvest.updated')).toBe(true);
+
+        // 3. Create & edit manual transaction via PUT (including changing type, category, estate, amount, date, description)
+        const manualTxRes = await request(app.getHttpServer())
+            .post('/api/v1/transactions')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({
+                estateUuid: estate1Uuid,
+                categorySlug: 'pupuk',
+                type: 'expense',
+                amountIdr: 500000,
+                transactionDate: '2026-12-20',
+                description: 'Salah input nominal',
+            })
+            .expect(201);
+        const manualTxUuid = manualTxRes.body.data.clientUuid as string;
+
+        // Cross-tenant PUT on transaction rejected (404)
+        await request(app.getHttpServer())
+            .put(`/api/v1/transactions/${manualTxUuid}`)
+            .set('Authorization', `Bearer ${userB.accessToken}`)
+            .send({
+                categorySlug: 'pupuk',
+                type: 'expense',
+                amountIdr: 1000,
+                transactionDate: '2026-12-20',
+            })
+            .expect(404);
+
+        const editedTxRes = await request(app.getHttpServer())
+            .put(`/api/v1/transactions/${manualTxUuid}`)
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({
+                estateUuid: estate2Uuid,
+                categorySlug: 'penjualan-brondolan',
+                type: 'income',
+                amountIdr: 750000,
+                transactionDate: '2026-12-21',
+                description: 'Koreksi jadi jual brondolan',
+            })
+            .expect(200);
+        expect(editedTxRes.body.data.type).toBe('income');
+        expect(editedTxRes.body.data.categorySlug).toBe('penjualan-brondolan');
+        expect(editedTxRes.body.data.estateUuid).toBe(estate2Uuid);
+        expect(editedTxRes.body.data.amountIdr).toBe(750000);
+        expect(editedTxRes.body.data.transactionDate).toBe('2026-12-21');
+        expect(editedTxRes.body.data.description).toBe('Koreksi jadi jual brondolan');
+
+        // 4. Offline Delta Sync push updates existing harvest & existing manual transaction (including category/type/estate)
+        const pullBeforeSyncEdit = await request(app.getHttpServer())
+            .get('/api/v1/sync/pull')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .expect(200);
+        const syncCursor = pullBeforeSyncEdit.body.serverTimestamp as string;
+
+        await new Promise((r) => setTimeout(r, 20));
+        await request(app.getHttpServer())
+            .post('/api/v1/sync/push')
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .send({
+                harvests: [
+                    {
+                        clientUuid: harvestUuid,
+                        idempotencyKey: createdHarvest.body.data.idempotencyKey,
+                        estateUuid: estate1Uuid,
+                        harvestDate: '2026-12-27',
+                        grossWeightKg: 200,
+                        sortationPercent: 0,
+                        pricePerKg: 3200,
+                        laborMode: 'per_kg',
+                        laborRate: 200,
+                        langsirMode: 'per_kg',
+                        langsirRate: 0,
+                        transportMode: 'per_kg',
+                        transportRate: 0,
+                        otherDeductionIdr: 0,
+                    },
+                ],
+                transactions: [
+                    {
+                        clientUuid: manualTxUuid,
+                        estateUuid: estate1Uuid,
+                        categorySlug: 'bbm-operasional',
+                        type: 'expense',
+                        amountIdr: 225000,
+                        transactionDate: '2026-12-22',
+                        description: 'Edit offline via sync',
+                    },
+                ],
+            })
+            .expect(200);
+
+        const pullAfterSyncEdit = await request(app.getHttpServer())
+            .get(`/api/v1/sync/pull?since=${encodeURIComponent(syncCursor)}`)
+            .set('Authorization', `Bearer ${userA.accessToken}`)
+            .expect(200);
+
+        const pulledHarvest = pullAfterSyncEdit.body.harvests.find(
+            (h: { clientUuid: string }) => h.clientUuid === harvestUuid,
+        );
+        expect(pulledHarvest).toBeDefined();
+        expect(pulledHarvest.netWeightKg).toBe(200);
+        expect(pulledHarvest.grossRevenueIdr).toBe(640000);
+        expect(pulledHarvest.netRevenueIdr).toBe(600000);
+
+        const pulledManualTx = pullAfterSyncEdit.body.transactions.find(
+            (t: { clientUuid: string }) => t.clientUuid === manualTxUuid,
+        );
+        expect(pulledManualTx).toBeDefined();
+        expect(pulledManualTx.type).toBe('expense');
+        expect(pulledManualTx.categorySlug).toBe('bbm-operasional');
+        expect(pulledManualTx.estateUuid).toBe(estate1Uuid);
+        expect(pulledManualTx.amountIdr).toBe(225000);
+        expect(pulledManualTx.description).toBe('Edit offline via sync');
+
+        // Linked transport & other-deduction transactions must now carry deletedAt tombstones in delta pull
+        const deletedTransport = pullAfterSyncEdit.body.transactions.find(
+            (t: { harvestUuid: string | null; categorySlug: string }) =>
+                t.harvestUuid === harvestUuid && t.categorySlug === 'muat-angkut',
+        );
+        expect(deletedTransport?.deletedAt).not.toBeNull();
+    });
 });
